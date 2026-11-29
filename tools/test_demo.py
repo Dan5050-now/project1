@@ -72,14 +72,14 @@ with sync_playwright() as pw:
     # ---- 2. every tab draws ------------------------------------------------
     for label, tab in (("Overall", "t-overall"), ("Source data (project)", "t-proj"),
                        ("Source data (person)", "t-pers"), ("General assumptions", "t-gen")):
-        pg.click(f"text={label}")
+        pg.click(f"nav >> text={label}")
         pg.wait_for_timeout(900)
         svgs = pg.eval_on_selector_all(f"#{tab} svg", "e => e.length")
         rows = pg.eval_on_selector_all(f"#{tab} tbody tr", "e => e.length")
         check(svgs + rows > 0, f"'{label}' renders", f"{svgs} chart(s), {rows} table row(s)")
 
     # ---- 3. the figures are the reference figures --------------------------
-    pg.click("text=Overall")
+    pg.click("nav >> text=Overall")
     pg.wait_for_timeout(900)
 
     app_pm = pg.evaluate("() => { const o = {}; for (const [k, v] of S.calc.persMonth) "

@@ -203,7 +203,7 @@ with sync_playwright() as pw:
     for tab, pane, sheet, key, sel, name_col in (
             ("Source data (project)", "#t-proj", "Project", "project_id", "selProj", "project_name"),
             ("Source data (person)", "#t-pers", "Person", "person_id", "selPers", "person_name")):
-        pg.click(f"text={tab}")
+        pg.click(f"nav >> text={tab}")
         pg.wait_for_timeout(900)
         was = pg.evaluate(f"S.{sel}")
         pg.locator(f"{pane} .data-t[data-sheet='{sheet}'] button[data-ins]").first.click()
@@ -234,7 +234,7 @@ with sync_playwright() as pw:
             check(ms == new, "a milestone added next belongs to the NEW project", str(ms))
 
     # Renaming the selected new row's identifier moves the selection with it.
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(800)
     cur = pg.evaluate("S.selProj")
     cell = pg.locator(f"#t-proj tr[data-id='{cur}'] td[data-col='project_id']")

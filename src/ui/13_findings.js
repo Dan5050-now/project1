@@ -12,6 +12,14 @@ function showBanner(kind, text, findings){
     ? Object.entries(counts).map(([k,v]) => `${v} ${plural(k, v)}`).join(", ")
     : "";
   const cfgN = (S.cfgChanges || []).length;
+  /* FOLDED, THE MESSAGE STILL ARRIVES (R-72). The band is one row while a plan is open,
+     with no room for a sentence - but a message is often the only answer to what the
+     reader just did ("Edit rejected — ...", "Export held — ..."), and one nobody sees is
+     one that was never given. So it floats under the folded band for a few seconds and
+     goes away; Details keeps it. Shown BEFORE it is filled, so the live region is on
+     screen when its text changes and a screen reader announces it. */
+  bandState();
+  if (el("databand").classList.contains("mini") && text) flashBanner(kind);
   el("banner").innerHTML =
     `<div class="banner ${kind}">`
     + (kind === "busy" ? `<span class="spin" aria-hidden="true"></span>` : "")
@@ -25,6 +33,7 @@ function showBanner(kind, text, findings){
     + (!el("tabs").hidden && S.model
         ? `<span class="lk" id="openIssues">Open data issues<span id="openIssuesN"></span></span>`
         : n ? `<span class="lk" id="openRep">Open full report</span>` : "")
+    + `<button type="button" class="bx" id="bannerX" aria-label="Hide this message">&#10005;</button>`
     + `</div>`;
   const b = el("openRep");
   if (b) b.onclick = () => { renderReport(findings); el("report").showModal(); };
@@ -34,6 +43,46 @@ function showBanner(kind, text, findings){
   cardEcho(kind, text + (n ? ` ${summary}.` : ""));   // and inside an open card (R-69)
   const c = el("openCfg");
   if (c) c.onclick = () => { renderCfgChanges(); el("cfgchg").showModal(); };
+}
+
+/* ------------------------------------------------ the band, folded (R-72) */
+
+/** A plan open, the band is one row - the open issues by level, and the save controls -
+ *  unless the reader opened it with Details. Before a plan is open there is nothing to
+ *  fold: the band is whatever the last message was, at full size, as it always was -
+ *  which is where a file that could not be read says why. */
+function bandState(){
+  const plan = !!S.model && !el("tabs").hidden;
+  const band = el("databand"), t = el("bandToggle");
+  el("bandmini").hidden = t.hidden = !plan;
+  el("guide").hidden = !plan;
+  band.classList.toggle("mini", plan && !S.bandOpen);
+  band.classList.toggle("open", plan && !!S.bandOpen);
+  t.setAttribute("aria-expanded", String(plan && !!S.bandOpen));
+  t.innerHTML = S.bandOpen ? "Less <span aria-hidden=\"true\">&#9652;</span>"
+                           : "Details <span aria-hidden=\"true\">&#9662;</span>";
+  t.dataset.tip = S.bandOpen
+    ? "<b>Fold the band</b><br>Back to one row: the open issues by level and the save controls."
+    : "<b>Show the details</b><br>The last message in full, its links, and what saving means.";
+}
+function setBandOpen(open){
+  S.bandOpen = !!open;
+  try { localStorage.setItem("prap.bandOpen", S.bandOpen ? "1" : "0"); } catch (e){ /* this window only */ }
+  clearTimeout(S.bannerTimer);
+  el("banner").classList.remove("flash");
+  bandState();
+}
+/** The folded band's message, in the window's lower right corner. Long enough to read;
+ *  longer for one that says something went wrong; held while the pointer is on its link
+ *  or its close button, so they can be reached; and a busy message stays until whatever
+ *  replaces it. Clicks elsewhere on it go through to the page (style.css). */
+function flashBanner(kind){
+  const b = el("banner");
+  clearTimeout(S.bannerTimer);
+  b.classList.add("flash");
+  const ms = kind === "busy" ? 60000 : kind === "bad" ? 12000 : kind === "warn" ? 9000 : 6000;
+  b.dataset.ms = ms;
+  S.bannerTimer = setTimeout(() => b.classList.remove("flash"), ms);
 }
 
 /** The settings this import brought with it, and what each one does.

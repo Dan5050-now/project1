@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(4500)
 
     # ---- 1. identifiers, one past the highest -------------------------------
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1100)
     highest = pg.evaluate("Math.max(...S.model.raw.Project.map(r => "
                           "+String(r.project_id).replace(/\\D+/g, '')))")
@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     check(row and row["weight"] == 1,
           "Periods: weight starts at the neutral 1.00", f"weight={row and row['weight']}")
 
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(1100)
     highest = pg.evaluate("Math.max(...S.model.raw.Person.map(r => "
                           "+String(r.person_id).replace(/\\D+/g, '')))")
@@ -138,7 +138,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(300)
     pg.set_input_files("#picker", str(DUMMY))
     pg.wait_for_timeout(4500)
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1300)
     boxes = pg.evaluate("""() => [...document.querySelectorAll('#t-proj .scrollx')].map(b => ({
         x: b.scrollWidth - b.clientWidth, y: b.scrollHeight - b.clientHeight,

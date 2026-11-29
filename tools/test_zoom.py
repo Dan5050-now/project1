@@ -326,7 +326,11 @@ with sync_playwright() as pw:
       banner: (() => { const b = document.getElementById('banner');
         const r = b.getBoundingClientRect();
         if (!b.textContent.trim() || !r.height) return 'nothing to say';
+        // The folded band's message lets clicks through (R-72), and elementFromPoint does
+        // not see an element that does - so it is made hittable for this one question.
+        const pe = b.style.pointerEvents; b.style.pointerEvents = 'auto';
         const hit = document.elementFromPoint(r.left + 8, r.top + r.height / 2);
+        b.style.pointerEvents = pe;
         return hit && b.contains(hit) ? 'in front' : 'COVERED'; })()})""")
     check(loaded["any"] == 0 and not loaded["body"] and loaded["zoom"] is None
           and loaded["banner"] != "COVERED",
@@ -359,7 +363,11 @@ with sync_playwright() as pw:
     held = pg.evaluate("""() => {
       const p = document.querySelector('.panel.zoom');
       const cs = getComputedStyle(p), r = p.getBoundingClientRect();
-      const floor = r.bottom - parseFloat(cs.paddingBottom);
+      // R-72: a section's explanation is folded at its foot, so the region ends where
+      // that begins - and at the section's own floor where there is none.
+      const foot = p.querySelector(':scope > details.about');
+      const floor = foot ? foot.getBoundingClientRect().top - parseFloat(getComputedStyle(foot).marginTop)
+                         : r.bottom - parseFloat(cs.paddingBottom);
       return [...p.querySelectorAll('.scrollx')].map(s => {
         const q = s.getBoundingClientRect();
         const bar = s.parentElement.querySelector('.sbar.h');

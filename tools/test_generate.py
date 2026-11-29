@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(300)
     pg.click("#startBtn")
     pg.wait_for_timeout(2200)
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(900)
 
     P = "#t-proj .data-t[data-sheet='Project']"

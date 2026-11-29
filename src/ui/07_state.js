@@ -62,6 +62,15 @@ const S = {
   issueView:{group:"level", sort:"level", dir:1, lv:new Set(), cat:new Set(), q:"",
              open:null, openHead:"", openSig:"", done:""},
   issueAck:new Map(), issueAckV:0,
+  /* The band at the top (R-72): folded to one row unless the reader opened it - and kept
+     the way they left it, on this machine, since it is a preference about the screen and
+     not about the plan. bannerTimer is the folded band's message going away again. */
+  bandOpen:(() => { try { return localStorage.getItem("prap.bandOpen") === "1"; }
+                    catch (e){ return false; } })(),
+  bannerTimer:null,
+  /* Which sections have their explanation open (R-72), by data-panel - so a redraw, which
+     replaces the section, does not fold it again under the reader. */
+  aboutOpen:new Set(),
 };
 
 /** A filter with nothing ticked narrows nothing. */

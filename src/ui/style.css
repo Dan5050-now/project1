@@ -338,6 +338,68 @@ td.ins,th.ins{white-space:nowrap}
    the thing that gave way - one word to a line once the name box appeared beside it. */
 #databand > #editbar{row-gap:8px}
 #databand > #editbar .guide{flex:1 1 100%;max-width:none}
+#databand > #guide{font-size:var(--t-md);color:var(--ink2)}
+#databand > #guide strong{color:var(--ink);font-weight:590}
+
+/* ---- the band, folded (R-72) --------------------------------------------------------
+   A plan open, the band is ONE ROW: the open issues by level on the left, the save
+   controls on the right, Details at the end. The last message and the save guide are
+   kept for Details, which puts them on rows of their own under the same row - so opening
+   the band never moves the controls. Before a plan is open neither class is set and the
+   band is the R-69 one above: a file that could not be read still says why, at full size. */
+#databand.mini,#databand.open{position:relative;overflow:visible;align-items:center;
+ column-gap:10px;row-gap:0;background:var(--surface);padding:5px 8px 5px 10px}
+#databand.mini:has(> #editbar.dirty),#databand.open:has(> #editbar.dirty){
+ background:color-mix(in srgb,var(--underbg) 92%,var(--surface));box-shadow:inset 4px 0 0 var(--warn),var(--shadow)}
+#databand.mini > #bandmini,#databand.open > #bandmini{order:1}
+#databand.mini > #editbar,#databand.open > #editbar{order:2;flex:1 1 420px;padding:2px 0;
+ background:transparent;box-shadow:none;row-gap:6px}
+#databand.mini > #editbar.dirty,#databand.open > #editbar.dirty{box-shadow:none;background:transparent}
+#databand.mini > #bandToggle,#databand.open > #bandToggle{order:3;flex:none}
+#databand.mini > #guide{display:none}
+#databand.mini > #banner{display:none}
+#databand.open > #banner{order:4;flex:1 1 100%;margin:5px -8px 0 -10px;border-top:1px solid var(--hairline)}
+#databand.open > #banner > .banner{border-left-width:3px}
+#databand.open > #guide{order:5;flex:1 1 100%;padding:8px 4px 6px;border-top:1px solid var(--hairline);
+ margin:0 -8px 0 -10px;padding-left:14px}
+#databand.open > #banner:empty + #editbar + #bandToggle + #guide{border-top:0}
+/* The folded band's message: in the window's lower right corner, over the page, for a few
+   seconds (flashBanner) or while the pointer is on it - where a passing message is looked
+   for, and where it covers neither the tabs nor a section's own controls. And it is not
+   in the way while it is there: a click on it goes through to the page, except on its
+   own links and its close button. */
+#databand.mini > #banner.flash{display:block;position:fixed;right:18px;bottom:18px;
+ z-index:60;width:min(560px,calc(100vw - 36px));background:none;pointer-events:none;
+ animation:bandin .18s ease-out}
+#databand.mini > #banner.flash .lk,#databand.mini > #banner.flash .bx{pointer-events:auto}
+#databand.mini > #banner.flash > .banner{margin:0;border-radius:var(--r-md);flex-wrap:wrap;
+ box-shadow:0 12px 32px rgba(0,0,0,.22),var(--shadow);border-top:1px solid var(--hairline);
+ border-right:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+@keyframes bandin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#databand.mini > #banner.flash{animation:none}}
+.banner .bx{display:none;flex:none;border:0;background:transparent;color:var(--ink2);cursor:pointer;
+ font:inherit;font-size:13px;line-height:1;padding:5px 7px;border-radius:7px}
+.banner .bx{margin-left:auto}
+.banner .lk ~ .bx{margin-left:6px}
+.banner .bx:hover{background:var(--fill);color:var(--ink)}
+#databand.mini > #banner.flash .bx{display:inline-block}
+#bandmini{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+#bandmini[hidden],#bandToggle[hidden]{display:none}
+.bmc{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;cursor:pointer;
+ font:inherit;font-size:var(--t-sm);color:var(--ink2);padding:5px 10px;border-radius:999px;white-space:nowrap}
+.bmc b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;min-width:1ch;text-align:right}
+.bmc .idot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.bmc.lv-must .idot{background:var(--crit)}
+.bmc.lv-keep .idot{background:var(--underink)}
+.bmc.lv-warn .idot{background:var(--warn)}
+.bmc.lv-must:not(.zero){background:color-mix(in srgb,var(--crit) 13%,transparent)}
+.bmc.lv-must:not(.zero) b{color:var(--crit)}
+.bmc.zero{color:var(--muted)}
+.bmc.zero b{color:var(--muted);font-weight:600}
+.bmc.zero .idot{opacity:.45}
+.bmc:hover{background:var(--fill)}
+.bmc:focus-visible,#bandToggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#bandToggle span{margin-left:5px;font-size:10px}
 .spin{width:14px;height:14px;flex:none;border-radius:50%;
  border:2px solid color-mix(in srgb,var(--accent) 25%,transparent);
  border-top-color:var(--accent);animation:spin .7s linear infinite}
@@ -682,6 +744,10 @@ body.zoomed #databand,body.zoomed #stickybar nav{margin-top:8px}
 /* A sub-heading between two regions keeps its own height rather than taking a share. */
 .panel.zoom > .subhead{flex:none;margin:10px 0 6px}
 .panel.zoom > .note,.panel.zoom > .fnote,.panel.zoom > .controls{flex:none}
+/* The explanation at the section's foot (R-72) keeps its own height, folded or open, and
+   the region takes what is left above it. */
+.panel.zoom > details.about{flex:none;margin-top:8px}
+.panel.zoom > details.about[open] .aboutbody{max-height:30vh;overflow:auto}
 
 /* --- tables --------------------------------------------------------------
    Hairline rules, not a drawn grid. A heavy border round every cell competes
@@ -1665,6 +1731,10 @@ td.msdot .dot.key{background:var(--crit)}
   background:var(--underbg);color:var(--underink);font-size:var(--t-xs);font-weight:700;
   line-height:18px;text-align:center;font-variant-numeric:tabular-nums;vertical-align:1px}
 .tabcount.must{background:var(--crit);color:var(--surface)}
+/* How many projects or people a source-data tab lists (R-72) - a count, not a warning,
+   so grey rather than the issue tab's amber. */
+.tabcount.n{background:var(--fill);color:var(--ink2);font-weight:650}
+nav button[aria-selected="true"] .tabcount.n{background:var(--fill2);color:var(--ink)}
 .lvpill{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-xs);font-weight:650;
   padding:2px 9px 2px 8px;border-radius:999px;white-space:nowrap;line-height:17px;
   background:var(--fill);color:var(--ink)}
@@ -1827,3 +1897,36 @@ td.msdot .dot.key{background:var(--crit)}
 .prt .exc{display:inline-block;margin-left:4px;font-size:10px;font-weight:700;letter-spacing:.02em;
   padding:1px 6px;border-radius:999px;background:var(--underbg);color:var(--underink);vertical-align:1px}
 .dvof{font-size:var(--t-sm);color:var(--ink2);font-weight:500}
+/* ---- a section's explanation, at its foot and folded (R-72) ------------------------
+   Quiet on purpose: it is there for the first visit and the odd question, and should not
+   compete with the figures on every visit after. Opened, the paragraph reads as it always
+   did, under the section it explains. */
+details.about{margin:10px 0 0;padding:0}
+details.about > summary{list-style:none;display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+ font-size:var(--t-sm);color:var(--ink2);padding:4px 10px 4px 5px;border-radius:999px;user-select:none}
+details.about > summary::-webkit-details-marker{display:none}
+details.about > summary::after{content:"\25BE";font-size:10px;opacity:.7}
+details.about[open] > summary::after{content:"\25B4"}
+details.about > summary:hover{background:var(--fill);color:var(--ink)}
+details.about > summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+details.about .ai{width:16px;height:16px;border-radius:50%;flex:none;display:grid;place-items:center;
+ background:var(--fill2);color:var(--ink2);font:italic 700 11px/1 Georgia,"Times New Roman",serif}
+details.about .aboutbody{padding:2px 2px 0 8px;border-left:2px solid var(--hairline);margin:6px 0 0 12px}
+details.about .aboutbody > p.cap{margin:4px 0 6px;max-width:none}
+#filterbar > details.about{margin-top:6px}
+/* ---- one weight override for every assignment (R-72) -------------------------------- */
+.pwform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 18px;margin:0 0 12px}
+.pwform label{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-md);color:var(--ink)}
+.pwform input:not([type=radio]){font:inherit;padding:5px 8px;border:1px solid var(--base);border-radius:7px;
+ background:var(--surface);color:var(--ink)}
+.pwform input:not([type=radio]):focus{outline:2px solid var(--accent);outline-offset:0}
+.pwhow{border:1px solid var(--hairline);border-radius:var(--r-md);padding:6px 12px 8px;margin:0;
+ display:flex;flex-direction:column;gap:6px}
+.pwhow legend{font-size:var(--t-sm);color:var(--ink2);padding:0 4px}
+.pwwhy input{min-width:240px}
+.pwt td{vertical-align:top}
+.pwt tr.pwout td{color:var(--ink2)}
+.pwt td.warn{color:var(--underink)}
+.pwseg{white-space:nowrap;line-height:1.7}
+.pwseg b{font-variant-numeric:tabular-nums;margin-left:4px}
+.pwseg .muted{font-size:var(--t-sm)}

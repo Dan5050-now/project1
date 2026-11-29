@@ -74,7 +74,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(200)
     pg.set_input_files("#picker", str(DUMMY))
     pg.wait_for_timeout(4500)
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1100)
 
     print("app/PRAP.html — type-ahead value list")

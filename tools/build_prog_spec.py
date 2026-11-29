@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.49"
+DOC_VERSION = "1.50"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.80.xlsx"
+PLAN = "PRAP_Development_Plan_v2.81.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,36 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.50", "2026-11-29", "Claude Code", "Dan",
+         "R-72, REQ-DSH-37 to REQ-DSH-39 and REQ-PSN-08. No schema change. THE BAND: "
+         "page.body.html #databand gains #bandmini (three button.bmc[data-band-lv] with "
+         "#bmMust, #bmKeep, #bmWarn), #bandToggle and #guide as rows of its own; "
+         "ui/13_findings.js bandState() sets #databand.mini (folded) or .open from S.bandOpen "
+         "(localStorage prap.bandOpen) while a plan is open and neither class before one; "
+         "showBanner() calls it, and while folded flashBanner(kind) adds #banner.flash - fixed "
+         "in the lower right corner, pointer-events none but on .lk and .bx, removed after 6 s "
+         "(9 s warn, 12 s bad, 60 s busy), held by mouseenter, closed by #bannerX. issueCount() "
+         "fills the three counts from issues() by level; a click sets S.issueView.lv and shows "
+         "t-issues. askWho() no longer unhides #whobox - renderDirty() does, inside the redraw "
+         "keepScroll() wraps. THE TABS: nav order t-overall, t-proj, t-pers, t-issues, t-gen; "
+         "#projCount and #persCount (.tabcount.n) from tabCounts() in renderAll(): "
+         "activeProjects() / listedPeople() of the plan's whole, 'n/all' when narrowed. THE "
+         "EXPLANATIONS: ui/11_tabs.js foldAbout(root) moves every p.cap that is a direct child "
+         "of a .panel into a details.about (summary 'About this section', div.aboutbody) "
+         "appended last, opened where S.aboutOpen has the section's data-panel; called by "
+         "renderTab() after the pane is built and by the three partial redraws in 14b_wiring.js, "
+         "with a MutationObserver as the safety net; a capturing 'toggle' listener keeps "
+         "S.aboutOpen. In full screen details.about is flex:none. THE OVERRIDE FOR EVERY "
+         "ASSIGNMENT: ui/13g_override.js (a new part, after 13f_issues.js). openOverrideAll(sid) "
+         "-> dialog #ppwdlg (#pwFrom, #pwTo as YYYY-MM or YYYY-MM-DD, radio pwMode scale|set, "
+         "#pwScale, #pwSet, #pwWhy); overrideAllPreview() on every input; overrideAllPlan(sid, "
+         "F, T, mode, val): for each of the person's assignments, 'out' where assignmentWindow() "
+         "misses [F, T]; otherwise [F, T] cut at the existing windows' bounds into pieces whose "
+         "base is the window's weight_override or person_weight, weight = base x val (rounded to "
+         "4 dp) or val, adjacent equal pieces merged, and each overlapping window trimmed to "
+         "its parts outside [F, T] (kept, shortened, split, or deleted); 'noweight' where a "
+         "multiplied base is empty. applyOverrideAll(plan, why) writes it through newRow() and "
+         "S.pending, rebuild(true), renderKeepingTab().", "Draft"],
         ["1.49", "2026-11-29", "Claude Code", "Dan",
          "R-71, REQ-CAL-22 and REQ-DSH-36. SOURCE SCHEMA STEPS 17 TO 18: PeriodRule gains "
          "same_as_type, after project_type (SHEET_HEADERS order: project_type, same_as_type, "

@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     pg.goto(APP)
     pg.set_input_files("#picker", str(DUMMY))
     pg.wait_for_selector("#tabs:not([hidden])", timeout=30000)
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(1500)
 
     print("1. a delivered plan raises nothing")

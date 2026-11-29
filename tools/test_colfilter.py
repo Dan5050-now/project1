@@ -111,7 +111,7 @@ with sync_playwright() as pw:
                       ("Source data (person)", None),
                       ("General assumptions",
                        "() => { S.genView.pws='rows'; S.genView.rf='rows'; renderKeepingTab(); }")):
-        pg.click(f"text={tab}")
+        pg.click(f"nav >> text={tab}")
         pg.wait_for_timeout(1100)
         if prep:
             pg.evaluate(prep)
@@ -126,7 +126,7 @@ with sync_playwright() as pw:
 
     # ---- 2 and 3. narrowing -------------------------------------------------
     print("\n2. ticking narrows the table, and two columns narrow TOGETHER")
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1100)
     before = len(col_values(pg, "Project", "project_type"))
     open_panel(pg, "Project", "project_type")

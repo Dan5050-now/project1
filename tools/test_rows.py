@@ -124,7 +124,7 @@ with sync_playwright() as pw:
     print("insert and delete")
     load(pg, DUMMY)
     for sheet, (tab, pane, _) in TABLES.items():
-        pg.click(f"text={tab}")
+        pg.click(f"nav >> text={tab}")
         pg.wait_for_timeout(800)
         loc = f"{pane} .data-t[data-sheet='{sheet}']"
         if sheet == "PersonPeriodWeight":
@@ -160,7 +160,7 @@ with sync_playwright() as pw:
     load(pg, DUMMY)
     expected = {}
     for sheet, (tab, pane, values) in TABLES.items():
-        pg.click(f"text={tab}")
+        pg.click(f"nav >> text={tab}")
         pg.wait_for_timeout(800)
         loc = f"{pane} .data-t[data-sheet='{sheet}']"
         # Overrides hang off the SELECTED assignment, so point the selection at the one
@@ -204,7 +204,7 @@ with sync_playwright() as pw:
 
     print("row identity across a delete")
     load(pg, DUMMY)
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(900)
     loc = "#t-proj .data-t[data-sheet='Milestone']"
     target = pg.evaluate("""() => {
@@ -235,7 +235,7 @@ with sync_playwright() as pw:
 
     print("Assignments: the key is allocated, the project is named")
     load(pg, DUMMY)
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     loc = "#t-pers .data-t[data-sheet='Assignment']"
     before = set(pg.evaluate("S.model.raw.Assignment.map(r => r.assignment_id).filter(Boolean)"))
@@ -287,7 +287,7 @@ with sync_playwright() as pw:
 
     print("Weight overrides: re-pointing a row moves that row only")
     load(pg, DUMMY)
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     ploc = "#t-pers .data-t[data-sheet='PersonPeriodWeight']"
     select_assignment_with_overrides(pg)
@@ -318,7 +318,7 @@ with sync_playwright() as pw:
 
     # and a genuinely overlapping second window is still refused
     load(pg, DUMMY)
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     select_assignment_with_overrides(pg)
     pg.locator(f"{ploc} button[data-ins]").last.click()
@@ -352,7 +352,7 @@ with sync_playwright() as pw:
     print("every scroll region is bounded on both axes")
     for tab in ("Overall", "Source data (project)", "Source data (person)",
                 "General assumptions"):
-        pg.click(f"text={tab}")
+        pg.click(f"nav >> text={tab}")
         pg.wait_for_timeout(900)
         bad = pg.evaluate("""() => [...document.querySelectorAll('.scrollx')]
             .filter(e => e.offsetParent !== null)

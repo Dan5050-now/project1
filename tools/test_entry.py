@@ -130,7 +130,7 @@ with sync_playwright() as pw:
 
     # ---- 1. typing an unknown role into an assignment, through the real UI ----------
     load(pg, GOOD)
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     cell = pg.locator("td[data-sheet='Assignment'][data-col='role_name']").first
     cell.click()
@@ -211,7 +211,7 @@ with sync_playwright() as pw:
 
     # ---- 4. the guard rail is still there ------------------------------------------
     load(pg, GOOD)
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     def put(col, text):
         c = pg.locator(f"td[data-sheet='Assignment'][data-col='{col}']").first

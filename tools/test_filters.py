@@ -196,7 +196,7 @@ with sync_playwright() as pw:
           f"{horizon(pg)}")
 
     # ---- 4. the change log ----------------------------------------------------
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1200)
     check(pg.eval_on_selector("#chgBtn", "e => e.disabled"),
           "with nothing pending, the details button is disabled")

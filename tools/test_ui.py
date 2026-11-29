@@ -72,7 +72,7 @@ with sync_playwright() as pw:
 
     # ---- 1. the calendar -----------------------------------------------------
     print("1. a date cell offers a calendar, and stays typeable")
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1300)
     start = cell(pg, "Project", "start_date")
     was = start.inner_text()
@@ -173,7 +173,7 @@ with sync_playwright() as pw:
     seen = 0
     for tab in ["Overall", "Source data (project)", "Source data (person)",
                 "General assumptions"]:
-        pg.click(f"text={tab}")
+        pg.click(f"nav >> text={tab}")
         pg.wait_for_timeout(1300)
         r = pg.evaluate("""() => {
             let over = 0, ok = 0, missing = [];
@@ -205,7 +205,7 @@ with sync_playwright() as pw:
     check(seen > 0, "and there really were regions to check",
           f"{seen} sideways-scrolling region(s) across the four tabs")
 
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1300)
     pg.evaluate("""() => { const b = [...document.querySelectorAll('.scrollx')]
         .find(e => e.offsetParent && e.scrollWidth - e.clientWidth > 200);
@@ -263,7 +263,7 @@ with sync_playwright() as pw:
           "the three classes are named in the CORE, and anything unclassified is must",
           f"{classes}")
 
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(1300)
     role = cell(pg, "Assignment", "role_name")
     role.click()
@@ -356,7 +356,7 @@ with sync_playwright() as pw:
 
     # ---- 6. the Configuration table is a fixed set of rows -------------------
     print("\n6. a setting cannot be deleted, only changed")
-    pg.click("text=General assumptions")
+    pg.click("nav >> text=General assumptions")
     pg.wait_for_timeout(1300)
     cfg = pg.evaluate("""() => {
         const t = document.querySelector("table.data-t[data-sheet='Config']");
@@ -434,6 +434,9 @@ with sync_playwright() as pw:
           f"{changes}")
 
     check(pg.locator("#openCfg").count() == 1, "with a link to what they are")
+    if pg.evaluate("el('databand').classList.contains('mini')"):
+        pg.click("#bandToggle")              # the band is folded since R-72: open it
+        pg.wait_for_timeout(300)
     pg.click("#openCfg")
     pg.wait_for_timeout(700)
     rows = pg.eval_on_selector_all("#cfgBody tbody tr",
@@ -475,7 +478,7 @@ with sync_playwright() as pw:
         tpg.goto(APP)
         tpg.set_input_files("#picker", str(SMALL))
         tpg.wait_for_selector("#tabs:not([hidden])", timeout=30000)
-        tpg.click("text=Source data (project)")
+        tpg.click("nav >> text=Source data (project)")
         tpg.wait_for_timeout(1200)
         got = tpg.evaluate("""() => {
             const t = [...document.querySelectorAll('#t-proj td[contenteditable="true"]')]

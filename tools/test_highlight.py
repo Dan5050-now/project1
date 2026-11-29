@@ -101,7 +101,7 @@ def main():
 
         # ---- 4. the project's own tab, and the table cell ------------------
         pid = pg.evaluate("Object.keys(S.model.msHighlight)[0]")
-        pg.click("text=Source data (project)")
+        pg.click("nav >> text=Source data (project)")
         pg.wait_for_timeout(1300)
         pg.click(f'#t-proj tr[data-id="{pid}"] td.cell')
         pg.wait_for_timeout(1300)
@@ -183,7 +183,7 @@ def main():
 
         ppid = pg.evaluate("""S.model.raw.ProjectPeriod.find(r =>
             hlToken(r.period_highlight)).project_id""")
-        pg.click("text=Source data (project)")
+        pg.click("nav >> text=Source data (project)")
         pg.wait_for_timeout(1200)
         pg.evaluate("p => { S.selProj = p; renderAll(); showTab('t-proj'); }", ppid)
         pg.wait_for_timeout(1200)
@@ -267,7 +267,7 @@ def main():
               f"{own[0]} {own[1]}: {own[2]} over the default {own[3]}" if own else "none in fixture")
 
         # Edited on the General assumptions tab, through the cell, as a user would.
-        pg.click("text=General assumptions")
+        pg.click("nav >> text=General assumptions")
         pg.wait_for_timeout(900)
         row = pg.evaluate("""() => S.model.raw.PeriodHighlight.find(r =>
             r.period_name === 'Start-up').__row""")

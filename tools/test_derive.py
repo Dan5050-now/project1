@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(300)
     pg.click("#startBtn")
     pg.wait_for_timeout(2200)
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(900)
 
     P = "#t-proj .data-t[data-sheet='Project']"
@@ -141,7 +141,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(900)
 
     # ---- 2. the team size, from the assignments ------------------------------
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     PER = "#t-pers .data-t[data-sheet='Person']"
     add_row(pg, PER, {"person_name": "Alex R.", "department": "Data Management",

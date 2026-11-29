@@ -74,10 +74,19 @@
      keep?") and used to be a page apart. The banner is announced, because it is the only
      place a load reports what happened and a screen-reader user has nothing else to
      notice it by; polite, so it does not interrupt whatever is being read. -->
+<!-- FOLDED BY DEFAULT (R-72): a plan open, the band is one slim row - how many issues
+     must be fixed, may be kept, or are warnings, and the save controls - so the page under
+     it keeps the room. Details opens the rest: the last message and the save guide. A new
+     message still shows while the band is folded, for a few seconds, in the window's lower
+     right corner. -->
 <div id="databand">
+<div id="bandmini" hidden role="group" aria-label="Open data issues by level">
+  <button type="button" class="bmc lv-must" data-band-lv="must"><span class="idot"></span>Must fix <b id="bmMust">0</b></button>
+  <button type="button" class="bmc lv-keep" data-band-lv="keep"><span class="idot"></span>May keep <b id="bmKeep">0</b></button>
+  <button type="button" class="bmc lv-warn" data-band-lv="warn"><span class="idot"></span>Warning <b id="bmWarn">0</b></button>
+</div>
 <div id="banner" aria-live="polite"></div>
 <div id="editbar" hidden>
-  <span class="guide" id="guide"></span>
   <span id="editstate"></span>
   <!-- Who is making the changes. IN THE BAR, not in a dialog: this appears exactly when
        there are unsaved changes, which is exactly when it is relevant, and it covers
@@ -93,14 +102,19 @@
   <button class="btn primary" id="saveBtn" disabled>Save</button>
   <button class="btn" id="discardBtn" disabled>Leave without change</button>
 </div>
+<button type="button" class="btn tiny" id="bandToggle" hidden aria-expanded="false"
+  aria-controls="banner guide">Details</button>
+<!-- What saving means, in a sentence - the long form is its tooltip. A row of its own so
+     the folded band can leave it out without the controls moving. -->
+<div class="guide" id="guide" hidden></div>
 </div>
 
 <nav role="tablist" id="tabs" hidden>
   <button role="tab" aria-selected="true" data-tab="t-overall">Overall</button>
-  <button role="tab" aria-selected="false" data-tab="t-proj">Source data (project)</button>
-  <button role="tab" aria-selected="false" data-tab="t-pers">Source data (person)</button>
-  <button role="tab" aria-selected="false" data-tab="t-gen">General assumptions</button>
+  <button role="tab" aria-selected="false" data-tab="t-proj">Source data (project)<span class="tabcount n" id="projCount" hidden></span></button>
+  <button role="tab" aria-selected="false" data-tab="t-pers">Source data (person)<span class="tabcount n" id="persCount" hidden></span></button>
   <button role="tab" aria-selected="false" data-tab="t-issues">Data issues<span class="tabcount" id="issueCount" hidden></span></button>
+  <button role="tab" aria-selected="false" data-tab="t-gen">General assumptions</button>
 </nav>
 </div>
 
@@ -138,8 +152,8 @@
 <section class="tab" id="t-overall" hidden></section>
 <section class="tab" id="t-proj" hidden></section>
 <section class="tab" id="t-pers" hidden></section>
-<section class="tab" id="t-gen" hidden></section>
 <section class="tab" id="t-issues" hidden></section>
+<section class="tab" id="t-gen" hidden></section>
 </div>
 
 <div id="tip" class="tip" hidden></div>
@@ -179,6 +193,29 @@
     <button class="btn" style="margin-left:auto" id="dvNo">Cancel</button>
     <button class="btn primary" id="dvYes">Apply</button></div>
   <div class="dlg-b" id="dvBody"></div>
+</dialog>
+
+<!-- One weight override for every assignment of a person (R-72): the months, the weight
+     and why - and, before anything is written, what each assignment will get. -->
+<dialog id="ppwdlg" class="big">
+  <div class="dlg-h"><strong id="pwTitle">Weight override for every assignment</strong>
+    <button class="btn" style="margin-left:auto" id="pwNo">Cancel</button>
+    <button class="btn primary" id="pwYes" disabled>Apply</button></div>
+  <div class="dlg-b">
+    <div class="pwform">
+      <label>From <input id="pwFrom" size="10" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off"></label>
+      <label>To <input id="pwTo" size="10" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off"></label>
+      <fieldset class="pwhow"><legend>Weight in those months</legend>
+        <label><input type="radio" name="pwMode" value="scale" checked> Multiply each assignment's
+          weight by <input id="pwScale" size="5" inputmode="decimal" autocomplete="off">
+          <span class="muted">— 0.5 for half time</span></label>
+        <label><input type="radio" name="pwMode" value="set"> Set each assignment's weight to
+          <input id="pwSet" size="5" inputmode="decimal" autocomplete="off"></label>
+      </fieldset>
+      <label class="pwwhy">Reason <input id="pwWhy" size="36" placeholder="e.g. part-time" autocomplete="off"></label>
+    </div>
+    <div id="pwBody"></div>
+  </div>
 </dialog>
 
 <dialog id="replace">

@@ -159,7 +159,7 @@ with sync_playwright() as pw:
     pg.goto(APP)
     pg.set_input_files("#picker", str(BOOK))
     pg.wait_for_selector("#tabs:not([hidden])", timeout=30000)
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1200)
 
     # ---------------------------------------------- 1. the Periods table
@@ -247,7 +247,7 @@ with sync_playwright() as pw:
 
     # ---------------------------------------------- 6. the person's months
     print("\n6. the person's Monthly estimation names the period AND the divisor")
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     pg.evaluate("""() => { S.selPers = 'PSN-1'; S.selAsg = 'ASG-1';
                            renderKeepingTab(); }""")

@@ -189,10 +189,10 @@ with sync_playwright() as pw:
     # A plan is entered top down. A Milestones table that only appears once the project
     # is saved reads as a Milestones table that does not exist, and someone building a
     # first plan has no way to know it is coming.
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(900)
     proj_panels = pg.eval_on_selector_all("#t-proj .panel h2", "es => es.map(e => e.textContent.trim())")
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     pers_panels = pg.eval_on_selector_all("#t-pers .panel h2", "es => es.map(e => e.textContent.trim())")
     check(proj_panels == ["Projects", "Milestones", "Periods"]
@@ -213,7 +213,7 @@ with sync_playwright() as pw:
           "a child table with no parent yet is locked, and says why instead of offering + row",
           locked["asg"]["why"][:70])
 
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(900)
     loc = "#t-proj .data-t[data-sheet='Project']"
     check(pg.locator(f"{loc} button[data-ins]").count() == 1,
@@ -250,7 +250,7 @@ with sync_playwright() as pw:
           f"{len(per)} periods: {', '.join(n for n, _ in per)}")
 
     # ---- 5. a person, who must stay visible while unassigned ------------------
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     ploc = "#t-pers .data-t[data-sheet='Person']"
     check(pg.locator(f"{ploc} button[data-ins]").count() == 1,
@@ -288,7 +288,7 @@ with sync_playwright() as pw:
           findings[0][:110] if findings else "0 findings above information")
 
     # ---- 7. the figures, against the formula worked by hand -------------------
-    pg.click("text=Overall")
+    pg.click("nav >> text=Overall")
     pg.wait_for_timeout(1200)
     got = pg.evaluate("""() => {
       const out = {};
@@ -367,7 +367,7 @@ with sync_playwright() as pw:
           f"{got['pm'][[k for k in got['pm'] if k.endswith('|' + str(2027 * 12 + 3))][0]]:.4f} FTE"))
 
     # ---- 7b. the fourth section: a weight override on that assignment ---------
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     wloc = "#t-pers .data-t[data-sheet='PersonPeriodWeight']"
     check(pg.locator(f"{wloc} button[data-ins]").count() == 1,

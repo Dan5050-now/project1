@@ -91,12 +91,17 @@ with sync_playwright() as p:
                 leftN: n.getBoundingClientRect().left, leftE: e.getBoundingClientRect().left}; }""")
     check(band["inBand"] and band["sticky"], "THE BANNER AND THE SAVE BAR ARE ONE BAND, held at the "
           "top with the tabs", str(band))
-    check(band["topN"] == band["topE"] and band["leftN"] < band["leftE"],
-          "side by side: what the checks found, then what is waiting to be saved",
-          f"tops {band['topN']} / {band['topE']}")
+    # R-72 folds the band to one row - the issue counts beside the save controls - and puts
+    # the last message under that row when Details is opened. What R-69 asked for still
+    # holds: what the checks found and what is waiting to be saved, read in one band.
+    side = pg.evaluate("""() => { const m = el('bandmini').getBoundingClientRect(),
+          e = el('editbar').getBoundingClientRect();
+        return {same: Math.abs(m.top - e.top) < 8, order: m.left < e.left}; }""")
+    check(side["same"] and side["order"],
+          "side by side: what the checks found, then what is waiting to be saved", str(side))
     stacked = pg.evaluate("""() => { const b = el('databand'); b.style.display = 'block';
-        const t = [el('banner').getBoundingClientRect().top, el('editbar').getBoundingClientRect().top];
-        b.style.display = ''; return t[0] !== t[1]; }""")
+        const t = [el('bandmini').getBoundingClientRect().top, el('editbar').getBoundingClientRect().top];
+        b.style.display = ''; return Math.abs(t[0] - t[1]) > 8; }""")
     check(stacked, "   (without the band's layout the two stack, so the check above can fail)")
     head_prov = pg.evaluate("() => { const p = el('prov'); return !!p && !p.closest('section.tab'); }")
     pg.click("nav button[data-tab='t-gen']")
@@ -315,7 +320,9 @@ with sync_playwright() as p:
     # ------------------------------------------------------------------ 4
     print("\n5. the Data issues tab")
     tabs = pg.eval_on_selector_all("nav button[data-tab]", "bs => bs.map(b => b.dataset.tab)")
-    check(tabs[-1] == "t-issues", "a tab of its own, after the four", " · ".join(tabs))
+    # R-72 moved it before General assumptions.
+    check(tabs[-2:] == ["t-issues", "t-gen"], "a tab of its own, before General assumptions (R-72)",
+          " · ".join(tabs))
     pg.click("nav button[data-tab='t-issues']")
     pg.wait_for_timeout(900)
     st = pg.evaluate("""() => { const all = issues(), open = all.filter(i => !i.acc);
@@ -497,6 +504,8 @@ with sync_playwright() as p:
     pg.click("nav button[data-tab='t-overall']")
     pg.wait_for_timeout(600)
     lk = pg.evaluate("() => ({n: (el('openIssuesN') || {}).textContent, badge: el('issueCount').textContent})")
+    pg.click("#bandToggle")                  # folded by default since R-72: open it
+    pg.wait_for_timeout(300)
     pg.click("#openIssues")
     pg.wait_for_timeout(700)
     check(pg.evaluate("S.tab") == "t-issues" and lk["n"] == f" ({lk['badge']})",

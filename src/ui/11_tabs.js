@@ -619,11 +619,18 @@ function overridesPanel(sid){
     (aid && w.assignment_id === aid) || (w.__new && !w.assignment_id));
   return `<div class="panel" data-panel="pers-ppw">
       <div class="phead"><h2>Weight overrides — ${esc(pe.person_name)} (${esc(sid)})</h2>
+        <button class="btn tiny primary" data-act="ppwall" data-sid="${att(sid)}"
+          data-tip="${att(`<b>All of ${pe.person_name || sid}'s assignments at once</b><br>One `
+            + "override for a stretch of months — part-time, leave, a secondment — written to "
+            + "every assignment. Shown assignment by assignment before anything is written.")}"
+          >All assignments&#8230;</button>
         <span class="scope k">${ppw.length} window(s)</span></div>
       ${assignmentLine(aid)}
       <p class="cap">Replaces <code>person_weight</code> for the window it covers, for
         <strong>this assignment only</strong>. One assignment may carry several
-        non-overlapping windows.</p>
+        non-overlapping windows. For a change that applies to the person rather than one
+        project — part-time for six months, a leave — <strong>All assignments</strong> writes
+        the window to every assignment in one step.</p>
       ${dataTable("PersonPeriodWeight", ppw,
         ["assignment_id","project_name","role_name","period_start","period_end",
          "weight_override","reason"], null, null,
@@ -1016,11 +1023,51 @@ const TAB_RENDER = {"t-overall":renderOverall, "t-proj":renderProjTab,
 const ALL_TABS = Object.keys(TAB_RENDER);
 
 /** Draw one pane, and remember that it now matches the model. */
+/* ====================================== a section's explanation, at its foot (R-72)
+
+   Every section opened with a paragraph saying how to read it - right for the first
+   visit, and in the way of every visit after: on a tab of six sections it is six
+   paragraphs between the reader and the figures they came for. So the explanation goes
+   to the FOOT of its section, folded under 'About this section', and opens on a click.
+
+   Done once, here, to the DOM a pane has just been given, rather than in each of the
+   thirty templates - so a section added later is folded without anybody remembering to,
+   and the templates still say what they explain where they explain it. Only a section's
+   own explanation moves (p.cap directly inside the .panel); a note about the state of
+   the data (p.note) stays where it is, because that is something to see, not to look up.
+   Which ones are open is kept by section, so a redraw - every edit is one - does not
+   fold it again under the reader. Synchronous, inside the render, so keepScroll()
+   restores the page against the layout the reader will actually see. */
+function foldAbout(root){
+  if (!root || !root.querySelectorAll) return;
+  const panels = [...(root.matches && root.matches(".panel") ? [root] : []),
+                  ...root.querySelectorAll(".panel")];
+  for (const panel of panels){
+    const caps = [...panel.children].filter(c => c.matches("p.cap"));
+    if (!caps.length) continue;
+    const h = panel.querySelector("h2");
+    const key = panel.dataset.panel || panel.id || (h ? h.textContent.trim() : "");
+    let d = [...panel.children].find(c => c.matches("details.about"));
+    if (!d){
+      d = document.createElement("details");
+      d.className = "about";
+      d.dataset.key = key;
+      d.innerHTML = `<summary><span class="ai" aria-hidden="true">i</span>About this section</summary>`
+        + `<div class="aboutbody"></div>`;
+      d.open = S.aboutOpen.has(key);
+    }
+    const body = d.querySelector(".aboutbody");
+    for (const c of caps) body.appendChild(c);
+    panel.appendChild(d);
+  }
+}
+
 function renderTab(id){
   const fn = TAB_RENDER[id];
   if (!fn) return;
   measureRoom();                    // the width the charts will have (R-67)
   fn();
+  foldAbout(el(id));                // the explanations to the foot, folded (R-72)
   /* A section that had the whole screen has just been replaced along with everything
      else in its pane, so the state is put back on the panel that now carries its name -
      and every full-screen button is labelled for the state it is in. Here rather than at
@@ -1053,5 +1100,6 @@ function renderAll(){
   renderTab(S.tab);
   renderDirty();
   issueCount();                     // the number on the Data issues tab (R-69)
+  tabCounts();                      // and on the two source-data tabs (R-72)
 }
 

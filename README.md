@@ -320,8 +320,19 @@ document through the manifest rather than by sorting filenames.
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.80.xlsx` — **current.** 111 requirements, 42 live
-  validation rules, source schema version 18. The latest change is **R-71**: **a type can
+- `docs/PRAP_Development_Plan_v2.81.xlsx` — **current.** 115 requirements, 42 live
+  validation rules, source schema version 18. The latest change is **R-72**, five requests:
+  **the band at the top is folded** to one row while a plan is open — how many open issues
+  must be fixed, may be kept or are warnings, each opening its level on Data issues, and
+  the save controls; **Details** opens the rest, and a message given while it is folded
+  appears in the window's lower right corner for a few seconds (`REQ-DSH-37`); **Data
+  issues comes before General assumptions**, and **the source-data tabs carry their number
+  of projects and people** (`REQ-DSH-38`); **every section's explanation is at its foot**,
+  folded under *About this section* (`REQ-DSH-39`); and **one weight override for all of
+  a person's assignments** — the months, the weight (each multiplied, or each set) and why,
+  shown assignment by assignment before ordinary override windows are written, with any
+  window already there taken over inside the months and kept outside them
+  (`REQ-PSN-08`). Before it, **R-71**: **a type can
   use another type's period derivation rules** — `PeriodRule.same_as_type` (schema 18), on
   a row with a type and no period, makes the type follow another's rules, live, with a
   period it states a rule of its own for kept as the exception (`REQ-CAL-22`); **Rules for
@@ -489,7 +500,11 @@ document through the manifest rather than by sorting filenames.
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.49.xlsx` — **current specification.** Schema 18.
+- `docs/PRAP_Programming_Specification_v1.50.xlsx` — **current specification.** Schema 18.
+  Records the folded band (`bandState`, `flashBanner`, `#bandmini`), the tab counts
+  (`tabCounts`), the explanations at each section's foot (`foldAbout`, `details.about`)
+  and the override for every assignment (`ui/13g_override.js`: `overrideAllPlan`,
+  `applyOverrideAll`, dialog `#ppwdlg`) (R-72).
   Records `PeriodRule.same_as_type` and how a type's rules are resolved through it
   (`rulesFor`, `ruleSource`, `M.periodRuleLink`), the Rules choice and Override
   (`setRuleSource`, `overridePeriodRule`), V-41's link cases, and the column a file that
@@ -527,7 +542,10 @@ document through the manifest rather than by sorting filenames.
   and states the quantity it had been missing: the Overall tab's cost follows
   `projects + people` rows × horizon months, so 50 × 200 and 100 × 150 are the same
   rendering problem.
-- `docs/PRAP_UI_Component_List_v2.15.xlsx` — **current component list.** Adds `A-08`, a
+- `docs/PRAP_UI_Component_List_v2.16.xlsx` — **current component list.** Adds `G-17`,
+  the band folded; `G-18`, the tabs in order and counted; `G-19`, About this section; and
+  `S-10`, the weight override for every assignment; `G-14` and `G-16` amended (R-72).
+- `docs/PRAP_UI_Component_List_v2.15.xlsx` — superseded component list. Adds `A-08`, a
   type's Rules choice and the other type's lines with Override; `A-07` and `P-11` amended
   (R-71).
 - `docs/PRAP_UI_Component_List_v2.14.xlsx` — superseded component list. Adds `A-07`, Period

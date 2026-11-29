@@ -19,8 +19,8 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAN = ROOT / "docs" / "PRAP_Development_Plan_v2.80.xlsx"
-SPEC = ROOT / "docs" / "PRAP_Programming_Specification_v1.49.xlsx"
+PLAN = ROOT / "docs" / "PRAP_Development_Plan_v2.81.xlsx"
+SPEC = ROOT / "docs" / "PRAP_Programming_Specification_v1.50.xlsx"
 TEMPLATE = ROOT / "templates" / "PRAP_SourceData_Template_v1.23.xlsx"
 DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.25.xlsx"
 DUMMY_SMALL = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.17.xlsx"
@@ -515,7 +515,7 @@ if spec_traced - plan_reqs:
 # undocumented components and five entries that had become actively WRONG. The lesson
 # is not "remember to update it"; it is that an artefact nobody checks is an artefact
 # that rots. So it is checked.
-COMPONENTS = ROOT / "docs" / "PRAP_UI_Component_List_v2.15.xlsx"
+COMPONENTS = ROOT / "docs" / "PRAP_UI_Component_List_v2.16.xlsx"
 if not COMPONENTS.exists():
     problems.append(f"{COMPONENTS.name} is missing")
 else:
@@ -571,7 +571,8 @@ else:
     DIALOGS = {"report": "findings", "confirm": "confirm", "replace": "replace",
                "estchg": "switch-estimation", "gapsdlg": "standard vs staffed",
                "gapdlg": "month detail", "derivedlg": "auto derivation",
-               "cfgchg": "settings-change", "changes": "change log"}
+               "cfgchg": "settings-change", "changes": "change log",
+               "ppwdlg": "weight override for every assignment"}
     body = (ROOT / "src" / "shell" / "web" / "page.body.html").read_text()
     have = set(re.findall(r'<dialog[^>]*id="(\w+)"', body))
     missing_dlg = sorted(DIALOGS[d] for d in have

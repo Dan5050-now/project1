@@ -321,11 +321,44 @@ function issueCount(){
   b.hidden = !n;
   b.textContent = n;
   b.classList.toggle("must", must > 0);
+  /* The folded band's three numbers (R-72): the same count, by level, each the way to
+     that level on the Data issues tab. A zero is shown, not left out - "no must-fix" is
+     the thing a reader most wants to be able to see at a glance. */
+  for (const [id, lv] of [["bmMust", "must"], ["bmKeep", "keep"], ["bmWarn", "warn"]]){
+    const e = el(id);
+    if (!e) continue;
+    const k = open.filter(it => it.lv === lv).length;
+    e.textContent = k;
+    e.parentNode.classList.toggle("zero", !k);
+    e.parentNode.dataset.tip = `<b>${ISSUE_LV[lv].label}: ${k}</b><br>${ISSUE_LV[lv].help}`
+      + `<br><span class="tr">click to list ${k ? "them" : "this level"} on the Data issues tab</span>`;
+  }
   if (ln) ln.textContent = n ? ` (${n})` : "";
   b.parentNode.dataset.tip = `<b>Data issues</b><br>${n ? `${n} open: ${must} must fix, `
     + `${open.filter(it => it.lv === "keep").length} may keep, `
     + `${open.filter(it => it.lv === "warn").length} warning(s)` : "nothing that needs a look"}`
     + `<br><span class="tr">${open.length - n} still to come or noted</span>`;
+}
+
+/** The number on each source-data tab (R-72), as the Data issues tab has one: how many
+ *  projects, and how many people, the tab lists - which is what the filters let through,
+ *  so the number is the count of the rows the reader will find there. Where the filters
+ *  narrow it, the whole plan's count is beside it ("40/62") and the tooltip says so. */
+function tabCounts(){
+  const M = S.model;
+  for (const [id, shown, all, what] of [
+      ["projCount", () => activeProjects().length, () => Object.keys(M.projects).length, "project"],
+      ["persCount", () => listedPeople().length, () => Object.keys(M.people).length, "person"]]){
+    const b = el(id);
+    if (!b) continue;
+    if (!M){ b.hidden = true; continue; }
+    const n = shown(), t = all();
+    b.hidden = false;
+    b.textContent = n === t ? String(t) : `${n}/${t}`;
+    const word = what === "project" ? (t === 1 ? "project" : "projects") : (t === 1 ? "person" : "people");
+    b.parentNode.dataset.tip = `<b>${t} ${word} in the plan</b>`
+      + (n === t ? "" : `<br>${n} shown here — the filters above leave out the rest`);
+  }
 }
 
 const issueAcceptable = it => it.lv !== "must";

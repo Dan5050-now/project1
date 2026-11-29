@@ -106,7 +106,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(2200)
 
     # ---- the project ---------------------------------------------------------
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(900)
     P = "#t-proj .data-t[data-sheet='Project']"
     row = add_row(pg, P, {"project_id": "", "project_name": "Trial One",
@@ -150,7 +150,7 @@ with sync_playwright() as pw:
           f"{parents}")
 
     # ---- the person ----------------------------------------------------------
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     PER = "#t-pers .data-t[data-sheet='Person']"
     prow = add_row(pg, PER, {"person_id": "", "person_name": "Alex R.",
@@ -192,7 +192,7 @@ with sync_playwright() as pw:
       const f = S.model.findings.filter(x => x.msg.includes('no project_id'));
       return {n: f.length, sev: (f[0] || {}).sev,
               keys: Object.keys(S.model.projects).filter(k => k === 'null' || k === 'undefined')};}""")
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1100)
     onscreen = pg.evaluate("""() => {const t = document.querySelector(
         "#t-proj .data-t[data-sheet='Project']");

@@ -82,7 +82,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(200)
     pg.set_input_files("#picker", str(DUMMY))
     pg.wait_for_timeout(4500)
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1200)
 
     start = where(pg, PROJ)
@@ -167,7 +167,7 @@ with sync_playwright() as pw:
           f"{y0} -> {y1}")
 
     # ---- 5. a genuinely tall table ------------------------------------------
-    pg.click("text=General assumptions")
+    pg.click("nav >> text=General assumptions")
     pg.wait_for_timeout(1200)
     # Role factors open as a matrix, which is how a standard reads; the editable form is
     # one row per combination, and that is the one worth 289 rows of scrolling.
@@ -200,7 +200,7 @@ with sync_playwright() as pw:
               "no visible role_note cell to type into")
 
     # ---- 7. changing tab is the user moving somewhere else -------------------
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1000)
     check(pg.evaluate("window.scrollY") == 0,
           "changing tab still takes the page to the top — that is the user moving, "

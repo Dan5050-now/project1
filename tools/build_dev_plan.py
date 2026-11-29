@@ -17,8 +17,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-DOC_VERSION = "2.80"
-DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.69, source schema 18 - Gate 4 "
+DOC_VERSION = "2.81"
+DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.70, source schema 18 - Gate 4 "
               "refinements, the work scope and the biosimilar split, the shared-role division, "
               "the delivered default assumptions, milestone and period highlighting, and the "
               "manager's review of issues.")
@@ -398,6 +398,32 @@ rows = [
      "from 731 to 4,334 FTE-months, which is the demand it always described and never "
      "showed.",
      "Superseded by v2.41"],
+    [f"{MARK_NEW}2.81", "2026-11-29", "Claude Code", "Pending",
+     "R-72, FIVE REQUESTS FROM THE FIELD. REQ-DSH-37 - THE BAND AT THE TOP IS FOLDED: what the "
+     "checks found and what is waiting to be saved took two rows of a sticky band, room taken "
+     "from every tab under it. A plan open, it is one row - how many open issues MUST BE FIXED, "
+     "MAY BE KEPT or are WARNINGS (the Data issues tab's own counts, each the way to that level "
+     "there), and the save controls; Details opens the last message and the save guide on rows "
+     "under it, and the choice is remembered on the machine. A message still reaches a reader "
+     "of the folded band - in the window's lower right corner for a few seconds, longer for a "
+     "problem, held while its link or close button is pointed at; clicks elsewhere on it go "
+     "through to the page. REQ-DSH-38 - Data issues comes before General assumptions, and the "
+     "source-data tabs carry their number of projects and people, as Data issues carries its "
+     "count ('shown/all' while the filters narrow them). REQ-DSH-39 - every section's "
+     "explanation is at its foot, folded under 'About this section', and opens on a click; "
+     "the notes about the state of the data stay where they are; an opened one stays open "
+     "through a redraw. REQ-PSN-08 - ONE WEIGHT OVERRIDE FOR ALL OF A PERSON'S ASSIGNMENTS: "
+     "'All assignments' in Weight overrides takes the months, a weight - each assignment's "
+     "multiplied (0.5 for half time) or each set to one figure - and a reason, shows what "
+     "every assignment will get, and writes ordinary PersonPeriodWeight windows: one per "
+     "assignment the person is on in those months; a window already there is taken over "
+     "inside the months and kept outside them, shortened or split, so V-06 has no overlap "
+     "to refuse; a multiplied weight multiplies whatever applied, another window's included. "
+     "Also: the name box appears with the redraw rather than before it, so the first edit "
+     "after a Save no longer moves the page. No schema change; no figure moves until an "
+     "override is applied. tools/test_r72.py is new: 35 checks, two proved by putting the "
+     "fault back; ten older tests follow the new layout. Python edition 1.44.",
+     "Issued for review"],
     [f"{MARK_NEW}2.80", "2026-11-29", "Claude Code", "Pending",
      "R-71, FROM THE FIELD: A TYPE CAN USE ANOTHER TYPE'S PERIOD DERIVATION RULES. A "
      "healthy-volunteer biosimilar trial runs through its periods as a patient one does, and "
@@ -422,7 +448,7 @@ rows = [
      "Biosimilar CT (Patient) - one row in place of seven, deriving the same dates, so no "
      "figure moves. tools/test_r71.py is new: 32 checks, one proved by putting the fault back. "
      "Python edition 1.43.",
-     "Issued for review"],
+     "Superseded by v2.81"],
     [f"{MARK_NEW}2.79", "2026-11-28", "Claude Code", "Pending",
      "R-70, FROM THE FIELD: Auto derivation's rules are the plan's, not the code's. SOURCE "
      "SCHEMA STEPS 16 TO 17: a fourteenth sheet, PeriodRule (project_type, period_name, "
@@ -2679,9 +2705,13 @@ reqs = [
     [f"{MARK_CHG}REQ-PSN-05", "Person data", "Each assignment carries a person weight saying how much that person works on that project, with optional period-specific overrides.", "Must", "Q-01", "2"],
     ["REQ-PSN-06", "Person data", "The person record accepts further project-related information without a schema change.", "Should", "Requester", "2"],
     ["REQ-PSN-07", "Person data", "One person may hold assignments on several projects simultaneously, and may hold more than one role on the same project.", "Must", "Derived", "2"],
+    [f"{MARK_NEW}REQ-PSN-08", "Person data", "ONE WEIGHT OVERRIDE FOR ALL OF A PERSON'S ASSIGNMENTS. For a stretch of months - part-time, leave, a secondment - the person's weight on every assignment may be overridden in one step: each assignment's weight multiplied by a factor, or each set to one figure, with a reason. What will be written to each assignment is shown first. The result is ordinary PersonPeriodWeight windows, one per assignment the person is on in those months; a window already there is taken over inside the months and kept outside them, so no two windows overlap (V-06); a multiplied weight multiplies whatever weight applied in that month, another window's included.", "Should", "R-72", "4"],
 
     [f"{MARK_CHG}REQ-CAL-01", "Calculation", "Resource is simulated on a monthly grid, default horizon 24 months, expandable to the latest project end date.", "Must", "Q-11", "4"],
     [f"{MARK_CHG}REQ-CAL-02", "Calculation", "Monthly load for an assignment = project period weight x (role factor / people sharing that role) x person weight x fraction of the month covered. There is no separate base allocation. The role factor is selected by project type, clinical phase, WORK SCOPE, the period the month falls in, and the role - so a role's burden can vary across the life of a project and with how much of the work is kept in-house.", "Must", "Q-01, R-10, R-12, R-13", "2,4"],
+    [f"{MARK_NEW}REQ-DSH-39", "Dashboard", "A SECTION'S EXPLANATION IS AT ITS FOOT, FOLDED. The paragraph that says how to read a section is under 'About this section' at the section's foot and opens on a click, on every tab and in the filter section; a note about the state of the data is not an explanation and stays where it is. A section's explanation that has been opened stays open when the section is redrawn.", "Should", "R-72", "4"],
+    [f"{MARK_NEW}REQ-DSH-38", "Dashboard", "THE TABS: Data issues comes before General assumptions. The two source-data tabs carry their number - of projects, of people - beside their names, as Data issues carries its count: the number the tab lists, and while the filters narrow it, that number out of the plan's whole ('40/62').", "Should", "R-72", "4"],
+    [f"{MARK_NEW}REQ-DSH-37", "Dashboard", "THE BAND AT THE TOP IS FOLDED WHILE A PLAN IS OPEN: one row with the number of open issues that must be fixed, may be kept, or are warnings - each the way to that level on the Data issues tab - and the save controls. Details opens the last message and the save guide on rows of their own under it; the choice is kept on the machine. A message given while it is folded is shown in the window's lower right corner for a few seconds, longer for a problem, held while its link or close button is pointed at and closable; clicks elsewhere on it reach the page under it.", "Should", "R-72", "4"],
     [f"{MARK_NEW}REQ-DSH-36", "Dashboard", "A TYPE'S RULES MAY BE ANOTHER TYPE'S, CHOSEN ON GENERAL ASSUMPTIONS: above each type's table, 'Rules for <type>' - its own, or the same as another type of the same kind, never one that already follows this type. The other type's rules are shown on the type's table as they stand and are not typed into there; Override gives one period a rule of the type's own, starting from the one it replaces, and deleting it puts the other type's back. Choosing 'the same as' removes the type's own rules that say the same as the other type's and keeps, and names, any that differ; choosing 'its own' copies the rules followed, so no date moves. Auto derivation's preview names the type whose rules are used and which periods are exceptions.", "Should", "R-71", "4"],
     [f"{MARK_NEW}REQ-DSH-35", "Dashboard", "THE PERIOD DERIVATION RULES ARE KEPT ON GENERAL ASSUMPTIONS, beside Period colours: by project type, every period of the type on a line, each rule's milestones and days typed into in place, a period without a rule shown as such with the way to add one, the standard rules to lay out for a type that has none, and a type's rules copied to another. Auto derivation shows every period it would write, with how each date was found and which are estimates, the periods it leaves out and why, and where periods would not meet, before anything is written.", "Should", "R-70", "4"],
     [f"{MARK_NEW}REQ-DSH-34", "Dashboard", "WHAT THE CHECKS FOUND AND WHAT IS WAITING TO BE SAVED ARE ONE BAND. The findings banner and the save bar sit side by side in one band held at the top of the page with the tabs - the two answer one question, whether the plan is ready to keep - and the banner names the way to the Data issues tab.", "Should", "R-69", "4"],
@@ -3646,6 +3676,7 @@ r = note(ws, r, "Raised after Gate 1, so these are handled as a numbered change 
                 "file-reselection nuisance. Renumbering either now would invalidate the approval signatures "
                 "and cross-references already given against these IDs.")
 chg = [
+    ["R-72", "Dashboard", "(1) Minimise the band with the issue information and the saving detail, which hinders seeing the rest; show only how many Must fix / May keep / Warning there are and the saving section, and expand it on request. (2) Switch General assumptions and Data issues. (3) Show the number of projects and people on the two source-data tabs, as Data issues shows its count. (4) Put each section's explanation at its foot, minimised until expanded. (5) In Weight overrides, let one override for a stretch of months apply to all of a person's assigned projects at once.", "Applied. The band folded to one row with the three counts and the save controls, Details for the rest, a message in the corner while folded (REQ-DSH-37); the tab order and the counts (REQ-DSH-38); 'About this section' at each section's foot (REQ-DSH-39); 'All assignments' in Weight overrides, previewed, writing ordinary windows with no overlap (REQ-PSN-08). No schema change.", "Applied"],
     ["R-71", "Calculation", "In Period derivation rules, let a type use rules already defined for another type - e.g. Biosimilar CT (Healthy) may have the same period calculation as Biosimilar CT (Patient).", "Applied. PeriodRule.same_as_type (schema 18) makes a type follow another's rules, live, with its own row for a period as the exception (REQ-CAL-22); 'Rules for <type>: its own / the same as <type>' on General assumptions, the other type's lines shown with Override, and the preview naming whose rules are used (REQ-DSH-36); V-41 for a link that cannot be followed. The shipped files have Healthy follow Patient; no figure moves.", "Applied"],
     ["R-70", "Calculation", "Revise Auto derivation on the Periods section: derive each period's start and end date by standard rules the users define on General assumptions, in a new section 'Period derivation rules' next to Period colours, by project type - an anchored milestone plus or minus days. Where a milestone is missing, use a plausible date from the neighbouring periods: the previous period's end + 1 day for a start, the next period's start - 1 day for an end.", "Applied. A PeriodRule sheet (schema 17) holds the rules by type and period; derivation by them with the neighbour fallback (REQ-CAL-21); the section on General assumptions and a preview before Auto derivation writes anything (REQ-DSH-35); V-41. Files without rules keep the built-in derivation; no figure moves.", "Applied"],
     ["R-69", "Dashboard", "Let users edit the information on the project and person pop-up pages; edit the Standard period FTE and Role factors matrices directly; link the names in Resource by project / by person to their pop-up pages; add a Data issues tab where issues are seen, sorted by level or category, and corrected or decided on; move the version information to the first section of General assumptions; put the issue section next to the data-saving section.", "Applied. The cards are edited in place through the tables' own cells (REQ-DSH-30); the matrices are typed into, an empty place creating its row (REQ-DSH-31); the Overall names open the cards (REQ-DSH-32); a Data issues tab with levels, categories, grouping, search, the fix under each issue and Accept (REQ-DSH-29); Version information first on General assumptions (REQ-DSH-33); the banner and the save bar one band (REQ-DSH-34). No figure moves.", "Applied"],

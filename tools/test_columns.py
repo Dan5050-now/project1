@@ -111,14 +111,14 @@ with sync_playwright() as pw:
                        ("Source data (project)", "t-proj"),
                        ("Source data (person)", "t-pers"),
                        ("General assumptions", "t-gen")):
-        pg.click(f"text={label}")
+        pg.click(f"nav >> text={label}")
         pg.wait_for_timeout(1100)
         tables += sweep(label)
 
     # Both standards tables have two views, and only one of them is on screen at a time.
     # The reported defect was in this one, so visiting it is the point rather than a
     # thoroughness gesture.
-    pg.click("text=General assumptions")
+    pg.click("nav >> text=General assumptions")
     pg.wait_for_timeout(700)
     pg.eval_on_selector_all("#t-gen [data-setview]",
                             "es => es.forEach(e => e.dataset.setview.endsWith('rows') "
@@ -127,7 +127,7 @@ with sync_playwright() as pw:
     tables += sweep("General assumptions · rows & editing")
 
     # A selected assignment brings up the overrides and the manual-estimate panels.
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(900)
     pg.evaluate("() => { const a = S.model.raw.Assignment[0]; S.selPers = a.person_id; "
                 "S.selAsg = a.assignment_id; renderAll(); showTab('t-pers'); }")
@@ -145,7 +145,7 @@ with sync_playwright() as pw:
           ", ".join(sorted(seen)))
 
     # ---- the reported case, end to end ------------------------------------------
-    pg.click("text=General assumptions")
+    pg.click("nav >> text=General assumptions")
     pg.wait_for_timeout(900)
     pg.eval_on_selector_all("#t-gen [data-setview]",
                             "es => es.forEach(e => e.dataset.setview.endsWith('rows') "

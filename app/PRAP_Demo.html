@@ -355,6 +355,68 @@ td.ins,th.ins{white-space:nowrap}
    the thing that gave way - one word to a line once the name box appeared beside it. */
 #databand > #editbar{row-gap:8px}
 #databand > #editbar .guide{flex:1 1 100%;max-width:none}
+#databand > #guide{font-size:var(--t-md);color:var(--ink2)}
+#databand > #guide strong{color:var(--ink);font-weight:590}
+
+/* ---- the band, folded (R-72) --------------------------------------------------------
+   A plan open, the band is ONE ROW: the open issues by level on the left, the save
+   controls on the right, Details at the end. The last message and the save guide are
+   kept for Details, which puts them on rows of their own under the same row - so opening
+   the band never moves the controls. Before a plan is open neither class is set and the
+   band is the R-69 one above: a file that could not be read still says why, at full size. */
+#databand.mini,#databand.open{position:relative;overflow:visible;align-items:center;
+ column-gap:10px;row-gap:0;background:var(--surface);padding:5px 8px 5px 10px}
+#databand.mini:has(> #editbar.dirty),#databand.open:has(> #editbar.dirty){
+ background:color-mix(in srgb,var(--underbg) 92%,var(--surface));box-shadow:inset 4px 0 0 var(--warn),var(--shadow)}
+#databand.mini > #bandmini,#databand.open > #bandmini{order:1}
+#databand.mini > #editbar,#databand.open > #editbar{order:2;flex:1 1 420px;padding:2px 0;
+ background:transparent;box-shadow:none;row-gap:6px}
+#databand.mini > #editbar.dirty,#databand.open > #editbar.dirty{box-shadow:none;background:transparent}
+#databand.mini > #bandToggle,#databand.open > #bandToggle{order:3;flex:none}
+#databand.mini > #guide{display:none}
+#databand.mini > #banner{display:none}
+#databand.open > #banner{order:4;flex:1 1 100%;margin:5px -8px 0 -10px;border-top:1px solid var(--hairline)}
+#databand.open > #banner > .banner{border-left-width:3px}
+#databand.open > #guide{order:5;flex:1 1 100%;padding:8px 4px 6px;border-top:1px solid var(--hairline);
+ margin:0 -8px 0 -10px;padding-left:14px}
+#databand.open > #banner:empty + #editbar + #bandToggle + #guide{border-top:0}
+/* The folded band's message: in the window's lower right corner, over the page, for a few
+   seconds (flashBanner) or while the pointer is on it - where a passing message is looked
+   for, and where it covers neither the tabs nor a section's own controls. And it is not
+   in the way while it is there: a click on it goes through to the page, except on its
+   own links and its close button. */
+#databand.mini > #banner.flash{display:block;position:fixed;right:18px;bottom:18px;
+ z-index:60;width:min(560px,calc(100vw - 36px));background:none;pointer-events:none;
+ animation:bandin .18s ease-out}
+#databand.mini > #banner.flash .lk,#databand.mini > #banner.flash .bx{pointer-events:auto}
+#databand.mini > #banner.flash > .banner{margin:0;border-radius:var(--r-md);flex-wrap:wrap;
+ box-shadow:0 12px 32px rgba(0,0,0,.22),var(--shadow);border-top:1px solid var(--hairline);
+ border-right:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+@keyframes bandin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#databand.mini > #banner.flash{animation:none}}
+.banner .bx{display:none;flex:none;border:0;background:transparent;color:var(--ink2);cursor:pointer;
+ font:inherit;font-size:13px;line-height:1;padding:5px 7px;border-radius:7px}
+.banner .bx{margin-left:auto}
+.banner .lk ~ .bx{margin-left:6px}
+.banner .bx:hover{background:var(--fill);color:var(--ink)}
+#databand.mini > #banner.flash .bx{display:inline-block}
+#bandmini{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+#bandmini[hidden],#bandToggle[hidden]{display:none}
+.bmc{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;cursor:pointer;
+ font:inherit;font-size:var(--t-sm);color:var(--ink2);padding:5px 10px;border-radius:999px;white-space:nowrap}
+.bmc b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;min-width:1ch;text-align:right}
+.bmc .idot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.bmc.lv-must .idot{background:var(--crit)}
+.bmc.lv-keep .idot{background:var(--underink)}
+.bmc.lv-warn .idot{background:var(--warn)}
+.bmc.lv-must:not(.zero){background:color-mix(in srgb,var(--crit) 13%,transparent)}
+.bmc.lv-must:not(.zero) b{color:var(--crit)}
+.bmc.zero{color:var(--muted)}
+.bmc.zero b{color:var(--muted);font-weight:600}
+.bmc.zero .idot{opacity:.45}
+.bmc:hover{background:var(--fill)}
+.bmc:focus-visible,#bandToggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#bandToggle span{margin-left:5px;font-size:10px}
 .spin{width:14px;height:14px;flex:none;border-radius:50%;
  border:2px solid color-mix(in srgb,var(--accent) 25%,transparent);
  border-top-color:var(--accent);animation:spin .7s linear infinite}
@@ -699,6 +761,10 @@ body.zoomed #databand,body.zoomed #stickybar nav{margin-top:8px}
 /* A sub-heading between two regions keeps its own height rather than taking a share. */
 .panel.zoom > .subhead{flex:none;margin:10px 0 6px}
 .panel.zoom > .note,.panel.zoom > .fnote,.panel.zoom > .controls{flex:none}
+/* The explanation at the section's foot (R-72) keeps its own height, folded or open, and
+   the region takes what is left above it. */
+.panel.zoom > details.about{flex:none;margin-top:8px}
+.panel.zoom > details.about[open] .aboutbody{max-height:30vh;overflow:auto}
 
 /* --- tables --------------------------------------------------------------
    Hairline rules, not a drawn grid. A heavy border round every cell competes
@@ -1682,6 +1748,10 @@ td.msdot .dot.key{background:var(--crit)}
   background:var(--underbg);color:var(--underink);font-size:var(--t-xs);font-weight:700;
   line-height:18px;text-align:center;font-variant-numeric:tabular-nums;vertical-align:1px}
 .tabcount.must{background:var(--crit);color:var(--surface)}
+/* How many projects or people a source-data tab lists (R-72) - a count, not a warning,
+   so grey rather than the issue tab's amber. */
+.tabcount.n{background:var(--fill);color:var(--ink2);font-weight:650}
+nav button[aria-selected="true"] .tabcount.n{background:var(--fill2);color:var(--ink)}
 .lvpill{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-xs);font-weight:650;
   padding:2px 9px 2px 8px;border-radius:999px;white-space:nowrap;line-height:17px;
   background:var(--fill);color:var(--ink)}
@@ -1844,6 +1914,39 @@ td.msdot .dot.key{background:var(--crit)}
 .prt .exc{display:inline-block;margin-left:4px;font-size:10px;font-weight:700;letter-spacing:.02em;
   padding:1px 6px;border-radius:999px;background:var(--underbg);color:var(--underink);vertical-align:1px}
 .dvof{font-size:var(--t-sm);color:var(--ink2);font-weight:500}
+/* ---- a section's explanation, at its foot and folded (R-72) ------------------------
+   Quiet on purpose: it is there for the first visit and the odd question, and should not
+   compete with the figures on every visit after. Opened, the paragraph reads as it always
+   did, under the section it explains. */
+details.about{margin:10px 0 0;padding:0}
+details.about > summary{list-style:none;display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+ font-size:var(--t-sm);color:var(--ink2);padding:4px 10px 4px 5px;border-radius:999px;user-select:none}
+details.about > summary::-webkit-details-marker{display:none}
+details.about > summary::after{content:"\25BE";font-size:10px;opacity:.7}
+details.about[open] > summary::after{content:"\25B4"}
+details.about > summary:hover{background:var(--fill);color:var(--ink)}
+details.about > summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+details.about .ai{width:16px;height:16px;border-radius:50%;flex:none;display:grid;place-items:center;
+ background:var(--fill2);color:var(--ink2);font:italic 700 11px/1 Georgia,"Times New Roman",serif}
+details.about .aboutbody{padding:2px 2px 0 8px;border-left:2px solid var(--hairline);margin:6px 0 0 12px}
+details.about .aboutbody > p.cap{margin:4px 0 6px;max-width:none}
+#filterbar > details.about{margin-top:6px}
+/* ---- one weight override for every assignment (R-72) -------------------------------- */
+.pwform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 18px;margin:0 0 12px}
+.pwform label{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-md);color:var(--ink)}
+.pwform input:not([type=radio]){font:inherit;padding:5px 8px;border:1px solid var(--base);border-radius:7px;
+ background:var(--surface);color:var(--ink)}
+.pwform input:not([type=radio]):focus{outline:2px solid var(--accent);outline-offset:0}
+.pwhow{border:1px solid var(--hairline);border-radius:var(--r-md);padding:6px 12px 8px;margin:0;
+ display:flex;flex-direction:column;gap:6px}
+.pwhow legend{font-size:var(--t-sm);color:var(--ink2);padding:0 4px}
+.pwwhy input{min-width:240px}
+.pwt td{vertical-align:top}
+.pwt tr.pwout td{color:var(--ink2)}
+.pwt td.warn{color:var(--underink)}
+.pwseg{white-space:nowrap;line-height:1.7}
+.pwseg b{font-variant-numeric:tabular-nums;margin-left:4px}
+.pwseg .muted{font-size:var(--t-sm)}
 
 /* ---- the demo strip (tools/build_demo.py) ---- */
 #demo-strip{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 16px;
@@ -1930,10 +2033,19 @@ td.msdot .dot.key{background:var(--crit)}
      keep?") and used to be a page apart. The banner is announced, because it is the only
      place a load reports what happened and a screen-reader user has nothing else to
      notice it by; polite, so it does not interrupt whatever is being read. -->
+<!-- FOLDED BY DEFAULT (R-72): a plan open, the band is one slim row - how many issues
+     must be fixed, may be kept, or are warnings, and the save controls - so the page under
+     it keeps the room. Details opens the rest: the last message and the save guide. A new
+     message still shows while the band is folded, for a few seconds, in the window's lower
+     right corner. -->
 <div id="databand">
+<div id="bandmini" hidden role="group" aria-label="Open data issues by level">
+  <button type="button" class="bmc lv-must" data-band-lv="must"><span class="idot"></span>Must fix <b id="bmMust">0</b></button>
+  <button type="button" class="bmc lv-keep" data-band-lv="keep"><span class="idot"></span>May keep <b id="bmKeep">0</b></button>
+  <button type="button" class="bmc lv-warn" data-band-lv="warn"><span class="idot"></span>Warning <b id="bmWarn">0</b></button>
+</div>
 <div id="banner" aria-live="polite"></div>
 <div id="editbar" hidden>
-  <span class="guide" id="guide"></span>
   <span id="editstate"></span>
   <!-- Who is making the changes. IN THE BAR, not in a dialog: this appears exactly when
        there are unsaved changes, which is exactly when it is relevant, and it covers
@@ -1949,14 +2061,19 @@ td.msdot .dot.key{background:var(--crit)}
   <button class="btn primary" id="saveBtn" disabled>Save</button>
   <button class="btn" id="discardBtn" disabled>Leave without change</button>
 </div>
+<button type="button" class="btn tiny" id="bandToggle" hidden aria-expanded="false"
+  aria-controls="banner guide">Details</button>
+<!-- What saving means, in a sentence - the long form is its tooltip. A row of its own so
+     the folded band can leave it out without the controls moving. -->
+<div class="guide" id="guide" hidden></div>
 </div>
 
 <nav role="tablist" id="tabs" hidden>
   <button role="tab" aria-selected="true" data-tab="t-overall">Overall</button>
-  <button role="tab" aria-selected="false" data-tab="t-proj">Source data (project)</button>
-  <button role="tab" aria-selected="false" data-tab="t-pers">Source data (person)</button>
-  <button role="tab" aria-selected="false" data-tab="t-gen">General assumptions</button>
+  <button role="tab" aria-selected="false" data-tab="t-proj">Source data (project)<span class="tabcount n" id="projCount" hidden></span></button>
+  <button role="tab" aria-selected="false" data-tab="t-pers">Source data (person)<span class="tabcount n" id="persCount" hidden></span></button>
   <button role="tab" aria-selected="false" data-tab="t-issues">Data issues<span class="tabcount" id="issueCount" hidden></span></button>
+  <button role="tab" aria-selected="false" data-tab="t-gen">General assumptions</button>
 </nav>
 </div>
 
@@ -1994,8 +2111,8 @@ td.msdot .dot.key{background:var(--crit)}
 <section class="tab" id="t-overall" hidden></section>
 <section class="tab" id="t-proj" hidden></section>
 <section class="tab" id="t-pers" hidden></section>
-<section class="tab" id="t-gen" hidden></section>
 <section class="tab" id="t-issues" hidden></section>
+<section class="tab" id="t-gen" hidden></section>
 </div>
 
 <div id="tip" class="tip" hidden></div>
@@ -2035,6 +2152,29 @@ td.msdot .dot.key{background:var(--crit)}
     <button class="btn" style="margin-left:auto" id="dvNo">Cancel</button>
     <button class="btn primary" id="dvYes">Apply</button></div>
   <div class="dlg-b" id="dvBody"></div>
+</dialog>
+
+<!-- One weight override for every assignment of a person (R-72): the months, the weight
+     and why - and, before anything is written, what each assignment will get. -->
+<dialog id="ppwdlg" class="big">
+  <div class="dlg-h"><strong id="pwTitle">Weight override for every assignment</strong>
+    <button class="btn" style="margin-left:auto" id="pwNo">Cancel</button>
+    <button class="btn primary" id="pwYes" disabled>Apply</button></div>
+  <div class="dlg-b">
+    <div class="pwform">
+      <label>From <input id="pwFrom" size="10" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off"></label>
+      <label>To <input id="pwTo" size="10" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off"></label>
+      <fieldset class="pwhow"><legend>Weight in those months</legend>
+        <label><input type="radio" name="pwMode" value="scale" checked> Multiply each assignment's
+          weight by <input id="pwScale" size="5" inputmode="decimal" autocomplete="off">
+          <span class="muted">— 0.5 for half time</span></label>
+        <label><input type="radio" name="pwMode" value="set"> Set each assignment's weight to
+          <input id="pwSet" size="5" inputmode="decimal" autocomplete="off"></label>
+      </fieldset>
+      <label class="pwwhy">Reason <input id="pwWhy" size="36" placeholder="e.g. part-time" autocomplete="off"></label>
+    </div>
+    <div id="pwBody"></div>
+  </div>
 </dialog>
 
 <dialog id="replace">
@@ -2089,7 +2229,7 @@ td.msdot .dot.key{background:var(--crit)}
 
 <script>
 "use strict";
-const APP_VERSION = "1.69";
+const APP_VERSION = "1.70";
 const SCHEMA_EXPECTED = 18;
 
 /* The controlled documents this build was written against (REQ-VC-01: plan,
@@ -2098,11 +2238,11 @@ const SCHEMA_EXPECTED = 18;
    tools/check_consistency.py - a provenance label nobody verifies is one that quietly
    goes stale, which is the whole failure mode it exists to prevent. */
 const BUILT_AGAINST = [
-  {what:"Development plan",       file:"PRAP_Development_Plan_v2.80.xlsx",          ver:"2.80",
+  {what:"Development plan",       file:"PRAP_Development_Plan_v2.81.xlsx",          ver:"2.81",
    status:"Baseline v2.0 APPROVED by Dan, 2026-08-02; v2.40 amends REQ-CAL-19 — a project-month IS its standard, and the people on it divide it"},
-  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.49.xlsx", ver:"1.49",
+  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.50.xlsx", ver:"1.50",
    status:"v1.0 APPROVED by Dan, 2026-08-02; v1.14 makes the month the demand and the people its shares — this document governs the code"},
-  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.15.xlsx",          ver:"2.15",
+  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.16.xlsx",          ver:"2.16",
    status:"v1.0 APPROVED by Dan, 2026-08-02 — Step 3 gate closed; v2.0 catches the list up with "
           + "R-13 to R-46, which added 22 components and made five of the old entries wrong; "
           + "v2.1 closes X-04 — row virtualisation is not built and, at the volume REQ-NFR-03 now "
@@ -6879,6 +7019,15 @@ const S = {
   issueView:{group:"level", sort:"level", dir:1, lv:new Set(), cat:new Set(), q:"",
              open:null, openHead:"", openSig:"", done:""},
   issueAck:new Map(), issueAckV:0,
+  /* The band at the top (R-72): folded to one row unless the reader opened it - and kept
+     the way they left it, on this machine, since it is a preference about the screen and
+     not about the plan. bannerTimer is the folded band's message going away again. */
+  bandOpen:(() => { try { return localStorage.getItem("prap.bandOpen") === "1"; }
+                    catch (e){ return false; } })(),
+  bannerTimer:null,
+  /* Which sections have their explanation open (R-72), by data-panel - so a redraw, which
+     replaces the section, does not fold it again under the reader. */
+  aboutOpen:new Set(),
 };
 
 /** A filter with nothing ticked narrows nothing. */
@@ -9365,11 +9514,18 @@ function overridesPanel(sid){
     (aid && w.assignment_id === aid) || (w.__new && !w.assignment_id));
   return `<div class="panel" data-panel="pers-ppw">
       <div class="phead"><h2>Weight overrides — ${esc(pe.person_name)} (${esc(sid)})</h2>
+        <button class="btn tiny primary" data-act="ppwall" data-sid="${att(sid)}"
+          data-tip="${att(`<b>All of ${pe.person_name || sid}'s assignments at once</b><br>One `
+            + "override for a stretch of months — part-time, leave, a secondment — written to "
+            + "every assignment. Shown assignment by assignment before anything is written.")}"
+          >All assignments&#8230;</button>
         <span class="scope k">${ppw.length} window(s)</span></div>
       ${assignmentLine(aid)}
       <p class="cap">Replaces <code>person_weight</code> for the window it covers, for
         <strong>this assignment only</strong>. One assignment may carry several
-        non-overlapping windows.</p>
+        non-overlapping windows. For a change that applies to the person rather than one
+        project — part-time for six months, a leave — <strong>All assignments</strong> writes
+        the window to every assignment in one step.</p>
       ${dataTable("PersonPeriodWeight", ppw,
         ["assignment_id","project_name","role_name","period_start","period_end",
          "weight_override","reason"], null, null,
@@ -9762,11 +9918,51 @@ const TAB_RENDER = {"t-overall":renderOverall, "t-proj":renderProjTab,
 const ALL_TABS = Object.keys(TAB_RENDER);
 
 /** Draw one pane, and remember that it now matches the model. */
+/* ====================================== a section's explanation, at its foot (R-72)
+
+   Every section opened with a paragraph saying how to read it - right for the first
+   visit, and in the way of every visit after: on a tab of six sections it is six
+   paragraphs between the reader and the figures they came for. So the explanation goes
+   to the FOOT of its section, folded under 'About this section', and opens on a click.
+
+   Done once, here, to the DOM a pane has just been given, rather than in each of the
+   thirty templates - so a section added later is folded without anybody remembering to,
+   and the templates still say what they explain where they explain it. Only a section's
+   own explanation moves (p.cap directly inside the .panel); a note about the state of
+   the data (p.note) stays where it is, because that is something to see, not to look up.
+   Which ones are open is kept by section, so a redraw - every edit is one - does not
+   fold it again under the reader. Synchronous, inside the render, so keepScroll()
+   restores the page against the layout the reader will actually see. */
+function foldAbout(root){
+  if (!root || !root.querySelectorAll) return;
+  const panels = [...(root.matches && root.matches(".panel") ? [root] : []),
+                  ...root.querySelectorAll(".panel")];
+  for (const panel of panels){
+    const caps = [...panel.children].filter(c => c.matches("p.cap"));
+    if (!caps.length) continue;
+    const h = panel.querySelector("h2");
+    const key = panel.dataset.panel || panel.id || (h ? h.textContent.trim() : "");
+    let d = [...panel.children].find(c => c.matches("details.about"));
+    if (!d){
+      d = document.createElement("details");
+      d.className = "about";
+      d.dataset.key = key;
+      d.innerHTML = `<summary><span class="ai" aria-hidden="true">i</span>About this section</summary>`
+        + `<div class="aboutbody"></div>`;
+      d.open = S.aboutOpen.has(key);
+    }
+    const body = d.querySelector(".aboutbody");
+    for (const c of caps) body.appendChild(c);
+    panel.appendChild(d);
+  }
+}
+
 function renderTab(id){
   const fn = TAB_RENDER[id];
   if (!fn) return;
   measureRoom();                    // the width the charts will have (R-67)
   fn();
+  foldAbout(el(id));                // the explanations to the foot, folded (R-72)
   /* A section that had the whole screen has just been replaced along with everything
      else in its pane, so the state is put back on the panel that now carries its name -
      and every full-screen button is labelled for the state it is in. Here rather than at
@@ -9799,6 +9995,7 @@ function renderAll(){
   renderTab(S.tab);
   renderDirty();
   issueCount();                     // the number on the Data issues tab (R-69)
+  tabCounts();                      // and on the two source-data tabs (R-72)
 }
 
 /* ============================================== 11b. one section, the whole screen */
@@ -11302,6 +11499,14 @@ function showBanner(kind, text, findings){
     ? Object.entries(counts).map(([k,v]) => `${v} ${plural(k, v)}`).join(", ")
     : "";
   const cfgN = (S.cfgChanges || []).length;
+  /* FOLDED, THE MESSAGE STILL ARRIVES (R-72). The band is one row while a plan is open,
+     with no room for a sentence - but a message is often the only answer to what the
+     reader just did ("Edit rejected — ...", "Export held — ..."), and one nobody sees is
+     one that was never given. So it floats under the folded band for a few seconds and
+     goes away; Details keeps it. Shown BEFORE it is filled, so the live region is on
+     screen when its text changes and a screen reader announces it. */
+  bandState();
+  if (el("databand").classList.contains("mini") && text) flashBanner(kind);
   el("banner").innerHTML =
     `<div class="banner ${kind}">`
     + (kind === "busy" ? `<span class="spin" aria-hidden="true"></span>` : "")
@@ -11315,6 +11520,7 @@ function showBanner(kind, text, findings){
     + (!el("tabs").hidden && S.model
         ? `<span class="lk" id="openIssues">Open data issues<span id="openIssuesN"></span></span>`
         : n ? `<span class="lk" id="openRep">Open full report</span>` : "")
+    + `<button type="button" class="bx" id="bannerX" aria-label="Hide this message">&#10005;</button>`
     + `</div>`;
   const b = el("openRep");
   if (b) b.onclick = () => { renderReport(findings); el("report").showModal(); };
@@ -11324,6 +11530,46 @@ function showBanner(kind, text, findings){
   cardEcho(kind, text + (n ? ` ${summary}.` : ""));   // and inside an open card (R-69)
   const c = el("openCfg");
   if (c) c.onclick = () => { renderCfgChanges(); el("cfgchg").showModal(); };
+}
+
+/* ------------------------------------------------ the band, folded (R-72) */
+
+/** A plan open, the band is one row - the open issues by level, and the save controls -
+ *  unless the reader opened it with Details. Before a plan is open there is nothing to
+ *  fold: the band is whatever the last message was, at full size, as it always was -
+ *  which is where a file that could not be read says why. */
+function bandState(){
+  const plan = !!S.model && !el("tabs").hidden;
+  const band = el("databand"), t = el("bandToggle");
+  el("bandmini").hidden = t.hidden = !plan;
+  el("guide").hidden = !plan;
+  band.classList.toggle("mini", plan && !S.bandOpen);
+  band.classList.toggle("open", plan && !!S.bandOpen);
+  t.setAttribute("aria-expanded", String(plan && !!S.bandOpen));
+  t.innerHTML = S.bandOpen ? "Less <span aria-hidden=\"true\">&#9652;</span>"
+                           : "Details <span aria-hidden=\"true\">&#9662;</span>";
+  t.dataset.tip = S.bandOpen
+    ? "<b>Fold the band</b><br>Back to one row: the open issues by level and the save controls."
+    : "<b>Show the details</b><br>The last message in full, its links, and what saving means.";
+}
+function setBandOpen(open){
+  S.bandOpen = !!open;
+  try { localStorage.setItem("prap.bandOpen", S.bandOpen ? "1" : "0"); } catch (e){ /* this window only */ }
+  clearTimeout(S.bannerTimer);
+  el("banner").classList.remove("flash");
+  bandState();
+}
+/** The folded band's message, in the window's lower right corner. Long enough to read;
+ *  longer for one that says something went wrong; held while the pointer is on its link
+ *  or its close button, so they can be reached; and a busy message stays until whatever
+ *  replaces it. Clicks elsewhere on it go through to the page (style.css). */
+function flashBanner(kind){
+  const b = el("banner");
+  clearTimeout(S.bannerTimer);
+  b.classList.add("flash");
+  const ms = kind === "busy" ? 60000 : kind === "bad" ? 12000 : kind === "warn" ? 9000 : 6000;
+  b.dataset.ms = ms;
+  S.bannerTimer = setTimeout(() => b.classList.remove("flash"), ms);
 }
 
 /** The settings this import brought with it, and what each one does.
@@ -11891,8 +12137,11 @@ function askWho(){
   let saved = null;
   try { saved = localStorage.getItem(WHO_KEY); } catch (e){ /* private mode: ask again */ }
   if (saved){ S.who = saved; return S.who; }
-  const box = el("whobox");
-  if (box) box.hidden = false;           // renderDirty() keeps it in step from here
+  /* The box itself is shown by renderDirty(), which every edit is followed by - not here.
+     Shown here, it appeared a moment BEFORE the redraw that also shortens the bar's
+     state ("4 saved changes · nothing pending" becomes "1 unsaved change"), so for that
+     moment the folded band (R-72) was a line taller, the browser moved the page to keep
+     its place, and the redraw put back that moved position rather than the reader's. */
   return S.who;
 }
 
@@ -13981,11 +14230,44 @@ function issueCount(){
   b.hidden = !n;
   b.textContent = n;
   b.classList.toggle("must", must > 0);
+  /* The folded band's three numbers (R-72): the same count, by level, each the way to
+     that level on the Data issues tab. A zero is shown, not left out - "no must-fix" is
+     the thing a reader most wants to be able to see at a glance. */
+  for (const [id, lv] of [["bmMust", "must"], ["bmKeep", "keep"], ["bmWarn", "warn"]]){
+    const e = el(id);
+    if (!e) continue;
+    const k = open.filter(it => it.lv === lv).length;
+    e.textContent = k;
+    e.parentNode.classList.toggle("zero", !k);
+    e.parentNode.dataset.tip = `<b>${ISSUE_LV[lv].label}: ${k}</b><br>${ISSUE_LV[lv].help}`
+      + `<br><span class="tr">click to list ${k ? "them" : "this level"} on the Data issues tab</span>`;
+  }
   if (ln) ln.textContent = n ? ` (${n})` : "";
   b.parentNode.dataset.tip = `<b>Data issues</b><br>${n ? `${n} open: ${must} must fix, `
     + `${open.filter(it => it.lv === "keep").length} may keep, `
     + `${open.filter(it => it.lv === "warn").length} warning(s)` : "nothing that needs a look"}`
     + `<br><span class="tr">${open.length - n} still to come or noted</span>`;
+}
+
+/** The number on each source-data tab (R-72), as the Data issues tab has one: how many
+ *  projects, and how many people, the tab lists - which is what the filters let through,
+ *  so the number is the count of the rows the reader will find there. Where the filters
+ *  narrow it, the whole plan's count is beside it ("40/62") and the tooltip says so. */
+function tabCounts(){
+  const M = S.model;
+  for (const [id, shown, all, what] of [
+      ["projCount", () => activeProjects().length, () => Object.keys(M.projects).length, "project"],
+      ["persCount", () => listedPeople().length, () => Object.keys(M.people).length, "person"]]){
+    const b = el(id);
+    if (!b) continue;
+    if (!M){ b.hidden = true; continue; }
+    const n = shown(), t = all();
+    b.hidden = false;
+    b.textContent = n === t ? String(t) : `${n}/${t}`;
+    const word = what === "project" ? (t === 1 ? "project" : "projects") : (t === 1 ? "person" : "people");
+    b.parentNode.dataset.tip = `<b>${t} ${word} in the plan</b>`
+      + (n === t ? "" : `<br>${n} shown here — the filters above leave out the rest`);
+  }
 }
 
 const issueAcceptable = it => it.lv !== "must";
@@ -14436,6 +14718,248 @@ document.addEventListener("input", e => {
   S.issueView.done = "";
   drawIssueList();
 });
+/* ================================ one override for all of a person's assignments (R-72)
+
+   ASKED FOR FROM THE FIELD: somebody going part-time for six months is one fact about
+   one person, and the plan had to be told it once per assignment - a window typed on
+   each project in turn, the same two dates every time. So the Weight overrides section
+   offers it in one step: the months, the weight, and why, for every assignment of the
+   person at once.
+
+   WHAT IS WRITTEN is the rows the table would have held had each been typed by hand -
+   ordinary PersonPeriodWeight windows, one per assignment, provisional until Save - so
+   nothing downstream learns a new kind of row. Two choices of weight:
+     - MULTIPLY each assignment's weight - 0.5 for half time - which is what part-time
+       means: every project keeps its share of the person, at half the size. Where an
+       assignment ALREADY has a window in those months, its weight there is the one
+       multiplied, so a reduction somebody had already made is kept, and halved.
+     - SET each assignment's weight to one figure.
+   A window already there is never left overlapping the new one (V-06 refuses that at
+   Save): the months inside the new window are taken over, and any part of the old one
+   outside it is kept - shortened, or split in two around it.
+
+   EVERYTHING IS SHOWN FIRST, assignment by assignment: the windows written, the weight
+   each comes from, the windows shortened, and the assignments left alone because the
+   person is not on them in those months. Apply writes exactly that; Cancel, nothing. */
+
+const PPW_ALL = {sid:null, plan:null};
+const DAY_MS = 86400000;
+
+/** 'YYYY-MM' or 'YYYY-MM-DD'. A month means its first day as a start and its last as an
+ *  end - the calculation reads a window by the first of each month, so a month is the
+ *  unit a reader means. Null for empty, undefined for something that is not a date. */
+function ppwDate(s, end){
+  s = String(s || "").trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{1,2})$/);
+  if (m && +m[2] >= 1 && +m[2] <= 12)
+    return new Date(Date.UTC(+m[1], +m[2] - (end ? 0 : 1), end ? 0 : 1));
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m){
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]) return d;
+  }
+  return undefined;
+}
+const ppwRound = x => Math.round(x * 1e4) / 1e4;
+const ppwW = v => { const n = num(v); return n === null || n === undefined ? null : n; };
+
+/** What 'Apply' would write, worked out in full - and only that: nothing is changed. */
+function overrideAllPlan(sid, F, T, mode, val){
+  const M = S.model;
+  const asg = (M.raw.Assignment || []).filter(a => a.person_id === sid && a.assignment_id);
+  const rows = [];
+  for (const a of asg){
+    const proj = M.projects[a.project_id];
+    const [as, ae] = proj ? assignmentWindow(M, proj, a) : [a.assign_start_date, a.assign_end_date];
+    const r = {a, name: projectNameOf(a.project_id) || a.project_id || "", role: a.role_name || "",
+               run: [as instanceof Date ? as : null, ae instanceof Date ? ae : null],
+               base: ppwW(a.person_weight), segs: [], trims: [], status: "write"};
+    if ((r.run[1] && r.run[1] < F) || (r.run[0] && r.run[0] > T)){
+      r.status = "out";
+      rows.push(r);
+      continue;
+    }
+    const wins = (M.raw.PersonPeriodWeight || [])
+      .filter(w => w.assignment_id === a.assignment_id && w.period_start instanceof Date
+                   && w.period_end instanceof Date)
+      .sort((x, y) => x.period_start - y.period_start);
+    // The months of [F, T], cut where a window already there begins and ends.
+    const pieces = [];
+    let cur = F;
+    for (const w of wins){
+      if (w.period_end < F || w.period_start > T) continue;
+      const s = w.period_start > F ? w.period_start : F;
+      const e = w.period_end < T ? w.period_end : T;
+      if (s > cur) pieces.push({start: cur, end: new Date(s.getTime() - DAY_MS), base: r.base, by: null});
+      pieces.push({start: s, end: e, base: ppwW(w.weight_override), by: w});
+      cur = new Date(e.getTime() + DAY_MS);
+      const keep = [];
+      if (w.period_start < F) keep.push([w.period_start, new Date(F.getTime() - DAY_MS)]);
+      if (w.period_end > T) keep.push([new Date(T.getTime() + DAY_MS), w.period_end]);
+      r.trims.push({w, keep});
+    }
+    if (cur <= T) pieces.push({start: cur, end: T, base: r.base, by: null});
+    for (const pc of pieces){
+      const w = mode === "set" ? val : (pc.base === null ? null : ppwRound(pc.base * val));
+      const prev = r.segs[r.segs.length - 1];
+      if (prev && prev.w === w && prev.end.getTime() + DAY_MS === pc.start.getTime()){
+        prev.end = pc.end; prev.from.push(pc);
+      } else r.segs.push({start: pc.start, end: pc.end, w, from: [pc]});
+    }
+    if (r.segs.some(g => g.w === null)) r.status = "noweight";
+    rows.push(r);
+  }
+  return {sid, F, T, mode, val, rows, n: rows.filter(r => r.status === "write").length};
+}
+
+function openOverrideAll(sid){
+  const M = S.model, pe = M && M.people[sid];
+  if (!pe){
+    showBanner("bad", `${sid || "This person"} has not been saved yet — Save the person first, `
+      + `then set the override for their assignments.`);
+    return;
+  }
+  PPW_ALL.sid = sid;
+  PPW_ALL.plan = null;
+  el("pwTitle").innerHTML = `Weight override for every assignment — ${esc(pe.person_name || sid)} `
+    + `<span class="tr">${esc(sid)}</span>`;
+  el("pwFrom").value = el("pwTo").value = el("pwWhy").value = "";
+  el("pwScale").value = "0.5";
+  el("pwSet").value = "";
+  document.querySelector("input[name='pwMode'][value='scale']").checked = true;
+  overrideAllPreview();
+  const dlg = el("ppwdlg");
+  let done = false;
+  const finish = ok => {
+    if (done) return;
+    if (ok && !(PPW_ALL.plan && PPW_ALL.plan.n)) return;
+    done = true;
+    if (dlg.open) dlg.close();
+    if (ok) applyOverrideAll(PPW_ALL.plan, el("pwWhy").value.trim());
+  };
+  el("pwYes").onclick = () => finish(true);
+  el("pwNo").onclick = () => finish(false);
+  dlg.onclose = () => finish(false);
+  dlg.showModal();
+  el("pwFrom").focus();
+}
+
+/** Redrawn on every keystroke in the dialog, so what Apply will do is always on screen. */
+function overrideAllPreview(){
+  const sid = PPW_ALL.sid, M = S.model;
+  if (!sid || !M) return;
+  const F = ppwDate(el("pwFrom").value, false), T = ppwDate(el("pwTo").value, true);
+  const mode = (document.querySelector("input[name='pwMode']:checked") || {}).value || "scale";
+  const raw = (mode === "set" ? el("pwSet") : el("pwScale")).value.trim();
+  const val = num(raw);
+  const ask = [];
+  if (!F || !T) ask.push(F === undefined || T === undefined
+    ? "a date is not one this reads — use YYYY-MM, or YYYY-MM-DD for a particular day"
+    : "the first and the last month");
+  else if (T < F) ask.push(`the last month (${ymd(T)}) comes before the first (${ymd(F)})`);
+  if (raw === "" || val === null || val === undefined || val < 0)
+    ask.push(mode === "set" ? "the weight to set — a number, 0 or more"
+                            : "what to multiply by — a number, 0 or more (0.5 is half)");
+  const n = (M.raw.Assignment || []).filter(a => a.person_id === sid && a.assignment_id).length;
+  if (ask.length){
+    PPW_ALL.plan = null;
+    el("pwYes").disabled = true;
+    el("pwYes").textContent = "Apply";
+    el("pwBody").innerHTML = `<p class="note">${n} assignment${n === 1 ? "" : "s"}. Still needed: `
+      + `${ask.map(esc).join("; ")}.</p>`;
+    return;
+  }
+  const plan = overrideAllPlan(sid, F, T, mode, val);
+  PPW_ALL.plan = plan;
+  el("pwYes").disabled = !plan.n;
+  el("pwYes").textContent = plan.n ? `Apply to ${plan.n} assignment${plan.n === 1 ? "" : "s"}` : "Apply";
+  // The figure that will be written, to the last digit it has - 0.15 halved is 0.075,
+  // and a preview that showed 0.07 would be showing a number Apply does not write.
+  const w = v => {
+    if (v === null || v === undefined) return "—";
+    let t = String(ppwRound(num(v)));
+    if (!t.includes(".")) t += ".00"; else if (t.split(".")[1].length === 1) t += "0";
+    return t;
+  };
+  const run = r => `${r.run[0] ? ymd(r.run[0]) : "the project's start"} → `
+    + `${r.run[1] ? ymd(r.run[1]) : "the project's end"}`;
+  const shortened = plan.rows.reduce((k, r) => k + (r.status === "write" ? r.trims.length : 0), 0);
+  el("pwBody").innerHTML =
+    `<p class="cap"><strong>${ymd(F)} to ${ymd(T)}</strong>: ${mode === "set"
+        ? `each assignment's weight <strong>set to ${w(val)}</strong>`
+        : `each assignment's weight <strong>multiplied by ${val}</strong>`} — on ${plan.n} of
+      ${plan.rows.length} assignment${plan.rows.length === 1 ? "" : "s"}.${shortened
+        ? ` ${shortened} window${shortened === 1 ? "" : "s"} already there ${shortened === 1 ? "is" : "are"}
+           taken over in those months, and kept outside them.` : ""}
+      Nothing is written until <strong>Apply</strong>, and then only as unsaved changes.</p>`
+    + `<div class="scrollx"><table class="data-t pwt"><thead><tr><th>Project</th><th>Role</th>
+        <th>On the project</th><th class="num">Weight</th><th>Written</th><th>Already there</th>
+      </tr></thead><tbody>${plan.rows.map(r => {
+        const head = `<td><strong>${esc(r.name)}</strong> <span class="tr">${esc(r.a.assignment_id)}</span></td>`
+          + `<td>${esc(r.role)}</td><td>${run(r)}</td><td class="num">${w(r.base)}</td>`;
+        if (r.status === "out")
+          return `<tr class="pwout">${head}<td colspan="2" class="muted">Not on this project in those
+            months — left as it is.</td></tr>`;
+        if (r.status === "noweight")
+          return `<tr class="pwout">${head}<td colspan="2" class="warn">No weight to multiply — this
+            assignment has no person_weight. Set one, or use 'Set each assignment's weight to'.</td></tr>`;
+        const segs = r.segs.map(g => `<div class="pwseg"><span>${ymd(g.start)} → ${ymd(g.end)}</span>`
+          + ` <b>${w(g.w)}</b>${mode === "scale" ? ` <span class="muted">= ${g.from.map(pc =>
+              `${w(pc.base)}${pc.by ? " (its window)" : ""}`).filter((x, i, a) => a.indexOf(x) === i)
+              .join(" / ")} × ${val}</span>` : ""}</div>`).join("");
+        const trims = r.trims.length ? r.trims.map(t => `<div class="pwseg">${ymd(t.w.period_start)} → `
+          + `${ymd(t.w.period_end)} <b>${w(t.w.weight_override)}</b> <span class="muted">${t.keep.length
+            ? `kept for ${t.keep.map(k => `${ymd(k[0])} → ${ymd(k[1])}`).join(" and ")}`
+            : "taken over"}</span></div>`).join("") : `<span class="muted">none</span>`;
+        return `<tr>${head}<td>${segs}</td><td>${trims}</td></tr>`;
+      }).join("")}</tbody></table></div>`;
+  cueScrollers();
+}
+
+/** Write what the preview showed, as ordinary unsaved changes. */
+function applyOverrideAll(plan, why){
+  if (!plan || !plan.n) return;
+  const M = S.model, rows = M.raw.PersonPeriodWeight;
+  beginEditSession();
+  const add = o => {
+    const r = newRow("PersonPeriodWeight", o);
+    delete r.__new;
+    S.pending.push({at:new Date(), sheet:"PersonPeriodWeight", row:r.__row, col:"(new row)",
+      from:null, to:`${o.assignment_id} ${ymd(o.period_start)}..${ymd(o.period_end)} = ${o.weight_override}`});
+  };
+  const set = (w, col, v) => {
+    S.pending.push({at:new Date(), sheet:"PersonPeriodWeight", row:w.__row, col, from:w[col], to:v});
+    w[col] = v;
+  };
+  for (const r of plan.rows){
+    if (r.status !== "write") continue;
+    for (const t of r.trims){
+      if (!t.keep.length){
+        rows.splice(rows.indexOf(t.w), 1);
+        S.pending.push({at:new Date(), sheet:"PersonPeriodWeight", row:t.w.__row, col:"(deleted row)",
+          from:`${t.w.assignment_id} ${ymd(t.w.period_start)}..${ymd(t.w.period_end)}`, to:null});
+        continue;
+      }
+      const [first, second] = t.keep;
+      const old = {s: t.w.period_start, e: t.w.period_end};
+      if (+first[0] !== +old.s) set(t.w, "period_start", first[0]);
+      if (+first[1] !== +old.e) set(t.w, "period_end", first[1]);
+      if (second) add({assignment_id: t.w.assignment_id, period_start: second[0], period_end: second[1],
+                       weight_override: t.w.weight_override, reason: t.w.reason ?? null});
+    }
+    for (const g of r.segs)
+      add({assignment_id: r.a.assignment_id, period_start: g.start, period_end: g.end,
+           weight_override: g.w, reason: why || null});
+  }
+  rebuild(true);
+  renderKeepingTab();
+  const pe = M.people[plan.sid] || {};
+  showBanner("", `Weight override written to ${plan.n} of ${pe.person_name || plan.sid}'s `
+    + `assignments for ${ymd(plan.F)} to ${ymd(plan.T)} — `
+    + (plan.mode === "set" ? `each set to ${plan.val}` : `each multiplied by ${plan.val}`)
+    + `. They are ordinary override windows: change any of them in the table, then Save.`);
+}
 /* ============================================================ 14. wiring */
 
 /* Re-rendering a panel replaces its DOM, and a fresh element starts at the top left.
@@ -14977,6 +15501,60 @@ el("whoSkip").onclick = () => setWho("");
 el("whoName").addEventListener("keydown", e => {
   if (e.key === "Enter"){ e.preventDefault(); setWho(el("whoName").value); }
 });
+/* The band (R-72): Details opens it and Less folds it; each of the three numbers is the
+   way to its level on the Data issues tab; a message floating under the folded band is
+   held while the pointer is on it, and can be closed. */
+el("bandToggle").onclick = () => setBandOpen(!S.bandOpen);
+el("bandmini").addEventListener("click", e => {
+  const c = e.target.closest("[data-band-lv]");
+  if (!c || !S.model) return;
+  closeCard();
+  S.issueView.lv = new Set([c.dataset.bandLv]);
+  S.issueView.open = null;
+  S.stale.add("t-issues");
+  showTab("t-issues");
+  window.scrollTo({top:0});
+});
+el("banner").addEventListener("click", e => {
+  if (e.target.closest("#bannerX")){
+    clearTimeout(S.bannerTimer);
+    el("banner").classList.remove("flash");
+  }
+});
+el("banner").addEventListener("mouseenter", () => clearTimeout(S.bannerTimer));
+el("banner").addEventListener("mouseleave", () => {
+  const b = el("banner");
+  if (!b.classList.contains("flash")) return;
+  clearTimeout(S.bannerTimer);
+  S.bannerTimer = setTimeout(() => b.classList.remove("flash"), 2500);
+});
+/* A section's explanation, opened or folded (R-72), is remembered for that section - a
+   redraw replaces the section, and must not fold it again under the reader. `toggle` does
+   not bubble, so it is caught on the way down. And whatever draws a section by a path
+   foldAbout() is not called on still has it folded: the watcher is the safety net, not
+   the way - the renders that matter fold synchronously, before the page is scrolled back. */
+document.addEventListener("toggle", e => {
+  const d = e.target;
+  if (!d.matches || !d.matches("details.about")) return;
+  if (d.open) S.aboutOpen.add(d.dataset.key); else S.aboutOpen.delete(d.dataset.key);
+}, true);
+foldAbout(el("filterbar"));
+new MutationObserver(recs => {
+  for (const r of recs) for (const n of r.addedNodes)
+    if (n.nodeType === 1 && (n.matches(".panel") || n.querySelector(".panel > p.cap"))) foldAbout(n);
+}).observe(document.querySelector(".wrap") || document.body, {childList:true, subtree:true});
+/* One override for every assignment (R-72): what Apply would write is redrawn as it is
+   typed, and choosing a weight's box chooses its kind. */
+for (const id of ["pwFrom", "pwTo", "pwScale", "pwSet", "pwWhy"])
+  el(id).addEventListener("input", () => {
+    if (id === "pwScale" || id === "pwSet")
+      document.querySelector(`input[name='pwMode'][value='${id === "pwSet" ? "set" : "scale"}']`).checked = true;
+    overrideAllPreview();
+  });
+for (const r of document.querySelectorAll("input[name='pwMode']")) r.addEventListener("change", overrideAllPreview);
+el("ppwdlg").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches("input") && !el("pwYes").disabled){ e.preventDefault(); el("pwYes").click(); }
+});
 el("repClose").onclick = () => el("report").close();
 el("gapClose").onclick = () => closeGap();
 /* A Stated cell with no row behind it yet. Its own listener rather than applyEdit's,
@@ -15326,6 +15904,7 @@ document.addEventListener("click", e => {
       if (td) td.focus();
     }
     if (act.dataset.act === "prulestd") layOutStandardRules(act.dataset.type);
+    if (act.dataset.act === "ppwall") openOverrideAll(act.dataset.sid);   // R-72
     /* R-71: a period given a rule of this type's own, in place of the one it follows -
        started from that one, with the caret in its first day count. */
     if (act.dataset.act === "pruleover"){
@@ -15409,13 +15988,13 @@ document.addEventListener("click", e => {
     if (sheet === "Project" && S.selProj !== row.dataset.id){
       S.selProj = row.dataset.id;
       for (const tr of row.parentNode.children) tr.classList.toggle("sel", tr === row);
-      const d = el("projDetail"); if (d) d.innerHTML = projDetail(S.selProj);
+      const d = el("projDetail"); if (d){ d.innerHTML = projDetail(S.selProj); foldAbout(d); }
     }
     if (sheet === "Person" && S.selPers !== row.dataset.id){
       S.selPers = row.dataset.id;
       S.selAsg = null;                   // a different person has different assignments
       for (const tr of row.parentNode.children) tr.classList.toggle("sel", tr === row);
-      const d = el("persDetail"); if (d) d.innerHTML = persDetail(S.selPers);
+      const d = el("persDetail"); if (d){ d.innerHTML = persDetail(S.selPers); foldAbout(d); }
     }
     // Selecting an assignment drives the two panels below it. Only the panels that
     // depend on it are redrawn - re-rendering the Assignments table would replace the
@@ -15423,7 +16002,7 @@ document.addEventListener("click", e => {
     if (sheet === "Assignment" && S.selAsg !== row.dataset.id){
       S.selAsg = row.dataset.id;
       for (const tr of row.parentNode.children) tr.classList.toggle("sel", tr === row);
-      const d = el("asgDetail"); if (d) d.innerHTML = overridesPanel(S.selPers);
+      const d = el("asgDetail"); if (d){ d.innerHTML = overridesPanel(S.selPers); foldAbout(d); }
     }
   });
   if (ren) startRename(ren.closest("td"));

@@ -22,8 +22,11 @@ function askWho(){
   let saved = null;
   try { saved = localStorage.getItem(WHO_KEY); } catch (e){ /* private mode: ask again */ }
   if (saved){ S.who = saved; return S.who; }
-  const box = el("whobox");
-  if (box) box.hidden = false;           // renderDirty() keeps it in step from here
+  /* The box itself is shown by renderDirty(), which every edit is followed by - not here.
+     Shown here, it appeared a moment BEFORE the redraw that also shortens the bar's
+     state ("4 saved changes · nothing pending" becomes "1 unsaved change"), so for that
+     moment the folded band (R-72) was a line taller, the browser moved the page to keep
+     its place, and the redraw put back that moved position rather than the reader's. */
   return S.who;
 }
 

@@ -226,7 +226,7 @@ with sync_playwright() as pw:
           "" if not where else ", ".join(f"{k} {v}" for k, v in where.items()))
 
     print("app/PRAP.html — Source data (project): project timeline")
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1300)
     order = pg.eval_on_selector_all("#t-proj .panel h2", "es => es.map(e => e.textContent)")
     ti = next((i for i, h in enumerate(order) if h.startswith("Project timeline")), -1)
@@ -290,7 +290,7 @@ with sync_playwright() as pw:
           f"{util['legend']} legend entries" + (f", drift {util['bad'][:2]}" if util["bad"] else ""))
 
     print("app/PRAP.html — Source data (person): utilisation stacked by project")
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(1300)
     stack = probe(pg, """() => {
       const p = [...document.querySelectorAll('#t-pers .panel')]
@@ -416,7 +416,7 @@ with sync_playwright() as pw:
           "" if not scoped else str(scoped[:2]))
 
     # and a row drafted under one person must not follow you to the next
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(1000)
     for sheet in ("Assignment", "PersonPeriodWeight"):
         pg.locator(f"#t-pers .data-t[data-sheet='{sheet}'] button[data-ins]").last.click()
@@ -516,7 +516,7 @@ with sync_playwright() as pw:
     for tab, pane, kind in (("Overall", "#t-overall", "project"),
                             ("Source data (project)", "#t-proj", "project"),
                             ("Source data (person)", "#t-pers", "person")):
-        pg.click(f"text={tab}")
+        pg.click(f"nav >> text={tab}")
         pg.wait_for_timeout(1300)
         got = probe(pg, """({pane, kind}) => {
           const first = document.querySelector(pane + " .panel");

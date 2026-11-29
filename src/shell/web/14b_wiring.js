@@ -50,6 +50,60 @@ el("whoSkip").onclick = () => setWho("");
 el("whoName").addEventListener("keydown", e => {
   if (e.key === "Enter"){ e.preventDefault(); setWho(el("whoName").value); }
 });
+/* The band (R-72): Details opens it and Less folds it; each of the three numbers is the
+   way to its level on the Data issues tab; a message floating under the folded band is
+   held while the pointer is on it, and can be closed. */
+el("bandToggle").onclick = () => setBandOpen(!S.bandOpen);
+el("bandmini").addEventListener("click", e => {
+  const c = e.target.closest("[data-band-lv]");
+  if (!c || !S.model) return;
+  closeCard();
+  S.issueView.lv = new Set([c.dataset.bandLv]);
+  S.issueView.open = null;
+  S.stale.add("t-issues");
+  showTab("t-issues");
+  window.scrollTo({top:0});
+});
+el("banner").addEventListener("click", e => {
+  if (e.target.closest("#bannerX")){
+    clearTimeout(S.bannerTimer);
+    el("banner").classList.remove("flash");
+  }
+});
+el("banner").addEventListener("mouseenter", () => clearTimeout(S.bannerTimer));
+el("banner").addEventListener("mouseleave", () => {
+  const b = el("banner");
+  if (!b.classList.contains("flash")) return;
+  clearTimeout(S.bannerTimer);
+  S.bannerTimer = setTimeout(() => b.classList.remove("flash"), 2500);
+});
+/* A section's explanation, opened or folded (R-72), is remembered for that section - a
+   redraw replaces the section, and must not fold it again under the reader. `toggle` does
+   not bubble, so it is caught on the way down. And whatever draws a section by a path
+   foldAbout() is not called on still has it folded: the watcher is the safety net, not
+   the way - the renders that matter fold synchronously, before the page is scrolled back. */
+document.addEventListener("toggle", e => {
+  const d = e.target;
+  if (!d.matches || !d.matches("details.about")) return;
+  if (d.open) S.aboutOpen.add(d.dataset.key); else S.aboutOpen.delete(d.dataset.key);
+}, true);
+foldAbout(el("filterbar"));
+new MutationObserver(recs => {
+  for (const r of recs) for (const n of r.addedNodes)
+    if (n.nodeType === 1 && (n.matches(".panel") || n.querySelector(".panel > p.cap"))) foldAbout(n);
+}).observe(document.querySelector(".wrap") || document.body, {childList:true, subtree:true});
+/* One override for every assignment (R-72): what Apply would write is redrawn as it is
+   typed, and choosing a weight's box chooses its kind. */
+for (const id of ["pwFrom", "pwTo", "pwScale", "pwSet", "pwWhy"])
+  el(id).addEventListener("input", () => {
+    if (id === "pwScale" || id === "pwSet")
+      document.querySelector(`input[name='pwMode'][value='${id === "pwSet" ? "set" : "scale"}']`).checked = true;
+    overrideAllPreview();
+  });
+for (const r of document.querySelectorAll("input[name='pwMode']")) r.addEventListener("change", overrideAllPreview);
+el("ppwdlg").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches("input") && !el("pwYes").disabled){ e.preventDefault(); el("pwYes").click(); }
+});
 el("repClose").onclick = () => el("report").close();
 el("gapClose").onclick = () => closeGap();
 /* A Stated cell with no row behind it yet. Its own listener rather than applyEdit's,
@@ -399,6 +453,7 @@ document.addEventListener("click", e => {
       if (td) td.focus();
     }
     if (act.dataset.act === "prulestd") layOutStandardRules(act.dataset.type);
+    if (act.dataset.act === "ppwall") openOverrideAll(act.dataset.sid);   // R-72
     /* R-71: a period given a rule of this type's own, in place of the one it follows -
        started from that one, with the caret in its first day count. */
     if (act.dataset.act === "pruleover"){
@@ -482,13 +537,13 @@ document.addEventListener("click", e => {
     if (sheet === "Project" && S.selProj !== row.dataset.id){
       S.selProj = row.dataset.id;
       for (const tr of row.parentNode.children) tr.classList.toggle("sel", tr === row);
-      const d = el("projDetail"); if (d) d.innerHTML = projDetail(S.selProj);
+      const d = el("projDetail"); if (d){ d.innerHTML = projDetail(S.selProj); foldAbout(d); }
     }
     if (sheet === "Person" && S.selPers !== row.dataset.id){
       S.selPers = row.dataset.id;
       S.selAsg = null;                   // a different person has different assignments
       for (const tr of row.parentNode.children) tr.classList.toggle("sel", tr === row);
-      const d = el("persDetail"); if (d) d.innerHTML = persDetail(S.selPers);
+      const d = el("persDetail"); if (d){ d.innerHTML = persDetail(S.selPers); foldAbout(d); }
     }
     // Selecting an assignment drives the two panels below it. Only the panels that
     // depend on it are redrawn - re-rendering the Assignments table would replace the
@@ -496,7 +551,7 @@ document.addEventListener("click", e => {
     if (sheet === "Assignment" && S.selAsg !== row.dataset.id){
       S.selAsg = row.dataset.id;
       for (const tr of row.parentNode.children) tr.classList.toggle("sel", tr === row);
-      const d = el("asgDetail"); if (d) d.innerHTML = overridesPanel(S.selPers);
+      const d = el("asgDetail"); if (d){ d.innerHTML = overridesPanel(S.selPers); foldAbout(d); }
     }
   });
   if (ren) startRename(ren.closest("td"));

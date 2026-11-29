@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     MP, MA = man["proj"][0], man["asg"][0]
 
     # ---- the panel is there, and says which it is ---------------------------------
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1200)
     pg.evaluate("(pid) => { S.selProj = pid; renderAll(); showTab('t-proj'); }", MP)
     pg.wait_for_timeout(1200)
@@ -102,8 +102,13 @@ with sync_playwright() as pw:
           "the manual project's panel is badged MANUAL, not left to be inferred",
           " / ".join(badge) or "(no badge)")
     txt = pg.inner_text("#t-proj")
-    check("Monthly estimation" in txt and "automatic_fte" in txt,
-          "with the calculated figure beside every stated one, so the departure is readable")
+    # The calculated column itself, not the sentence about it - which is folded at the
+    # section's foot since R-72, and so is no longer part of the text on screen.
+    calc_col = pg.eval_on_selector_all("#t-proj .data-t[data-sheet='MonthlyEstimate'] td[data-drv='automatic_fte']",
+                                       "es => es.filter(e => e.textContent.trim() !== '').length")
+    check("Monthly estimation" in txt and calc_col > 1,
+          "with the calculated figure beside every stated one, so the departure is readable",
+          f"{calc_col} cell(s) in the calculated column")
     h2 = pg.inner_text('#t-proj .panel[data-panel="est"] .phead h2')
     name = pg.evaluate("p => S.model.projects[p].project_name", MP)
     check(name and h2.startswith(f"Monthly estimation — {name}")
@@ -236,7 +241,7 @@ with sync_playwright() as pw:
     # ---- the assignment level, on the other tab ------------------------------------
     sid = pg.evaluate("""(aid) => (S.model.raw.Assignment.find(a => a.assignment_id === aid)
                                    || {}).person_id""", MA)
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(1000)
     pg.evaluate("([s, a]) => { S.selPers = s; S.selAsg = a; renderAll(); showTab('t-pers'); }",
                 [sid, MA])
@@ -252,7 +257,7 @@ with sync_playwright() as pw:
     # ---- the project panel names the assignments that are manual --------------------
     apid = pg.evaluate("""(aid) => (S.model.raw.Assignment.find(a => a.assignment_id === aid)
                                     || {}).project_id""", MA)
-    pg.click("text=Source data (project)")
+    pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(800)
     pg.evaluate("(pid) => { S.selProj = pid; renderAll(); showTab('t-proj'); }", apid)
     pg.wait_for_timeout(1200)
@@ -287,7 +292,7 @@ with sync_playwright() as pw:
     # points at both a project and an assignment. Worth pinning rather than assuming:
     # deleting a manual assignment and leaving its stated months behind would put figures
     # in the file belonging to something that no longer exists.
-    pg.click("text=Source data (person)")
+    pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(800)
     pg.evaluate("([s, a]) => { S.selPers = s; S.selAsg = a; renderAll(); showTab('t-pers'); }",
                 [sid, MA])

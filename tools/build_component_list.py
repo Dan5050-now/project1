@@ -30,7 +30,7 @@ rendering budget; so X-04 is now NOT BUILT AND NOT REQUIRED, with its figures. M
 
     python tools/build_component_list.py
 
-Output: docs/PRAP_UI_Component_List_v2.15.xlsx
+Output: docs/PRAP_UI_Component_List_v2.16.xlsx
 """
 
 from pathlib import Path
@@ -40,7 +40,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.15"
+VERSION = "2.16"
 DATE = "2026-11-29"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
@@ -373,6 +373,16 @@ C = [
      "REQ-DSH-08", K, "", "Unchanged."),
     ("S-03", "Person tab", "Assignment sub-table", "Project, role, dates and person weight.",
      "REQ-PSN-02, REQ-PSN-03", K, "", "Unchanged except for gaining the insert control (X-06)."),
+    ("S-10", "Person tab", "[NEW v2.16] Weight override for every assignment",
+     "'All assignments...' in the head of Weight overrides opens a dialog: From and To (YYYY-MM, "
+     "or a date), 'Multiply each assignment's weight by' (0.5 for half time) or 'Set each "
+     "assignment's weight to', and a reason. Under it, every assignment of the person: its "
+     "project, role, run and weight, and what will be written - the windows and their weights, "
+     "with what each weight came from - and any window already there, kept outside the months "
+     "or taken over; an assignment the person is not on in those months is left alone, and "
+     "said so. 'Apply to N assignments' writes them as unsaved changes; Cancel writes nothing; "
+     "a window that ends before it starts is not offered.",
+     "REQ-PSN-08", A, "", "R-72."),
     ("S-04", "Person tab", "Override sub-table", "PersonPeriodWeight windows for the selected assignment.",
      "REQ-PSN-05", K, "", "Unchanged except for gaining the insert control (X-06)."),
     ("S-05", "Person tab", "Export visible table", "Current table to .xlsx.",
@@ -597,7 +607,8 @@ C = [
      "Accepted for the session and into the change log at the next Save; Undo puts it back. "
      "An issue put right leaves the list and is said to be Resolved. Not narrowed by the "
      "page's filters. The tab carries the count of open must-fix, may-keep and warning "
-     "issues, red while anything must be fixed.",
+     "issues, red while anything must be fixed. [CHANGED v2.16, R-72] Before General "
+     "assumptions now, not after it - see G-18.",
      "REQ-DSH-29", A, "", "R-69."),
     ("G-15", "Global", "[NEW v2.13] Version information",
      "The first section of General assumptions: the application's version, the controlled "
@@ -607,8 +618,32 @@ C = [
     ("G-16", "Global", "[NEW v2.13] One band for the findings and the save bar",
      "The findings banner and the save bar side by side in one band, held at the top of the "
      "page with the tabs: what the checks found, with the way to Data issues, beside what is "
-     "waiting to be saved - its sentence on one line and its controls under it.",
+     "waiting to be saved - its sentence on one line and its controls under it. [CHANGED "
+     "v2.16, R-72] Folded to one row while a plan is open - see G-17.",
      "REQ-DSH-34", A, "", "R-69."),
+    ("G-17", "Global", "[NEW v2.16] The band, folded",
+     "While a plan is open the band at the top is ONE ROW: Must fix, May keep and Warning with "
+     "the number of open issues at each level (zero shown, muted; Must fix red while above "
+     "zero), each opening its level on the Data issues tab; the save state, Show details, "
+     "Save, Leave without change and, until it is answered, Logged as; and Details. Details "
+     "opens the last message and the save guide on rows under the same row - Less folds "
+     "them again - and the choice is kept on the machine. A message given while it is folded "
+     "appears in the window's lower right corner for a few seconds (longer for a problem), "
+     "held while its link or close button is pointed at, closed by its x, and lets clicks "
+     "elsewhere on it through to the page.",
+     "REQ-DSH-37", A, "", "R-72."),
+    ("G-18", "Global", "[NEW v2.16] The tabs, in order and counted",
+     "Overall, Source data (project), Source data (person), Data issues, General assumptions. "
+     "The two source-data tabs carry the number of projects and of people they list, in grey; "
+     "while the filters narrow it, 'shown/all', with a tooltip saying so.",
+     "REQ-DSH-38", A, "", "R-72."),
+    ("G-19", "Global", "[NEW v2.16] About this section",
+     "At the foot of every section on every tab, and of Horizon and filters: 'About this "
+     "section', folded, holding the paragraph that says how to read the section. A click opens "
+     "it, and it stays open while the section is redrawn. A note about the state of the data "
+     "is not folded and stays where it is. In full screen it keeps its own height under the "
+     "section's scrolling region.",
+     "REQ-DSH-39", A, "", "R-72."),
     ("E-07", "Editing", "[NEW v2.13] The card is where the record is changed",
      "On a project's or person's card every field of the row is a cell to type into, in "
      "labelled groups; so are the team's or the person's assignments (role, from, to, weight), "
