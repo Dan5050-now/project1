@@ -342,6 +342,8 @@ const LIST_FOR = {
   period_highlight:"period_highlight",
   // R-70: a derivation rule names a milestone from the standard list
   start_milestone:"milestone_name", end_milestone:"milestone_name",
+  // R-71: a type follows another project type's rules
+  same_as_type:"project_type",
 };
 /** A column the user TYPES INTO that is not stored on the row it appears in.
  *

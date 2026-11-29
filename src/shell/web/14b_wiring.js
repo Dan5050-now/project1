@@ -399,6 +399,16 @@ document.addEventListener("click", e => {
       if (td) td.focus();
     }
     if (act.dataset.act === "prulestd") layOutStandardRules(act.dataset.type);
+    /* R-71: a period given a rule of this type's own, in place of the one it follows -
+       started from that one, with the caret in its first day count. */
+    if (act.dataset.act === "pruleover"){
+      const r = overridePeriodRule(act.dataset.type, act.dataset.period);
+      rebuild(true);
+      renderKeepingTab();
+      const td = r && document.querySelector(`#t-gen td[data-sheet="PeriodRule"]`
+        + `[data-row="${r.__row}"][data-col="end_offset_days"]`);
+      if (td) td.focus();
+    }
     /* The two levels of a manual figure are on different tabs, and the question the
        panel raises - "which assignment is stated, and what does it say" - is only
        answerable on the other one. So it takes you there, with the row already
@@ -499,6 +509,11 @@ document.addEventListener("change", e => {
   const from = e.target.dataset.from, to = e.target.value;
   e.target.value = "";
   copyPeriodRules(from, to);
+});
+/* Whose rules a type uses - its own, or the same as another type's (R-71). */
+document.addEventListener("change", e => {
+  if (e.target.id !== "pruleSame") return;
+  setRuleSource(e.target.dataset.type, e.target.value);
 });
 /* F2 on a name's link renames it, as it would a cell in a spreadsheet (R-67). */
 document.addEventListener("keydown", e => {

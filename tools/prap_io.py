@@ -488,6 +488,26 @@ def period_order(lists, ptype):
     return CLINICAL_PERIODS if ptype in CLINICAL_TYPES else OTHER_PERIODS
 
 
+def rules_for(M, ptype):
+    """The rules a project of this type is derived by, or None - mirrors rulesFor() in
+    src/core/04_derive.js. A type that follows another (same_as_type, schema 18, R-71)
+    has that type's rules, followed as far as the links go, with its own row for a period
+    in place of the other type's; a rule inherited for a period this type does not have is
+    not taken. Each row is returned as written, so its project_type says whose it is."""
+    rows, have, order = [], set(), period_order(M.lists, ptype)
+    t, seen = ptype, set()
+    while t and t not in seen:
+        seen.add(t)
+        for r in M.period_rules.get(t, []):
+            p = r.get("period_name")
+            if p in have or (t != ptype and p not in order):
+                continue
+            have.add(p)
+            rows.append(r)
+        t = M.period_rule_link.get(t)
+    return rows or None
+
+
 def derive_by_rule(proj, ms, rules, order):
     """Periods by the plan's own rules (schema 17, R-70), identical to deriveByRule() in
     src/core/04_derive.js: each date a milestone plus or minus days; a period with neither
@@ -663,17 +683,40 @@ class Model:
                                 r["absorbed_by"])].append(r.get("role_name"))
 
         # Schema 17 (R-70): how periods are derived, by project type; first row wins.
+        # Schema 18 (R-71): a row with a type, no period and a type in same_as_type makes
+        # the first type follow the second's rules; the first such row is the one used,
+        # and a type on a circle of them is taken off it.
         self.period_rules = defaultdict(list)
+        self.period_rule_link = {}
         for r in sheets.get("PeriodRule", []) or []:
             t, p = r.get("project_type"), r.get("period_name")
-            if t and p and not any(x.get("period_name") == p for x in self.period_rules[t]):
+            if not t:
+                continue
+            if not p:
+                if r.get("same_as_type") and t not in self.period_rule_link:
+                    self.period_rule_link[t] = r["same_as_type"]
+                continue
+            if not any(x.get("period_name") == p for x in self.period_rules[t]):
                 self.period_rules[t].append(r)
+        self.period_rule_circle = set()
+        for t in list(self.period_rule_link):
+            u, seen = self.period_rule_link[t], {t}
+            while u:
+                if u == t:
+                    self.period_rule_circle.add(t)
+                    break
+                if u in seen:
+                    break
+                seen.add(u)
+                u = self.period_rule_link.get(u)
+        for t in self.period_rule_circle:
+            del self.period_rule_link[t]
 
         self.periods = defaultdict(list)
         for r in sheets["ProjectPeriod"]:
             self.periods[r.get("project_id")].append(r)
         for pid, proj in self.projects.items():
-            ruled = self.period_rules.get(proj.get("project_type"))
+            ruled = rules_for(self, proj.get("project_type"))
             if pid not in self.periods and (proj.get("project_type") in CLINICAL_TYPES or ruled):
                 got = (derive_by_rule(proj, self.milestones.get(pid, {}), ruled,
                                       period_order(self.lists, proj.get("project_type")))
@@ -842,11 +885,49 @@ def validate(M):
     # V-41: a period derivation rule that cannot do what it says (schema 17, R-70) -
     # given twice, for a period its type does not have, for a type the plan does not list,
     # from a milestone not in the list, or days with no milestone. Mirrors core/05_model.js.
-    seen, types = set(), M.lists.get("project_type", [])
+    seen, linked, types = set(), {}, M.lists.get("project_type", [])
     mlist = M.lists.get("milestone_name", [])
     for r in M.raw.get("PeriodRule", []) or []:
-        t, p = r.get("project_type"), r.get("period_name")
-        if not t and not p:
+        t, p, to = r.get("project_type"), r.get("period_name"), r.get("same_as_type")
+        if not t and not p and not to:
+            continue
+        # Schema 18 (R-71): a type following another's rules, where nothing is at the end.
+        if t and not p and to:
+            who = f"'{t}' follows the derivation rules of '{to}'"
+            row = r.get("__row", "")
+            if t in linked:
+                M.add("warning", "V-41", "PeriodRule", row,
+                      f"{who} - but a row above already says which type '{t}' follows "
+                      f"('{linked[t]}'); that one is used and this row is ignored.")
+                continue
+            linked[t] = to
+            if types and t not in types:
+                M.add("warning", "V-41", "PeriodRule", row,
+                      f"{who}: '{t}' is not a project type in the list.")
+            if t == to:
+                M.add("warning", "V-41", "PeriodRule", row,
+                      f"{who} - itself, so there is nothing to follow and the row is ignored.")
+            elif t in M.period_rule_circle:
+                M.add("warning", "V-41", "PeriodRule", row,
+                      f"{who}, which comes back round to '{t}' - a circle has no rules at "
+                      f"the end of it, so this link is not followed.")
+            else:
+                if types and to not in types:
+                    M.add("warning", "V-41", "PeriodRule", row,
+                          f"{who}: '{to}' is not a project type in the list.")
+                theirs = rules_for(M, to)
+                order = period_order(M.lists, t)
+                if not theirs:
+                    M.add("warning", "V-41", "PeriodRule", row,
+                          f"{who}, which has no rules - so the link adds nothing.")
+                elif not any(x.get("period_name") in order for x in theirs):
+                    M.add("warning", "V-41", "PeriodRule", row,
+                          f"{who}, but none of the periods it has rules for is a period of "
+                          f"'{t}' - so the link adds nothing.")
+            if r.get("start_milestone") or r.get("end_milestone") or any(
+                    r.get(c) not in (None, "") for c in ("start_offset_days", "end_offset_days")):
+                M.add("warning", "V-41", "PeriodRule", row,
+                      f"{who}; the milestones and days on the same row are ignored.")
             continue
         who = f"The derivation rule for {t or '(no type)'} / {p or '(no period)'}"
         if not t or not p:
@@ -854,6 +935,10 @@ def validate(M):
                   f"{who} needs both a project type and a period; until it has them it "
                   f"derives nothing.")
             continue
+        if to:
+            M.add("warning", "V-41", "PeriodRule", r.get("__row", ""),
+                  f"{who}: same_as_type ('{to}') is for a whole type, so on a period's row it "
+                  f"is ignored.")
         if (t, p) in seen:
             M.add("warning", "V-41", "PeriodRule", r.get("__row", ""),
                   f"{who} is given more than once; the first row is used and this one is "

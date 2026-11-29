@@ -128,7 +128,7 @@
 <div class="wrap">
 
 <header>
-  <p class="kicker">PM_APP 1.42 · Windows</p>
+  <p class="kicker">PM_APP 1.43 · Windows</p>
   <h1>PM_APP 배포와 첫 실행</h1>
   <p class="dek">어느 PC에 어떤 폴더를 두고, 어떤 순서로 실행하는지. <strong>사용자 PC에는 아무것도 설치하지 않습니다</strong> — 파이썬이 없는 PC도 포함해서입니다.</p>
   <dl class="facts">
@@ -138,6 +138,12 @@
     <div><dt>사용자 1인 소요</dt><dd>2~3분</dd></div>
   </dl>
 </header>
+
+<div class="note"><span class="lbl">1.43에서 달라진 것</span>
+<p><strong>한 유형이 다른 유형의 기간 도출 규칙을 그대로 쓸 수 있습니다.</strong> General assumptions 탭의 <strong>Period derivation rules</strong> 에서 유형을 고르면 표 위에 <strong>Rules for (유형):</strong> 선택 칸이 있습니다. <strong>its own</strong>(자기 규칙) 대신 <strong>the same as Biosimilar CT (Patient)</strong> 처럼 다른 유형을 고르면, 그 유형의 규칙으로 기간을 도출합니다. 복사가 아니라 <strong>연결</strong>이므로, 원래 유형(Patient)의 규칙을 고치면 따라 쓰는 유형(Healthy)에도 바로 반영됩니다. 같은 종류(임상끼리, Others 끼리)만 고를 수 있고, 이미 이 유형을 따라 쓰는 유형은 고를 수 없습니다(서로 따라 쓰는 순환 방지).</p>
+<p><strong>따라 쓰는 규칙은 회색 줄로 보입니다.</strong> 회색 줄은 원래 유형의 규칙이라 여기서 고치지 않고, 원래 유형의 표에서 고칩니다. 한 기간만 다르게 하려면 그 줄의 <strong>Override</strong> 를 누르십시오 — 원래 규칙을 바탕으로 이 유형만의 규칙(<strong>own rule</strong> 표시)이 생기고, 그것을 고치면 됩니다. 그 줄을 지우면 다시 원래 유형의 규칙을 씁니다.</p>
+<p><strong>바꿀 때 아무것도 잃지 않습니다.</strong> "the same as" 로 바꾸면, 원래 유형과 똑같은 자기 규칙은 지워지고, 다른 규칙은 예외(own rule)로 남으며 무엇이 남았는지 알려 줍니다. 다시 <strong>its own</strong> 으로 바꾸면 따라 쓰던 규칙이 이 유형의 규칙으로 복사되므로 날짜가 달라지지 않습니다. Auto derivation 미리보기에도 어느 유형의 규칙을 썼는지 나옵니다.</p>
+<p><strong>파일 구조(schema)가 18 로 올라갔습니다.</strong> <code>PeriodRule</code> 시트에 <code>same_as_type</code> 열이 추가되었고, 새 템플릿 · 예제 파일에서는 <strong>Biosimilar CT (Healthy)</strong> 가 <strong>Biosimilar CT (Patient)</strong> 의 규칙을 따라 씁니다(7줄 대신 1줄, 도출되는 날짜는 같음). 이전 파일(schema 17)도 그대로 열리고, 화면에서 연결을 정한 뒤 저장 · 내보내기를 하면 새 열이 함께 저장됩니다. <strong>숫자는 달라지지 않습니다.</strong></p></div>
 
 <div class="note"><span class="lbl">1.42에서 달라진 것</span>
 <p><strong>기간 자동 도출(Auto derivation) 규칙을 직접 정합니다.</strong> General assumptions 탭의 <strong>Period colours</strong> 옆에 <strong>Period derivation rules</strong> 칸이 생겼습니다. 과제 유형(project type)별로, 기간마다 시작일과 종료일을 "기준 마일스톤 ± 일수"로 정합니다 — 예: Start-up 시작 = Protocol (v1) <strong>+1</strong>, 종료 = First SIV <strong>0</strong>. 마일스톤보다 앞이면 음수(−), 뒤면 양수(+ 기호는 생략 가능)입니다. 유형 단추로 유형을 바꾸고, 칸을 눌러 바로 고칩니다. 규칙이 없는 기간은 "No rule"로 보이며 <strong>+ Add a rule</strong>로 추가합니다. 한 유형의 규칙을 다른 유형으로 복사할 수도 있습니다.</p>
@@ -289,7 +295,7 @@
   <li><div>
     <b>런타임을 앱 폴더에 넣고 압축본 만들기</b>
     <pre><code>python tools\bundle_runtime.py python-3.13.15-embed-amd64.zip --zip</code></pre>
-    <p><code>dist\PM_APP_python_v1.42_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
+    <p><code>dist\PM_APP_python_v1.43_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
     <p><strong>파이썬 압축을 푸는 일은 여기서 끝납니다.</strong> 이 명령이 1번에서 받은 zip 을 앱 폴더 안 <code>runtime\</code> 으로 풀어 넣고, 그 상태를 통째로 다시 압축합니다. 사용자 PC에서는 파이썬을 다시 풀 일이 없습니다.</p>
     <div class="note stop"><span class="lbl">이 순서를 반드시 지키십시오</span>
     <p><code>build_python_app.py --zip</code> 으로 압축하지 마십시오. 그 명령은 <strong>먼저 다시 빌드</strong>하는데, 다시 빌드하면 앱 폴더가 비워지면서 <strong>런타임도 함께 지워집니다.</strong> 그렇게 만든 압축본에는 런타임이 없고, 아무 경고도 없습니다.</p>
@@ -324,7 +330,7 @@
 <ol class="steps">
   <li><div>
     <b>압축본을 내 PC로 복사</b>
-    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.42_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
+    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.43_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
   </div></li>
 
   <li><div>
@@ -356,7 +362,7 @@
   <li><div>
     <b>PM_APP.cmd 더블클릭</b>
     <p>검은 창이 뜨고 브라우저가 열립니다. 창에는 이렇게 나옵니다.</p>
-    <pre class="out"><code>  version      1.42
+    <pre class="out"><code>  version      1.43
   application  C:\Users\...\Documents\PM_APP
   your data    C:\Users\...\Documents\PM_APP\data\users\&lt;내계정&gt;
   chosen by    3 - writable data\ beside the application
@@ -489,7 +495,7 @@
 <p><strong>폴더를 지우면 끝입니다.</strong> 레지스트리에 남는 것도, PATH에 더해진 것도, 시작 프로그램에 등록된 것도 없습니다. 공유 폴더의 계획서는 그대로 남습니다.</p>
 
 <footer>
-  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.42 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
+  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.43 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
 </footer>
 
 </div>

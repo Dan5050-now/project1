@@ -55,6 +55,8 @@ const LATER_SHEETS = {MonthlyEstimate:9, PeriodHighlight:15, IssueReview:16, Per
    instead of silently ignored. tools/check_consistency.py holds it to the template. */
 /* PeriodRule (schema 17, R-70) is how a project's periods are derived from its milestones,
    by type: each period's start and end a milestone plus or minus days - see deriveByRule().
+   same_as_type (schema 18, R-71) lets a whole type follow another type's rules: a row with
+   the type, NO period, and the type it follows - see rulesFor().
    No comments INSIDE the object below: tools/test_interop.py reads it out of the built page
    as data. */
 const SHEET_HEADERS = {
@@ -71,7 +73,7 @@ const SHEET_HEADERS = {
   RoleFactor:["project_type","clinical_phase","work_scope_type","period_name","role_name",
     "role_factor","absorbed_by","role_note"],
   PeriodHighlight:["period_name","period_highlight","note_1"],
-  PeriodRule:["project_type","period_name","start_milestone","start_offset_days",
+  PeriodRule:["project_type","same_as_type","period_name","start_milestone","start_offset_days",
     "end_milestone","end_offset_days","note_1"],
   Person:["person_id","person_name","department","primary_role","capacity_fte",
     "employment_start","employment_end","note_1","note_2","note_3","note_4","note_5"],
@@ -285,6 +287,7 @@ const COLUMN_HELP = {
   start_offset_days:"Days added to the start milestone: −1 starts the day before it, 1 the day after, 0 on the day itself. A plus sign may be typed and is ignored; a fraction is rounded to whole days.",
   end_milestone:"PERIOD DERIVATION RULE. The milestone this period ENDS on — as start_milestone, for the end. EMPTY means it ends the day before the next period starts (the last period: with the project); so does a milestone not recorded. A milestone recorded more than once gives an end its last date. A period NEITHER of whose milestones the project has recorded is left out — no interim DB lock, no interim periods.",
   end_offset_days:"Days added to the end milestone: −92 ends about three months before it, 0 on the day. A plus sign may be typed and is ignored.",
+  same_as_type:"PERIOD DERIVATION RULE — A WHOLE TYPE FOLLOWING ANOTHER (schema 18). On a row with a project_type and NO period, the type whose rules this one uses: 'Biosimilar CT (Healthy)' with 'Biosimilar CT (Patient)' here derives every Healthy trial by the Patient rules, and a change to those rules changes both. A period this type ALSO has a row of its own for uses that row instead — the exception, stated where it applies. Leave it empty on a period's row. On General assumptions it is the 'Rules' choice above a type's table.",
   period_highlight:"OPTIONAL. The colour a period is drawn in on the Project timeline — on the Overall tab and on the project's own tab. On the GENERAL ASSUMPTIONS tab (Period colours) it is the DEFAULT for every project's period of that name. On a project's PERIODS table it is that project's own choice, and it wins over the default. Neither set: the period is drawn GRAY, shaded darker as its weight rises. Pick one of the values the Lists sheet offers; the colour word inside the value is what is read, so 'Highlight (Blue) - sponsor review' keeps the colour and says why.",
   milestone_highlight:"OPTIONAL. Marks this milestone on the Project timeline in a colour — on the Overall tab and on this project's own tab, wherever the timeline is drawn. Pick one of the values the Lists sheet offers; leave it empty and the milestone draws as it always did. The colour word inside the value is what is read, so a team that writes what their colours MEAN — 'Highlight (Red) - slipped' — keeps the colour and gains the reason.",
   project_id:"Unique identifier for the project. Editing it cascades to every row that references it.",
@@ -377,6 +380,7 @@ const COLUMN_LABEL = {
   // PeriodRule (R-70)
   start_milestone:"Starts from milestone", start_offset_days:"± days",
   end_milestone:"Ends on milestone", end_offset_days:"± days",
+  same_as_type:"Same rules as type",
   weight:"Period weight", standard_fte:"Standard monthly FTE",
   role_name:"Role", role_factor:"Role factor", absorbed_by:"Picked up by",
   role_note:"Basis for the factor",

@@ -39,10 +39,10 @@ from openpyxl.worksheet.protection import SheetProtection
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-SCHEMA_VERSION = 17
-TEMPLATE_VERSION = "1.22"
-DUMMY_VERSION = "1.24"
-DUMMY_SMALL_VERSION = "1.16"
+SCHEMA_VERSION = 18
+TEMPLATE_VERSION = "1.23"
+DUMMY_VERSION = "1.25"
+DUMMY_SMALL_VERSION = "1.17"
 OUTDIR = Path(__file__).resolve().parents[1] / "templates"
 
 FONT = "Arial"
@@ -361,8 +361,12 @@ SHEETS = {
     "PeriodRule": [
         ("project_type", "The project type this rule is for. Every project of the type is "
                          "derived by it.", "key"),
+        # Schema 18 (R-71): a whole type following another type's rules.
+        ("same_as_type", "ONLY on a row with NO period: the type whose rules this type uses "
+                         "- a change to them is a change to both. A period this type also "
+                         "has a row of its own for keeps that row. Empty on a period's row.", ""),
         ("period_name", "The period, from the type's own period set. One row per type and "
-                        "period.", "key"),
+                        "period. EMPTY on the row that names same_as_type.", "key"),
         ("start_milestone", "The milestone the period STARTS from. EMPTY = the day after the "
                             "previous period ends (the first period: the project's start). A "
                             "milestone the project has not recorded counts as empty.", ""),
@@ -461,8 +465,8 @@ DROPDOWNS = {
                   "milestone_highlight": "milestone_highlight"},
     "ProjectPeriod": {"period_highlight": "period_highlight"},
     "PeriodHighlight": {"period_highlight": "period_highlight"},
-    "PeriodRule": {"project_type": "project_type", "start_milestone": "milestone_name",
-                   "end_milestone": "milestone_name"},
+    "PeriodRule": {"project_type": "project_type", "same_as_type": "project_type",
+                   "start_milestone": "milestone_name", "end_milestone": "milestone_name"},
     "IssueReview": {"status": "issue_review_status", "issue": "issue_kind"},
     "PeriodFTEStandard": {"project_type": "project_type", "clinical_phase": "clinical_phase",
                              "work_scope_type": "work_scope_type",
@@ -1247,9 +1251,23 @@ DEFAULT_PERIOD_RULES = [
 ]
 
 
+# Schema 18 (R-71): a type that runs as another does FOLLOWS that type's rules rather
+# than repeating them. A healthy-volunteer biosimilar trial runs through its periods as a
+# patient one does, so the template says so once - and a change to the Patient rules is
+# then a change to both, which is the point.
+DEFAULT_RULE_LINKS = {"Biosimilar CT (Healthy)": "Biosimilar CT (Patient)"}
+
+
 def default_period_rules():
-    return [[t, p, sm, so, em, eo, note] for t in clinical_types()
-            for (p, sm, so, em, eo, note) in DEFAULT_PERIOD_RULES]
+    rows = []
+    for t in clinical_types():
+        if t in DEFAULT_RULE_LINKS:
+            rows.append([t, DEFAULT_RULE_LINKS[t], None, None, None, None, None,
+                         "Default - the same rules as " + DEFAULT_RULE_LINKS[t]])
+            continue
+        rows += [[t, None, p, sm, so, em, eo, note] for (p, sm, so, em, eo, note)
+                 in DEFAULT_PERIOD_RULES]
+    return rows
 
 
 def default_period_highlights():
@@ -1307,7 +1325,9 @@ def add_readme(wb, kind, facts=None):
         "                         gray. A project's own Highlight on ProjectPeriod wins over it.",
         "   PeriodRule            how Auto derivation works out each period from the milestones,",
         "                         per project type: a milestone plus or minus days, for the start",
-        "                         and the end. Empty = follows the neighbouring period.",
+        "                         and the end. Empty = follows the neighbouring period. A row with",
+        "                         a type, NO period and a type in same_as_type makes the first",
+        "                         type use the second one's rules.",
         "   Person                one row per person.",
         "   Assignment            one row per person + project + role.",
         "   PersonPeriodWeight    optional windows where a person's weight differs.",

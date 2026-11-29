@@ -45,7 +45,7 @@ import prap_io                                                          # noqa: 
 
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.16.xlsx"
+FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.17.xlsx"
 OLD = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.15.xlsx"
 
 fails = []
@@ -131,13 +131,16 @@ with sync_playwright() as p:
           "and it is derived exactly as before, by the built-in rule")
     pg.set_input_files("#picker", str(FIX))
     pg.wait_for_timeout(3000)
+    # Schema 18 (R-71) added same_as_type, and the shipped Healthy type FOLLOWS Patient's
+    # rules rather than repeating them - so it is checked by what it is derived by.
     st = pg.evaluate("""() => ({cols: SHEET_HEADERS.PeriodRule, later: LATER_SHEETS.PeriodRule,
         v09: S.model.findings.filter(f => f.rule === 'V-09').length,
-        types: Object.fromEntries(Object.entries(S.model.periodRules).map(([k, v]) => [k, v.length])),
-        v41: S.model.findings.filter(f => f.rule === 'V-41').length})""")
-    check(st["cols"] == ["project_type", "period_name", "start_milestone", "start_offset_days",
-                         "end_milestone", "end_offset_days", "note_1"] and st["later"] == 17
-          and st["v09"] == 0,
+        types: Object.fromEntries(CLINICAL_LIST().map(t => [t, (rulesFor(S.model, t) || []).length])),
+        v41: S.model.findings.filter(f => f.rule === 'V-41').length})""".replace(
+        "CLINICAL_LIST()", "['NewDrug CT', 'Biosimilar CT (Healthy)', 'Biosimilar CT (Patient)']"))
+    check(st["cols"] == ["project_type", "same_as_type", "period_name", "start_milestone",
+                         "start_offset_days", "end_milestone", "end_offset_days", "note_1"]
+          and st["later"] == 17 and st["v09"] == 0,
           "SCHEMA 17 CARRIES PeriodRule, and the shipped file opens without a word about it",
           " · ".join(st["cols"]))
     check(st["types"] == {"NewDrug CT": 7, "Biosimilar CT (Healthy)": 7,
@@ -308,12 +311,18 @@ with sync_playwright() as p:
     st = pg.evaluate("""() => ({n: S.model.raw.PeriodRule.filter(r => r.project_type === 'Biosimilar CT (Patient)').length,
         same: JSON.stringify(S.model.raw.PeriodRule.filter(r => r.project_type === 'Biosimilar CT (Patient)')
             .map(r => [r.period_name, r.start_milestone, r.start_offset_days, r.end_milestone, r.end_offset_days]))
-          === JSON.stringify(SEED_PRULE.filter(r => r[0] === 'NewDrug CT').map(r => [r[1], r[2], r[3], r[4], r[5]])),
+          === JSON.stringify(SEED_PRULE.filter(r => r[0] === 'NewDrug CT').map(r => [r[2], r[3], r[4], r[5], r[6]])),
         pend: S.pending.length})""")
     check(st["n"] == 7 and st["same"] and st["pend"] == 7,
           "A CLINICAL TYPE WITH NO RULES IS OFFERED THE STANDARD ONES — laid out as seven "
           "ordinary unsaved rows", str(st))
     pg.evaluate("discardEdits()")
+    # Patient's rules were taken away by hand above, which Leave without change cannot put
+    # back - and Healthy follows Patient's (R-71). The file afresh, so what follows starts
+    # from the shipped rules.
+    pg.set_input_files("#picker", str(FIX))
+    pg.wait_for_timeout(3000)
+    pg.click("nav button[data-tab='t-gen']")
     pg.wait_for_timeout(900)
     pg.click("#t-gen [data-prtype='NewDrug CT']")
     pg.wait_for_timeout(500)

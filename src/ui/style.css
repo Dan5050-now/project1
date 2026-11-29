@@ -1807,3 +1807,23 @@ td.msdot .dot.key{background:var(--crit)}
 .dvh{font-size:var(--t-md);font-weight:650;margin:16px 0 4px}
 .dvl{margin:0;padding-left:18px;font-size:var(--t-sm);color:var(--ink2);line-height:1.6}
 .dvl.warn li{color:var(--underink)}
+/* ---- one type using another's rules (R-71) ----------------------------------------- */
+.prtypes .btn.tiny .lk{display:inline-block;margin-left:5px;padding:0 5px;border-radius:999px;
+  font-weight:700;background:var(--fill);color:var(--accent);line-height:1.4}
+.prtypes .btn.tiny.on .lk{background:rgba(255,255,255,.22);color:#fff}
+.prhead{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.prsame{font-size:var(--t-sm);color:var(--ink2);display:inline-flex;align-items:center;gap:8px}
+.prsame span{font-weight:600;color:var(--ink)}
+.prsame select{font:inherit;font-size:var(--t-sm);padding:4px 8px;border:1px solid var(--base);
+  border-radius:7px;background:var(--surface);color:var(--ink);max-width:100%}
+.note.prlink{margin:0 0 8px}
+.note.warn{color:var(--underink)}
+.prt tr.inh th.pn{color:var(--ink2);font-weight:500}
+.prt tr.inh td{color:var(--ink2);background:var(--fill);font-size:var(--t-sm);white-space:nowrap;
+  border-bottom:1px solid var(--surface)}
+.prt tr.inh td.inote{white-space:normal;min-width:120px;color:var(--muted)}
+.prt tr.inh td.rowx{background:none;border-bottom:0}
+.prt tr.inh td.rowx .btn.tiny{white-space:nowrap}
+.prt .exc{display:inline-block;margin-left:4px;font-size:10px;font-weight:700;letter-spacing:.02em;
+  padding:1px 6px;border-radius:999px;background:var(--underbg);color:var(--underink);vertical-align:1px}
+.dvof{font-size:var(--t-sm);color:var(--ink2);font-weight:500}

@@ -385,6 +385,21 @@ function adopt(sheets, name, opts){
        takes the schema's own columns. Left empty, a row added to it had nowhere to go and
        the export wrote the sheet with no heading row, so the next import read nothing. */
     if (!S.headers[s].length) S.headers[s] = SHEET_HEADERS[s].slice();
+    /* A COLUMN a later schema added to a sheet the file DOES have is supplied too, in its
+       schema place (R-71: PeriodRule.same_as_type, schema 18). The rows of an older file
+       simply have nothing in it, which is what such a file means - but a value put there
+       on screen has to have a column to be written to, or Save and Export drop it without
+       a word: the edit is made, the screen shows it, and the file comes back without it. */
+    const hdr = S.headers[s];
+    SHEET_HEADERS[s].forEach((h, i) => {
+      if (hdr.includes(h)) return;
+      let at = 0;
+      for (let j = i - 1; j >= 0; j--){
+        const k = hdr.indexOf(SHEET_HEADERS[s][j]);
+        if (k >= 0){ at = k + 1; break; }
+      }
+      hdr.splice(at, 0, h);
+    });
   }
   // What is in force NOW, captured before the model is replaced. Every import path -
   // the web file picker, the Python shell's open, a version restore, the difference

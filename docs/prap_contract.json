@@ -4,7 +4,7 @@
  "generated_by": "tools/build_ai_reference.py",
  "application": {
   "file": "app/PRAP.html",
-  "version": "1.68",
+  "version": "1.69",
   "kind": "single-file offline HTML application, no network access, no install",
   "reads": [
    "Excel .xlsx source workbook",
@@ -22,14 +22,14 @@
    "both_end_the_same": "A plan started blank exports to the same .xlsx and the same .prap.json as any other, so nothing downstream needs to know which way it began."
   }
  },
- "schema_version": 17,
+ "schema_version": 18,
  "documents": {
-  "development_plan": "docs/PRAP_Development_Plan_v2.79.xlsx",
-  "programming_specification": "docs/PRAP_Programming_Specification_v1.48.xlsx",
-  "ui_component_list": "docs/PRAP_UI_Component_List_v2.14.xlsx",
-  "source_data_template": "templates/PRAP_SourceData_Template_v1.22.xlsx",
-  "worked_example_large": "templates/PRAP_SourceData_Dummy_v1.24.xlsx",
-  "worked_example_small": "templates/PRAP_SourceData_Dummy_10x10_v1.16.xlsx",
+  "development_plan": "docs/PRAP_Development_Plan_v2.80.xlsx",
+  "programming_specification": "docs/PRAP_Programming_Specification_v1.49.xlsx",
+  "ui_component_list": "docs/PRAP_UI_Component_List_v2.15.xlsx",
+  "source_data_template": "templates/PRAP_SourceData_Template_v1.23.xlsx",
+  "worked_example_large": "templates/PRAP_SourceData_Dummy_v1.25.xlsx",
+  "worked_example_small": "templates/PRAP_SourceData_Dummy_10x10_v1.17.xlsx",
   "agent_guide": "docs/PRAP_AI_Agent_Guide.md"
  },
  "sheets": {
@@ -510,10 +510,17 @@
      "value_list": "project_type"
     },
     {
+     "name": "same_as_type",
+     "type": "text",
+     "editable": true,
+     "note": "ONLY on a row with NO period: the type whose rules this type uses - a change to them is a change to both. A period this type also has a row of its own for keeps that row. Empty on a period's row.",
+     "value_list": "project_type"
+    },
+    {
      "name": "period_name",
      "type": "identifier",
      "editable": true,
-     "note": "The period, from the type's own period set. One row per type and period."
+     "note": "The period, from the type's own period set. One row per type and period. EMPTY on the row that names same_as_type."
     },
     {
      "name": "start_milestone",
@@ -1108,7 +1115,7 @@
  },
  "config": {
   "schema_version": {
-   "default": 17,
+   "default": 18,
    "meaning": "Structure version of this workbook. The application warns on a mismatch."
   },
   "fte_hours_per_month": {
@@ -1544,7 +1551,7 @@
    "enforced_by_application": true
   },
   "V-41": {
-   "statement": "A PeriodRule row cannot do what it says: given twice for a type and period, for a period the type does not have, for a type the plan does not list, counting from a milestone not in the milestone list, days with no milestone to count from, or a number of days that is not whole.",
+   "statement": "A PeriodRule row cannot do what it says: given twice for a type and period, for a period the type does not have, for a type the plan does not list, counting from a milestone not in the milestone list, days with no milestone to count from, or a number of days that is not whole. From schema 18 (R-71), a type following another's rules where nothing is at the end of it: a circle of links (each type on it keeps only its own rules), the type itself, a type with no rules or not in the list, a type of the other kind, a second link for the same type, milestones or days on the link row, or same_as_type on a period's row.",
    "effect": "Warning - the row is kept; each case derives a period differently from what was meant, or not at all, so it is said. Never a refusal: a rule moves no figure until it derives a period.",
    "severity_reported_by_app": [
     "warning"

@@ -320,8 +320,15 @@ document through the manifest rather than by sorting filenames.
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.79.xlsx` — **current.** 109 requirements, 42 live
-  validation rules, source schema version 17. The latest change is **R-70**: **the period
+- `docs/PRAP_Development_Plan_v2.80.xlsx` — **current.** 111 requirements, 42 live
+  validation rules, source schema version 18. The latest change is **R-71**: **a type can
+  use another type's period derivation rules** — `PeriodRule.same_as_type` (schema 18), on
+  a row with a type and no period, makes the type follow another's rules, live, with a
+  period it states a rule of its own for kept as the exception (`REQ-CAL-22`); **Rules for
+  <type>: its own / the same as <type>** above each type's table on General assumptions, the
+  other type's lines shown with **Override**, and Auto derivation's preview naming whose
+  rules are used (`REQ-DSH-36`). The shipped files have Biosimilar CT (Healthy) follow
+  Biosimilar CT (Patient). Before it, **R-70**: **the period
   derivation rules are the plan's** — a new sheet, `PeriodRule` (schema 17), holds them by
   project type: each period's start and end a milestone plus or minus days, a date whose
   milestone is missing following the neighbouring period, a period with neither milestone
@@ -482,7 +489,11 @@ document through the manifest rather than by sorting filenames.
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.48.xlsx` — **current specification.** Schema 17.
+- `docs/PRAP_Programming_Specification_v1.49.xlsx` — **current specification.** Schema 18.
+  Records `PeriodRule.same_as_type` and how a type's rules are resolved through it
+  (`rulesFor`, `ruleSource`, `M.periodRuleLink`), the Rules choice and Override
+  (`setRuleSource`, `overridePeriodRule`), V-41's link cases, and the column a file that
+  predates it is given on Save and Export (R-71).
   Records the PeriodRule sheet and the derivation by rule (`deriveByRule`, `derivationPlan`,
   the preview `#derivedlg`) and V-41 (R-70).
   Records the card's cells (`cardCell`, `cardFields`, `cardAdd`), the matrices' cells and
@@ -516,7 +527,10 @@ document through the manifest rather than by sorting filenames.
   and states the quantity it had been missing: the Overall tab's cost follows
   `projects + people` rows × horizon months, so 50 × 200 and 100 × 150 are the same
   rendering problem.
-- `docs/PRAP_UI_Component_List_v2.14.xlsx` — **current component list.** Adds `A-07`, Period
+- `docs/PRAP_UI_Component_List_v2.15.xlsx` — **current component list.** Adds `A-08`, a
+  type's Rules choice and the other type's lines with Override; `A-07` and `P-11` amended
+  (R-71).
+- `docs/PRAP_UI_Component_List_v2.14.xlsx` — superseded component list. Adds `A-07`, Period
   derivation rules, and `P-11`, the Auto derivation dialog (R-70).
 - `docs/PRAP_UI_Component_List_v2.13.xlsx` — superseded component list. Adds `G-14`, the
   Data issues tab; `G-15`, Version information; `G-16`, one band for the findings and the

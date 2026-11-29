@@ -27,11 +27,40 @@ function derivePeriods(proj, ms, M){
     : null;
 }
 
-/** The rules a project of this type is derived by, in the order its periods run - or
- *  null where the plan states none for the type. */
+/** The rules a project of this type is derived by - or null where the plan states none
+ *  for the type.
+ *
+ *  A TYPE MAY FOLLOW ANOTHER TYPE'S RULES (schema 18, R-71): a Healthy-volunteer
+ *  biosimilar trial runs through its periods exactly as a patient one does, and stating
+ *  the same seven rules twice means keeping them the same by hand, forever. So a type can
+ *  say whose rules it uses (same_as_type), and it then has that type's rules - LIVE, so a
+ *  change to them is a change to both - followed as far as the links go. A period the type
+ *  has a row of its own for keeps that row instead: the exception is stated where it
+ *  applies, and nothing else has to be repeated. A rule inherited for a period this type
+ *  does not have (a clinical type following an 'Others' one) is not taken - it would
+ *  derive a period V-15 refuses.
+ *
+ *  Each row is returned as it was written, so `r.project_type` says whose rule it is. */
 function rulesFor(M, type){
-  const rows = M && M.periodRules && M.periodRules[type];
-  return rows && rows.length ? rows : null;
+  if (!M || !M.periodRules) return null;
+  const rows = [], have = new Set(), order = periodOrder(M, type);
+  const link = M.periodRuleLink || {};
+  // `seen` stops a circle that slipped past the model's own check from looping forever.
+  for (let t = type, seen = new Set(); t && !seen.has(t); t = link[t]){
+    seen.add(t);
+    for (const r of (M.periodRules[t] || [])){
+      if (have.has(r.period_name)) continue;
+      if (t !== type && !order.includes(r.period_name)) continue;
+      have.add(r.period_name);
+      rows.push(r);
+    }
+  }
+  return rows.length ? rows : null;
+}
+
+/** The type whose rules this one follows (R-71), or null where it has only its own. */
+function ruleSource(M, type){
+  return (M && M.periodRuleLink && M.periodRuleLink[type]) || null;
 }
 
 /** The whole derivation with its working shown: each period's dates and how each was
@@ -39,7 +68,8 @@ function rulesFor(M, type){
  *  which recipe it was - the plan's rules for this type, or the built-in one. */
 function derivationPlan(proj, ms, M){
   const rules = rulesFor(M, proj.project_type);
-  if (rules) return deriveByRule(proj, ms, rules, periodOrder(M, proj.project_type));
+  if (rules) return {...deriveByRule(proj, ms, rules, periodOrder(M, proj.project_type)),
+                     from: ruleSource(M, proj.project_type)};
   if (M && !CLINICAL_TYPES.has(proj.project_type)) return null;
   const segs = derivePeriodsBuiltIn(proj, ms);
   return segs ? {source:"built-in", segs: segs.map(g => ({name:g.period_name,
@@ -104,7 +134,8 @@ function deriveByRule(proj, ms, rules, order){
       continue;
     }
     const so = days(r.start_offset_days), eo = days(r.end_offset_days);
-    segs.push({name:r.period_name,
+    // `of`: whose rule it is - another type's, where this one follows it (R-71).
+    segs.push({name:r.period_name, of:r.project_type,
       start: sd ? addDays(sd, so) : null, end: ed ? addDays(ed, eo) : null,
       how: {start: sd ? say(sm, so) : null, end: ed ? say(em, eo) : null},
       /* An ESTIMATE is a date whose rule named a milestone the project has not recorded

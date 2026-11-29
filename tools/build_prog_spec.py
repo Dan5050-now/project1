@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.48"
+DOC_VERSION = "1.49"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.79.xlsx"
+PLAN = "PRAP_Development_Plan_v2.80.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -123,7 +123,7 @@ cover = [
     ("Issue date", DOC_DATE),
     ("Author", "Claude Code"),
     ("Governing document", f"{PLAN} - APPROVED BASELINE, Dan 2026-08-02"),
-    ("Schema version specified", "17"),
+    ("Schema version specified", "18"),
     ("Repository", "Dan5050-now/project1"),
     ("Branch", "claude/project-resource-assignment-app-1vjdzh"),
 ]
@@ -146,7 +146,7 @@ r = lines(ws, r, [
     "Two things make this specification unusual, and both are deliberate:",
     "",
     "  - The data schema is not described in prose. It already exists as a working file,",
-    "    templates/PRAP_SourceData_Template_v1.22.xlsx, and sheet 03 documents the parse contract against it.",
+    "    templates/PRAP_SourceData_Template_v1.23.xlsx, and sheet 03 documents the parse contract against it.",
     "  - The calculation and validation logic already has a reference implementation in",
     "    tools/verify_source_workbook.py, which runs against the dummy data. Sheet 05 gives the pseudocode;",
     "    that script is the executable check that the pseudocode is right.",
@@ -193,6 +193,35 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.49", "2026-11-29", "Claude Code", "Dan",
+         "R-71, REQ-CAL-22 and REQ-DSH-36. SOURCE SCHEMA STEPS 17 TO 18: PeriodRule gains "
+         "same_as_type, after project_type (SHEET_HEADERS order: project_type, same_as_type, "
+         "period_name, ...). A row with project_type, NO period_name and same_as_type is a LINK. "
+         "core/05_model.js: M.periodRules[type] = the type's period rows as before; "
+         "M.periodRuleLink[type] = the first link's same_as_type; a type whose links lead back to "
+         "itself is put in M.periodRuleCircle and its link deleted. core/04_derive.js: "
+         "rulesFor(M, type) walks type -> link -> link ... (a seen-set ends a circle), taking at each "
+         "step the rows for periods not yet covered - the type's own first - and, from any other "
+         "type, only periods in periodOrder(M, type); each row stays the row as written, so "
+         "r.project_type names whose rule it is. ruleSource(M, type) = M.periodRuleLink[type]. "
+         "derivationPlan() returns {..., from: ruleSource()} and each seg carries of: "
+         "r.project_type. V-41 adds the link cases (a second link, itself, a circle with its path, "
+         "a type not listed, a type with no rules, none of its periods this type's, milestones or "
+         "days on a link row, same_as_type on a period's row, a row with a type only). "
+         "shell/web/14a_wiring.js adopt(): every SHEET_HEADERS column the file lacks is inserted "
+         "into S.headers at its schema place, so rawToRows() writes a value set on screen into a "
+         "file that predates its column. ui/11_tabs.js periodRulePanel(): #pruleSame (its own / "
+         "the same as a type of the same kind; a type whose chain leads here disabled); inherited "
+         "lines tr.inh, read only, with data-act=pruleover; an own row under a link marked "
+         "span.exc. ui/13_findings.js: ruleLinkRow(), ruleLinkTarget(), sameRule() (milestones "
+         "and rounded days, not the note), setRuleSource(type, to) (to a type: write or retarget "
+         "the link, delete extra links, delete own rows sameRule() to the followed rule and name "
+         "the rest; to its own: copy the inherited rules as own rows, delete the link), "
+         "overridePeriodRule(type, period) (own row from the inherited one), seedRules() follows "
+         "the seed's own links, copyPeriodRules() copies rulesFor(from) and replaces the target's "
+         "link too. The preview's caption names plan.from and, where segs come from more than one "
+         "type, each row says whose rule it is. tools/prap_io.py: rules_for() and the V-41 link "
+         "cases mirror the JavaScript.", "Draft"],
         ["1.48", "2026-11-28", "Claude Code", "Dan",
          "R-70, REQ-CAL-21 and REQ-DSH-35. SOURCE SCHEMA STEPS 16 TO 17: a fourteenth sheet, "
          "PeriodRule (project_type, period_name, start_milestone, start_offset_days, end_milestone, "
@@ -891,8 +920,8 @@ ws, r = sheet(wb, "02_Scope", "Scope and source documents")
 r = section(ws, r, "Source documents")
 src = [
     [PLAN, "Development plan, v1.3 baseline approved by Dan 2026-08-01 plus changes APPROVED BASELINE 2026-08-02. 70 requirements, 24 validation rules, 11 decisions, source schema version 5.", "Governs this document"],
-    ["templates/PRAP_SourceData_Template_v1.22.xlsx", "The blank source workbook as delivered.", "The schema on sheet 03 documents this file"],
-    ["templates/PRAP_SourceData_Dummy_v1.24.xlsx", "16 NewDrug CT + 17 Biosimilar CT (Healthy) + 17 Biosimilar CT (Patient) + 12 'Others', 20 people, 277 assignments over 74 months.", "The acceptance data for sheet 05"],
+    ["templates/PRAP_SourceData_Template_v1.23.xlsx", "The blank source workbook as delivered.", "The schema on sheet 03 documents this file"],
+    ["templates/PRAP_SourceData_Dummy_v1.25.xlsx", "16 NewDrug CT + 17 Biosimilar CT (Healthy) + 17 Biosimilar CT (Patient) + 12 'Others', 20 people, 277 assignments over 74 months.", "The acceptance data for sheet 05"],
     ["tools/verify_source_workbook.py", "Reference implementation of parsing, validation and the monthly engine.", "Executable check on sheets 04 and 05"],
     ["docs/STEP2_OPEN_POINTS.md", "Points raised while building the template.", "Carried into sheet 10"],
 ]
@@ -920,7 +949,7 @@ r = table(ws, r, ["Deferred", "Why"], defer, [56, 76], wrap_cols=(1, 2))
 
 # ---- 03 Data schema -------------------------------------------------------
 ws, r = sheet(wb, "03_Data_Schema", "Data schema - the parse contract",
-              "Documents templates/PRAP_SourceData_Template_v1.22.xlsx. Sheet and column names are matched "
+              "Documents templates/PRAP_SourceData_Template_v1.23.xlsx. Sheet and column names are matched "
               "exactly and case-sensitively.")
 
 r = section(ws, r, "Reading the workbook")
@@ -956,7 +985,7 @@ sheets = [
     ["Assignment", "assignment_id", "Person, Project, RoleFactor", "11", "One row per person + project + role."],
     ["PersonPeriodWeight", "assignment_id + period_start", "Assignment", "5", "Optional. Overrides person_weight for its window. period_start IS part of the key: one assignment may carry several non-overlapping windows, so assignment_id alone does not identify a row. See the note below."],
     ["MonthlyEstimate", "scope + ref_id + month", "Project or Assignment", "6", "Schema 9. Monthly FTE STATED rather than calculated (REQ-CAL-18). The only sheet whose parent depends on a value IN the row: scope says whether ref_id names a project or an assignment, which is why it is part of the key. Read only where the owning row carries estimation_type = 'manual'."],
-    ["PeriodRule", "project_type + period_name", "-", "7", "Schema 17 (R-70). How Auto derivation works out each period: a milestone plus or minus days for the start and the end, by project type. Empty milestone = follows the neighbouring period."],
+    ["PeriodRule", "project_type + period_name", "-", "8", "Schema 17 (R-70). How Auto derivation works out each period: a milestone plus or minus days for the start and the end, by project type. Empty milestone = follows the neighbouring period. Schema 18 (R-71): same_as_type on a row with no period makes the type follow another type's rules."],
     ["Lists", "list_name + value", "-", "3", "Value lists, long format. Each list occupies a contiguous block."],
     ["Config", "parameter", "-", "3", "Thresholds and settings."],
 ]
@@ -1070,7 +1099,7 @@ r += 1
 
 r = section(ws, r, "Config parameters")
 cfg = [
-    ["schema_version", "Integer", "17", "Compared with the version this application expects (sheet 08)."],
+    ["schema_version", "Integer", "18", "Compared with the version this application expects (sheet 08)."],
     ["absorb_unstaffed_role_factor", "Integer", "1", "1 = where nobody holds a role on a project, its factor is added to the role named in RoleFactor.absorbed_by (sheet 05). 0 = an unstaffed role costs nothing, the arithmetic of every version before this one."],
     ["split_shared_role_fte", "Integer", "1", "1 = the role factor is divided between the people sharing a role in a month (sheet 05). 0 = each carries the whole factor, the arithmetic of every version before this one. A switch, not a threshold - so the Config reader must distinguish a value of 0 from an absent value, which is the defect this setting exposed."],
     ["fte_hours_per_month", "Decimal", "160", "Converts FTE to hours for display."],
@@ -1567,7 +1596,7 @@ ex = [
 ]
 r = table(ws, r, ["Element", "Value", "Note"], ex, [22, 62, 44], wrap_cols=(2, 3))
 r = note(ws, r, "Plus the whole dummy dataset: running tools/verify_source_workbook.py against "
-                "PRAP_SourceData_Dummy_v1.24.xlsx must give no errors and no warnings, across 62 projects, "
+                "PRAP_SourceData_Dummy_v1.25.xlsx must give no errors and no warnings, across 62 projects, "
                 "20 people, 277 assignments and 308 periods spanning 74 months. Every period set must be "
                 "contiguous, all 50 trials must carry 'Conduct (final)', 30 must also carry "
                 "'Conduct (interim)', and 12 must carry the final inspection period. No project may carry "

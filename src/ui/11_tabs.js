@@ -318,7 +318,8 @@ function projDetail(pid){
           <span class="scope k">${per.length} row(s)${derived ? " &#183; derived" : ""}</span></div>
         <p class="cap">${derived ? (rulesFor(M, pr.project_type)
             ? `Derived from the milestones above by the <strong>Period derivation rules</strong> for
-               ${esc(pr.project_type)} (General assumptions).`
+               ${esc(pr.project_type)}${ruleSource(M, pr.project_type)
+                 ? ` — the same as ${esc(ruleSource(M, pr.project_type))}` : ""} (General assumptions).`
             : "Derived from the milestones above by the built-in rule.") : "As entered in the workbook."}
           Names are unique within a project, so <code>project_id + period_name</code> identifies a row.
           <code>standard_fte</code> beside the weight is the <strong>standard monthly FTE</strong>
@@ -777,7 +778,13 @@ function provenancePanel(){
  *  periods from its milestones, one project type at a time. Every period of the type is
  *  a line - the ones with a rule are cells to type into, the ones without say so and
  *  offer one - so the table reads as the type's whole lifecycle, and a period that is
- *  not derived is visible as such rather than simply absent. */
+ *  not derived is visible as such rather than simply absent.
+ *
+ *  A TYPE MAY FOLLOW ANOTHER'S RULES (schema 18, R-71) - the 'Rules' choice above the
+ *  table. Its lines are then the other type's rules, shown as they are and not typed into
+ *  here: they are changed where they belong, on that type's table, and change for both.
+ *  'Override' gives one period a rule of this type's own, which is then an ordinary line
+ *  marked as the exception; deleting it puts the other type's rule back. */
 function periodRulePanel(){
   const M = S.model, raw = M.raw.PeriodRule || [];
   const types = [...new Set([...(M.lists.project_type || []).map(String),
@@ -785,8 +792,14 @@ function periodRulePanel(){
   let t = S.genView.prule;
   if (!types.includes(t)) t = types.find(x => CLINICAL_TYPES.has(x)) || types[0] || "";
   S.genView.prule = t;
-  const mine = raw.filter(r => r.project_type === t);
+  const mine = raw.filter(r => r.project_type === t && r.period_name);
   const order = periodOrder(M, t), used = new Set();
+  const linkRow = ruleLinkRow(t), same = linkRow ? linkRow.same_as_type : "";
+  const follows = ruleSource(M, t);
+  /* What this type takes from the one it follows, period by period - resolved as the
+     derivation resolves it, so the line shown is the rule that will be used. */
+  const inherited = new Map(follows ? (rulesFor(M, follows) || [])
+    .filter(r => order.includes(r.period_name)).map(r => [r.period_name, r]) : []);
   const offCell = (r, col) => {
     const v = num(r[col]);
     const marked = S.editedCells.has(`PeriodRule|${r.__row}|${col}`) ? " edited" : "";
@@ -794,29 +807,76 @@ function periodRulePanel(){
       + `data-row="${r.__row}" data-col="${col}" data-ph="0">`
       + `${v === null || v === undefined ? "" : v > 0 ? "+" + v : String(v)}</td>`;
   };
+  const offTxt = (r, mc, col) => {
+    const v = num(r[col]);
+    return !r[mc] || v === null || v === undefined ? "" : v > 0 ? "+" + v : String(v);
+  };
   const line = (r, extra) => `<tr${extra ? ' class="odd"' : ""}>`
     + (extra ? cardCell("PeriodRule", r, "period_name", "period", "pn")
-             : `<th class="pn">${esc(r.period_name)}</th>`)
+             : `<th class="pn">${esc(r.period_name)}${follows && inherited.has(r.period_name)
+                 ? ` <span class="exc" data-tip="${att(`<b>${t}'s own rule</b><br>Used for this period `
+                   + `in place of ${follows}'s. Delete it to use theirs again.`)}">own rule</span>` : ""}</th>`)
     + cardCell("PeriodRule", r, "start_milestone", "after the previous period")
     + offCell(r, "start_offset_days")
     + cardCell("PeriodRule", r, "end_milestone", "until the next period")
     + offCell(r, "end_offset_days")
     + cardCell("PeriodRule", r, "note_1", "")
-    + cardDel("PeriodRule", r, "rule") + `</tr>`;
+    + cardDel("PeriodRule", r, follows && inherited.has(r.period_name)
+        ? `own rule (${follows}'s is used again)` : "rule") + `</tr>`;
+  /* Another type's rule, as it stands. Not cells: typing here would change the other
+     type's rule from a table that is not its own, which is the one thing this must not
+     look like it does. */
+  const theirs = r => `<tr class="inh" data-from="${att(r.project_type)}"><th class="pn">${esc(r.period_name)}</th>`
+    + `<td>${r.start_milestone ? esc(r.start_milestone) : `<span class="muted">after the previous period</span>`}</td>`
+    + `<td class="num">${offTxt(r, "start_milestone", "start_offset_days")}</td>`
+    + `<td>${r.end_milestone ? esc(r.end_milestone) : `<span class="muted">until the next period</span>`}</td>`
+    + `<td class="num">${offTxt(r, "end_milestone", "end_offset_days")}</td>`
+    + `<td class="inote">${r.note_1 ? esc(r.note_1) : ""}</td>`
+    + `<td class="rowx"><button class="btn tiny" data-act="pruleover" data-type="${att(t)}" `
+    + `data-period="${att(r.period_name)}" data-tip="${att(`<b>Override</b><br>Gives ${t} a rule of its own `
+      + `for ${r.period_name}, starting from ${r.project_type}'s - change it from there. The other `
+      + `periods go on following ${follows}.`)}">Override</button></td></tr>`;
   const body = order.map(p => {
     const r = mine.find(x => x.period_name === p && !used.has(x));
     if (r){ used.add(r); return line(r); }
+    if (inherited.has(p)) return theirs(inherited.get(p));
     return `<tr class="norule"><th class="pn">${esc(p)}</th><td colspan="5" class="muted">No rule — `
       + `not derived for a ${esc(t)} project. <button class="btn tiny" data-act="pruleadd" `
       + `data-type="${att(t)}" data-period="${att(p)}">+ Add a rule</button></td><td></td></tr>`;
   }).join("") + mine.filter(r => !used.has(r)).map(r => line(r, true)).join("");
   const others = types.filter(x => x !== t);
-  const n = x => raw.filter(r => r.project_type === x).length;
-  const has = mine.length > 0, ct = CLINICAL_TYPES.has(t);
+  const n = x => (rulesFor(M, x) || []).length;
+  const ct = CLINICAL_TYPES.has(t), has = n(t) > 0;
+  /* Who could be followed: a type of the same kind - a clinical trial cannot take an
+     'Others' project's periods - and not one that already follows this type, which would
+     be a circle with no rules at the end of it. What is written is always offered, so
+     the choice shows the file as it stands even where V-41 says the link does not hold. */
+  const leadsTo = (x, to) => { for (let u = x, seen = new Set(); u && !seen.has(u); u = ruleLinkTarget(u)){
+    if (u === to) return true; seen.add(u); } return false; };
+  const choices = others.filter(x => CLINICAL_TYPES.has(x) === ct || x === same);
+  if (same && !choices.includes(same)) choices.push(same);
+  const sameSel = `<label class="prsame"><span>Rules for ${esc(t)}:</span> <select id="pruleSame" `
+    + `data-type="${att(t)}" aria-label="Whose rules ${att(t)} uses"><option value="">its own</option>`
+    + choices.map(x => {
+        const circ = x !== same && leadsTo(x, t);
+        return `<option value="${att(x)}"${x === same ? " selected" : ""}${circ ? " disabled" : ""}>`
+          + `the same as ${esc(x)}${circ ? " — it follows this type" : n(x) ? ` (${n(x)} rules)` : " (no rules)"}</option>`;
+      }).join("") + `</select></label>`;
+  const how = follows && !inherited.size
+    ? `<p class="note warn">${esc(t)} is set to use the rules of ${esc(follows)}, which has none
+        for ${esc(t)}'s periods yet, so the link adds nothing — see Data issues (V-41).</p>`
+    : follows
+    ? `<p class="note prlink"><strong>${esc(t)}</strong> uses the rules of <strong>${esc(follows)}</strong>:
+        the gray lines are theirs — change them on ${esc(follows)}'s table and they change for both.
+        <strong>Override</strong> gives one period a rule of ${esc(t)}'s own; delete that and
+        ${esc(follows)}'s is used again.</p>`
+    : same ? `<p class="note warn">${esc(t)} is set to follow ${esc(same)}, but that link cannot be
+        followed — see Data issues (V-41) for why. Until it is mended, ${esc(t)} uses only its own
+        rules.</p>` : "";
   return `<div class="panel" data-panel="gen-prule">
       <div class="phead"><h2>Period derivation rules</h2>
         <span class="scope">PeriodRule</span>
-        <span class="scope k">${raw.length} rule(s)</span></div>
+        <span class="scope k">${raw.filter(r => r.period_name).length} rule(s)</span></div>
       <p class="cap">How <strong>Auto derivation</strong> on a project's Periods table works out
         each period's dates, by project type: a <strong>milestone</strong> the project has recorded,
         plus or minus a number of <strong>days</strong> — <strong>−1</strong> the day before it,
@@ -826,10 +886,15 @@ function periodRulePanel(){
         starts (the first period starts with the project, the last ends with it). A period with
         <strong>neither</strong> of its milestones recorded is left out — no interim DB lock, no
         interim periods. Every derived date is shown, with how it was found, before anything is
-        written.</p>
-      <div class="prtypes" role="group" aria-label="Project type">${types.map(x =>
-        `<button type="button" class="btn tiny${x === t ? " on" : ""}" data-prtype="${att(x)}" `
-        + `aria-pressed="${x === t}">${esc(x)} <span class="n">${n(x)}</span></button>`).join("")}</div>
+        written. A type that runs like another can use <strong>the same</strong> rules as it.</p>
+      <div class="prtypes" role="group" aria-label="Project type">${types.map(x => {
+        const lk = ruleLinkTarget(x);
+        return `<button type="button" class="btn tiny${x === t ? " on" : ""}" data-prtype="${att(x)}" `
+          + `aria-pressed="${x === t}">${esc(x)} <span class="n">${n(x)}</span>`
+          + (lk ? `<span class="lk" aria-label="${att(`the same as ${lk}`)}" data-tip="${att(
+              `<b>The same as ${lk}</b><br>${x} uses ${lk}'s rules.`)}">=</span>` : "")
+          + `</button>`; }).join("")}</div>
+      <div class="prhead">${sameSel}</div>${how}
       <div class="ctwrap"><table class="ct cedit prt"><thead><tr><th>Period</th>
         <th>Starts from milestone</th><th class="num">± days</th><th>Ends on milestone</th>
         <th class="num">± days</th><th>Note</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
@@ -837,7 +902,8 @@ function periodRulePanel(){
         ? (others.length ? `<label class="prcopy">Copy these rules to <select id="pruleCopy" `
             + `data-from="${att(t)}"><option value="">choose a type…</option>${others.map(x =>
               `<option value="${att(x)}">${esc(x)}${n(x) ? ` (has ${n(x)})` : ""}</option>`).join("")}`
-            + `</select></label>` : "")
+            + `</select></label><span class="note">— a copy, which then changes on its own; `
+            + `'the same as' keeps two types the same.</span>` : "")
         : ct ? `<span class="note">No rules for ${esc(t)} yet, so its projects are derived by the
               built-in rule.</span> <button class="btn tiny primary" data-act="prulestd"
               data-type="${att(t)}">Lay out the standard rules</button>`

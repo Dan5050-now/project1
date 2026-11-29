@@ -292,8 +292,12 @@ function openDerive(pid, plan){
   const how = (t, e) => `<span class="dvhow${e ? " est" : ""}">${e ? `<span class="estpill">estimate</span> ` : ""}`
     + `${esc(t)}</span>`;
   const by = plan.source === "rules"
-    ? `by the <strong>Period derivation rules</strong> for <strong>${esc(pr.project_type)}</strong> (General assumptions)`
+    ? `by the <strong>Period derivation rules</strong> for <strong>${esc(pr.project_type)}</strong>`
+      + (plan.from ? ` — the same as <strong>${esc(plan.from)}</strong>` : "") + ` (General assumptions)`
     : `by the <strong>built-in rule</strong> — there are no Period derivation rules for ${esc(pr.project_type)}`;
+  /* Whose rule each period is, where they are not all the same type's: a type following
+     another with a period or two of its own (R-71) says which periods are the exceptions. */
+  const mixed = new Set(plan.segs.map(g => g.of)).size > 1;
   el("dvTitle").innerHTML = `Auto derivation — ${esc(pr.project_name || pid)} `
     + `<span class="tr">${esc(pid)}</span>`;
   const nEst = plan.segs.filter(g => g.est.start || g.est.end).length;
@@ -305,7 +309,8 @@ function openDerive(pid, plan){
        <th class="num">Days</th><th>Start — how it was found</th><th>End — how it was found</th>
        <th class="num">Standard weight</th></tr></thead><tbody>${plan.segs.map(g => {
         const w = stdWeight(M, pr, g.name);
-        return `<tr><td><strong>${esc(g.name)}</strong></td>`
+        return `<tr><td><strong>${esc(g.name)}</strong>${mixed && g.of ? `<br><span class="dvof">${
+            g.of === pr.project_type ? "its own rule" : `${esc(g.of)}'s rule`}</span>` : ""}</td>`
           + `<td class="${g.est.start ? "estd" : ""}">${ymd(g.start)}</td>`
           + `<td class="${g.est.end ? "estd" : ""}">${ymd(g.end)}</td>`
           + `<td class="num">${nd(g.start, g.end)}</td>`
@@ -363,7 +368,8 @@ function applyDerived(pid, plan){
   const est = plan.segs.filter(g => g.est.start || g.est.end).map(g => g.name);
   showBanner(est.length || plan.seams.length ? "warn" : "",
     `Derived ${plan.segs.length} periods for ${pid} ${plan.source === "rules"
-      ? `by the rules for ${pr.project_type}` : "by the built-in rule"}.`
+      ? `by the rules for ${pr.project_type}${plan.from ? ` (the same as ${plan.from})` : ""}`
+      : "by the built-in rule"}.`
     + (est.length ? ` Estimated where a milestone is missing: ${est.join(", ")}.` : "")
     + (plan.left.length ? ` Left out: ${plan.left.map(l => l.name).join(", ")}.` : "")
     + ` They are ordinary rows — edit any of them, then Save.`);
@@ -385,25 +391,40 @@ function addPeriodRule(type, period){
 
 /** The rules the template ships, laid out for a type that has none - the same rows for
  *  every clinical type, as the template carries them; a clinical type the template does
- *  not know takes the first clinical type's. 'Others' has no standard rules to lay out. */
-function layOutStandardRules(type){
+ *  not know takes the first clinical type's. 'Others' has no standard rules to lay out.
+ *  Where the template has a type FOLLOW another (R-71: Healthy uses Patient's), the rows
+ *  laid out are the ones it follows, written as this type's own - the button promises
+ *  rules on the table, and a link to a type that may have none here would keep that
+ *  promise only sometimes. 'The same as' is one choice away above the table. */
+function seedRules(type){
   const seed = (typeof SEED_PRULE !== "undefined" ? SEED_PRULE : []);
-  const ct = CLINICAL_TYPES.has(type);
-  let rows = seed.filter(r => r[0] === type);
-  if (!rows.length){
-    const like = seed.find(r => CLINICAL_TYPES.has(r[0]) === ct);
-    rows = like ? seed.filter(r => r[0] === like[0]) : [];
+  const cols = SHEET_HEADERS.PeriodRule, at = c => cols.indexOf(c);
+  const rowsOf = t => seed.filter(r => r[at("project_type")] === t && r[at("period_name")]);
+  let rows = [];
+  for (let t = type, seen = new Set(); t && !seen.has(t) && !rows.length; ){
+    seen.add(t);
+    rows = rowsOf(t);
+    const link = seed.find(r => r[at("project_type")] === t && !r[at("period_name")]
+                                && r[at("same_as_type")]);
+    t = link ? link[at("same_as_type")] : null;
   }
+  if (!rows.length){
+    const ct = CLINICAL_TYPES.has(type);
+    const like = seed.find(r => r[at("period_name")] && CLINICAL_TYPES.has(r[at("project_type")]) === ct);
+    rows = like ? rowsOf(like[at("project_type")]) : [];
+  }
+  return rows.map(v => Object.fromEntries(cols.map((c, i) => [c, v[i] ?? null])));
+}
+function layOutStandardRules(type){
+  const rows = seedRules(type);
   if (!rows.length){
     showBanner("bad", `There are no standard rules for '${type}' to lay out — add a rule for `
       + `each of its periods from the table.`);
     return;
   }
   beginEditSession();
-  const cols = SHEET_HEADERS.PeriodRule;
   for (const v of rows){
-    const r = newRow("PeriodRule", Object.fromEntries(cols.map((c, i) => [c, v[i] ?? null])));
-    r.project_type = type;
+    const r = newRow("PeriodRule", {...v, project_type:type, same_as_type:null});
     delete r.__new;
     S.pending.push({at:new Date(), sheet:"PeriodRule", row:r.__row, col:"(new row)",
                     from:null, to:`${type} · ${r.period_name}`});
@@ -415,24 +436,33 @@ function layOutStandardRules(type){
 }
 
 /** One type's rules copied over another's - which is replaced, after asking, so the two
- *  read the same afterwards rather than a mixture. */
+ *  read the same afterwards rather than a mixture. What is copied is what the type is
+ *  DERIVED by, its own rules and any it takes from a type it follows (R-71); a copy is
+ *  then the other type's to change, and a link it had is replaced along with its rules. */
 function copyPeriodRules(from, to){
   const M = S.model;
-  const src = M.raw.PeriodRule.filter(r => r.project_type === from);
+  const src = rulesFor(M, from) || [];
   const old = M.raw.PeriodRule.filter(r => r.project_type === to);
   if (!src.length || !to || from === to) return;
-  if (old.length && !confirm(`${to} has ${old.length} rule(s) of its own.\n\n`
-      + `Replace them with the ${src.length} rule(s) of ${from}?\n`
+  const oldRules = old.filter(r => r.period_name).length;
+  const oldLink = old.find(r => !r.period_name && r.same_as_type);
+  const what = [oldRules ? `${oldRules} rule(s) of its own` : "",
+                oldLink ? `the rules of ${oldLink.same_as_type}, which it follows` : ""]
+    .filter(Boolean).join(" and ");
+  if (what && !confirm(`${to} has ${what}.\n\n`
+      + `Replace them with a copy of the ${src.length} rule(s) ${from} is derived by?\n`
       + `This is provisional — 'Leave without change' puts them back.`)) return;
   beginEditSession();
   for (const r of old){
     M.raw.PeriodRule.splice(M.raw.PeriodRule.indexOf(r), 1);
     S.pending.push({at:new Date(), sheet:"PeriodRule", row:r.__row, col:"(deleted row)",
-                    from:`${to} · ${r.period_name}`, to:null});
+                    from: r.period_name ? `${to} · ${r.period_name}` : `${to} = ${r.same_as_type || "(no type)"}`,
+                    to:null});
   }
   for (const s of src){
     const r = newRow("PeriodRule", Object.fromEntries(SHEET_HEADERS.PeriodRule.map(c => [c, s[c] ?? null])));
     r.project_type = to;
+    r.same_as_type = null;
     delete r.__new;
     S.pending.push({at:new Date(), sheet:"PeriodRule", row:r.__row, col:"(new row)",
                     from:null, to:`${to} · ${r.period_name}`});
@@ -441,4 +471,109 @@ function copyPeriodRules(from, to){
   rebuild(true);
   renderKeepingTab();
   showBanner("", `Copied the ${src.length} period derivation rule(s) of ${from} to ${to}.`);
+}
+
+/* ------------------------------- one type following another's rules (R-71, schema 18) */
+
+/** The row that says whose rules a type follows - a type and no period - as written: the
+ *  first, which is the one followed. Null where the type has only its own. */
+function ruleLinkRow(type){
+  return ((S.model && S.model.raw.PeriodRule) || []).find(r => r.project_type === type
+    && !r.period_name && r.same_as_type) || null;
+}
+const ruleLinkTarget = type => { const r = ruleLinkRow(type); return r ? r.same_as_type : null; };
+
+/** Two rules that derive the same dates: the same milestones, the same days. The note is
+ *  not part of it - it is about the rule, not the rule. */
+function sameRule(a, b){
+  const d = (r, mc, oc) => { if (!r[mc]) return ""; const n = num(r[oc]);
+    return `${r[mc]}${n === null || n === undefined ? 0 : Math.round(n)}`; };
+  return d(a, "start_milestone", "start_offset_days") === d(b, "start_milestone", "start_offset_days")
+      && d(a, "end_milestone", "end_offset_days") === d(b, "end_milestone", "end_offset_days");
+}
+
+/** The 'Rules' choice above a type's table: its own, or the same as another type.
+ *
+ *  TO ANOTHER TYPE. The link is written, and the type's own rules that say exactly what
+ *  the other type's do are removed: left in place they would each be an exception that
+ *  is no exception, and the next change to the other type's rules would quietly not
+ *  reach this one - the very thing following it is for. An own rule that DIFFERS is kept,
+ *  shown as the exception it now is, and the banner names it; nothing the user wrote is
+ *  thrown away without being said.
+ *  TO ITS OWN. The rules it was following are copied in as its own, so nothing about how
+ *  its projects derive moves at the moment of the switch - it only stops following.
+ *  Both are provisional, like any change. */
+function setRuleSource(type, to){
+  const M = S.model, raw = M.raw.PeriodRule;
+  const links = raw.filter(r => r.project_type === type && !r.period_name && r.same_as_type);
+  const cur = links.length ? links[0].same_as_type : "";
+  to = to || "";
+  if (to === cur || to === type) return;
+  beginEditSession();
+  const drop = (r, what) => {
+    raw.splice(raw.indexOf(r), 1);
+    S.pending.push({at:new Date(), sheet:"PeriodRule", row:r.__row, col:"(deleted row)",
+                    from:what, to:null});
+  };
+  let msg;
+  if (!to){
+    const own = new Set(raw.filter(r => r.project_type === type && r.period_name).map(r => r.period_name));
+    const taken = (rulesFor(M, type) || []).filter(r => r.project_type !== type && !own.has(r.period_name));
+    for (const s of taken){
+      const r = newRow("PeriodRule", {...Object.fromEntries(SHEET_HEADERS.PeriodRule.map(c => [c, s[c] ?? null])),
+                                      project_type:type, same_as_type:null});
+      delete r.__new;
+      S.pending.push({at:new Date(), sheet:"PeriodRule", row:r.__row, col:"(new row)",
+                      from:null, to:`${type} · ${r.period_name}`});
+    }
+    for (const l of links) drop(l, `${type} = ${l.same_as_type}`);
+    msg = `${type} now has rules of its own` + (taken.length
+      ? ` — a copy of the ${taken.length} it took from ${cur}. Change them here without changing ${cur}'s.`
+      : `.`);
+  } else {
+    if (links.length){
+      const l = links[0];
+      S.pending.push({at:new Date(), sheet:"PeriodRule", row:l.__row, col:"same_as_type",
+                      from:l.same_as_type, to});
+      l.same_as_type = to;
+      for (const x of links.slice(1)) drop(x, `${type} = ${x.same_as_type}`);
+    } else {
+      const l = newRow("PeriodRule", {project_type:type, same_as_type:to});
+      delete l.__new;
+      S.pending.push({at:new Date(), sheet:"PeriodRule", row:l.__row, col:"(new row)",
+                      from:null, to:`${type} = ${to}`});
+    }
+    const order = periodOrder(M, type);
+    const theirs = new Map((rulesFor(M, to) || []).filter(r => order.includes(r.period_name))
+      .map(r => [r.period_name, r]));
+    const own = raw.filter(r => r.project_type === type && r.period_name);
+    const same = own.filter(r => theirs.has(r.period_name) && sameRule(r, theirs.get(r.period_name)));
+    for (const r of same) drop(r, `${type} · ${r.period_name}`);
+    const kept = own.filter(r => !same.includes(r)).map(r => r.period_name);
+    msg = `${type} now uses the rules of ${to} — a change to those is a change to both.`
+      + (same.length ? ` Its ${same.length} own rule(s) said the same as ${to}'s and are removed.` : "")
+      + (kept.length ? ` Its own rule for ${kept.join(", ")} differs and is kept, as the exception — `
+                       + `delete it to use ${to}'s.` : "")
+      + (theirs.size ? "" : ` ${to} has no rules yet, so for now this adds none.`);
+  }
+  rebuild(true);
+  renderKeepingTab();
+  showBanner("", msg);
+}
+
+/** 'Override' on a line another type's rule fills: this type gets a rule of its own for
+ *  that period, starting from the one it replaces - the usual change is a few days, not a
+ *  new rule from nothing. */
+function overridePeriodRule(type, period){
+  const theirs = (rulesFor(S.model, type) || []).find(r => r.period_name === period
+    && r.project_type !== type);
+  if (!theirs) return addPeriodRule(type, period);
+  beginEditSession();
+  const r = newRow("PeriodRule", {project_type:type, period_name:period,
+    start_milestone: theirs.start_milestone ?? null, start_offset_days: theirs.start_offset_days ?? null,
+    end_milestone: theirs.end_milestone ?? null, end_offset_days: theirs.end_offset_days ?? null});
+  delete r.__new;
+  S.pending.push({at:new Date(), sheet:"PeriodRule", row:r.__row, col:"(new row)",
+                  from:null, to:`${type} · ${period} (own rule, was ${theirs.project_type}'s)`});
+  return r;
 }

@@ -143,7 +143,7 @@ function buildModel(sheets){
 
   const M = {
     projects:{}, milestones:{}, msHighlight:{}, hlLabels:{}, perHlLabels:{}, periodHl:{}, reviews:{}, periods:{}, people:{}, assignments:[],
-    periodRules:{},
+    periodRules:{}, periodRuleLink:{},
     ppw:{}, pws:{}, rf:{}, rfRoles:{}, rfAbsorb:{}, lists:{}, config:{}, raw, findings:F,
   };
   for (const r of raw.Lists) if (r.list_name) (M.lists[r.list_name] ||= []).push(r.value);
@@ -316,12 +316,34 @@ function buildModel(sheets){
 
   /* ---- how periods are derived, by project type (schema 17, R-70) ----------------
      One rule per type and period; the first row wins and a second is V-41 rather than a
-     silent overwrite. A type with rules is derived by them; see derivePeriods(). */
+     silent overwrite. A type with rules is derived by them; see derivePeriods().
+     A row with a type and NO period names, in same_as_type, the type whose rules this one
+     follows (schema 18, R-71) - the first such row for a type is the one followed. */
   for (const r of (raw.PeriodRule || [])){
-    if (!r.project_type || !r.period_name) continue;
+    if (!r.project_type) continue;
+    if (!r.period_name){
+      if (r.same_as_type && !(r.project_type in M.periodRuleLink))
+        M.periodRuleLink[r.project_type] = r.same_as_type;
+      continue;
+    }
     const list = (M.periodRules[r.project_type] ||= []);
     if (!list.some(x => x.period_name === r.period_name)) list.push(r);
   }
+  /* A link that comes back round - A follows B and B follows A, or A follows itself - has
+     no rules at the end of it to follow. Every type ON such a circle is taken off it and
+     keeps only its own rules, which is what each of them can still be derived by; V-41
+     says so. A type that merely leads INTO a circle keeps its link and follows the type it
+     names, whose own rules are then what it gets. */
+  M.periodRuleCircle = new Set();
+  for (const t of Object.keys(M.periodRuleLink)){
+    const seen = new Set([t]);
+    for (let u = M.periodRuleLink[t]; u; u = M.periodRuleLink[u]){
+      if (u === t){ M.periodRuleCircle.add(t); break; }
+      if (seen.has(u)) break;
+      seen.add(u);
+    }
+  }
+  for (const t of M.periodRuleCircle) delete M.periodRuleLink[t];
 
   // ---- periods: use what is in the file; derive where a trial has none -------
   for (const r of raw.ProjectPeriod){
@@ -363,9 +385,11 @@ function buildModel(sheets){
       } else if (ruled){
         const named = [...new Set(ruled.flatMap(r => [r.start_milestone, r.end_milestone])
           .filter(Boolean))];
+        const from = ruleSource(M, proj.project_type);
         F.push({sev:"error", rule:"V-16", sheet:"Project", row:proj.__row,
           msg:`Project ${pid} has no periods and cannot derive them by the rules for `
-            + `'${proj.project_type}' on General assumptions — none of the milestones they `
+            + `'${proj.project_type}'${from ? ` (the same as '${from}')` : ""} on General `
+            + `assumptions — none of the milestones they `
             + `count from is recorded for it (${named.join(", ") || "they name none"}). `
             + `Add one of those milestones, or enter its periods by hand.`});
       } else {
@@ -507,19 +531,84 @@ function validate(M, F){
   /* V-41: a period derivation rule that cannot do what it says (schema 17, R-70) - given
      twice, for a period its type does not have, for a type the plan does not list,
      counting from a milestone nobody records under that name, or a number of days with no
-     milestone to count from. Each one quietly derives a period differently from what the
+     milestone to count from; and (schema 18, R-71) a type following another's rules where
+     there are none to follow. Each one quietly derives a period differently from what the
      rule-writer meant, or not at all, so it is said. A warning: the rows are kept, and a
      rule moves no figure until Auto derivation is run, or a project has no periods. */
   {
-    const seen = new Set(), types = M.lists.project_type || [], ms = M.lists.milestone_name || [];
+    const seen = new Set(), linked = new Map();
+    const types = M.lists.project_type || [], ms = M.lists.milestone_name || [];
     for (const r of (M.raw.PeriodRule || [])){
-      if (!r.project_type && !r.period_name) continue;
+      if (!r.project_type && !r.period_name && !r.same_as_type) continue;
+      /* A LINK (schema 18, R-71): a type, no period, and the type it follows. What can go
+         wrong is that there is nothing at the end of it - a type with no rules, a circle,
+         a type of the other kind - and the type is then derived by something other than
+         what its row says, so each case is named, with what happens instead. */
+      if (r.project_type && !r.period_name && r.same_as_type){
+        const a = r.project_type, b = r.same_as_type;
+        const who = `'${a}' follows the derivation rules of '${b}'`;
+        const own = (M.periodRules[a] || []).length;
+        const instead = own ? `only its own rules for ${own} period(s) are used`
+          : CLINICAL_TYPES.has(a) ? `its trials are derived by the built-in rule`
+          : `its projects' periods are not derived`;
+        if (linked.has(a)){
+          add("warning","V-41","PeriodRule",r.__row, `${who} — but a row above already says `
+            + `which type '${a}' follows ('${linked.get(a)}'); that one is used and this row `
+            + `is ignored.`);
+          continue;
+        }
+        linked.set(a, b);
+        if (types.length && !types.includes(a))
+          add("warning","V-41","PeriodRule",r.__row, `${who}: '${a}' is not a project type in `
+            + `the list, so no project is derived by it.`);
+        if (a === b)
+          add("warning","V-41","PeriodRule",r.__row, `${who} — itself, so there is nothing to `
+            + `follow and the row is ignored.`);
+        else if (M.periodRuleCircle.has(a)){
+          const path = [a];
+          for (let u = b; u && !path.includes(u); ){
+            path.push(u);
+            const next = (M.raw.PeriodRule || []).find(x => x.project_type === u
+              && !x.period_name && x.same_as_type);
+            u = next && next.same_as_type;
+          }
+          add("warning","V-41","PeriodRule",r.__row, `${who}, which comes back round to `
+            + `'${a}' (${path.map(t => `'${t}'`).join(" → ")} → '${a}') — a circle has no rules `
+            + `at the end of it, so this link is not followed: ${instead}.`);
+        } else {
+          if (types.length && !types.includes(b))
+            add("warning","V-41","PeriodRule",r.__row, `${who}: '${b}' is not a project type `
+              + `in the list.`);
+          const theirs = rulesFor(M, b);
+          const order = periodOrder(M, a);
+          if (!theirs)
+            add("warning","V-41","PeriodRule",r.__row, `${who}, which has no rules — so the `
+              + `link adds nothing: ${instead}.`);
+          else if (!theirs.some(x => order.includes(x.period_name)))
+            add("warning","V-41","PeriodRule",r.__row, `${who}, but none of the periods it has `
+              + `rules for is a period of '${a}' (${order.join(", ")}) — ${CLINICAL_TYPES.has(a)
+                ? "a clinical trial" : "an 'Others' project"} cannot take the other kind's `
+              + `periods, so the link adds nothing: ${instead}.`);
+        }
+        if (r.start_milestone || r.end_milestone || [r.start_offset_days, r.end_offset_days]
+              .some(v => v !== null && v !== undefined && v !== ""))
+          add("warning","V-41","PeriodRule",r.__row, `${who}; the milestones and days on the `
+            + `same row are ignored — a row that names a type to follow holds nothing else. To `
+            + `change one period for '${a}', give that period a row of its own.`);
+        continue;
+      }
       const who = `The derivation rule for ${r.project_type || "(no type)"} / ${r.period_name || "(no period)"}`;
       if (!r.project_type || !r.period_name){
         add("warning","V-41","PeriodRule",r.__row, `${who} needs both a project type and a `
-          + `period; until it has them it derives nothing.`);
+          + `period${r.project_type ? ` — or, to follow another type's rules, that type in `
+            + `same_as_type` : ""}; until it has them it derives nothing.`);
         continue;
       }
+      if (r.same_as_type)
+        add("warning","V-41","PeriodRule",r.__row, `${who}: same_as_type ('${r.same_as_type}') `
+          + `is for a whole type, so on a period's row it is ignored and this row's own `
+          + `milestones are used. To follow '${r.same_as_type}', give '${r.project_type}' a row `
+          + `with no period and '${r.same_as_type}' in same_as_type.`);
       const k = r.project_type + "\u0000" + r.period_name;
       if (seen.has(k))
         add("warning","V-41","PeriodRule",r.__row, `${who} is given more than once; the first `
