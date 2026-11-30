@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.54"
+DOC_VERSION = "1.55"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.85.xlsx"
+PLAN = "PRAP_Development_Plan_v2.86.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,17 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.55", "2026-11-30", "Claude Code", "Dan",
+         "R-77, REQ-DSH-23 amended. No schema change. ui/13d_team.js teamDialog(): a keydown "
+         "listener (capture) notes a Tab - its direction and the field it left - and a "
+         "mousedown listener (capture) notes the input, select or textarea pressed, each by "
+         "identity (#id, or [data-tm][data-row]) with the time. The change listener runs "
+         "teamField() as before and then, in a setTimeout after the browser has moved the "
+         "focus, gives the focus - only if it is lost - to: the next or previous field after "
+         "the changed field's new copy (a Tab from it within 1.5 s), the new copy of the field "
+         "pressed (a press on another field), or the changed list's new copy (a select). A "
+         "change dispatched by the calendar has neither, so the caret is not taken back. "
+         "tools/prap_io.py RULE_CLASS gains 'V-36': 'incomplete'.", "Draft"],
         ["1.54", "2026-11-30", "Claude Code", "Dan",
          "R-76, REQ-PRJ-12 amended. No schema change. core/05_model.js: RULE_CLASS gains "
          "'V-15': 'conditional', so refuses() is false for it - never refused at a cell edit, "

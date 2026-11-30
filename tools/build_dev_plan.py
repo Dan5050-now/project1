@@ -17,8 +17,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-DOC_VERSION = "2.85"
-DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.74, source schema 18 - Gate 4 "
+DOC_VERSION = "2.86"
+DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.75, source schema 18 - Gate 4 "
               "refinements, the work scope and the biosimilar split, the shared-role division, "
               "the delivered default assumptions, milestone and period highlighting, and the "
               "manager's review of issues.")
@@ -398,6 +398,21 @@ rows = [
      "from 731 to 4,334 FTE-months, which is the demand it always described and never "
      "showed.",
      "Superseded by v2.41"],
+    [f"{MARK_NEW}2.86", "2026-11-30", "Claude Code", "Pending",
+     "R-77, FROM THE FIELD: finish what the last changes left unfinished. One thing was: "
+     "R-75 made the team dialog's From and To typed boxes that take yyyymmdd, and every "
+     "change in that dialog redraws it - the field the focus was on its way to was redrawn "
+     "with the rest, so a date typed and Tab, a click into the next field, or a role chosen "
+     "from its list left the caret nowhere and the next keys went to the page. FIX "
+     "(REQ-DSH-23 amended): where the focus was going is noted as it sets off - a Tab from a "
+     "field, a press on one - and given to that field's new copy once the redraw is done; a "
+     "list keeps its focus; a day picked from the calendar does not take the caret back. "
+     "The cells of a card have done this since R-69. Also: the Python reference's class "
+     "register gains V-36, incomplete, as the application and its own note have it - V-36 "
+     "is information, so nothing it decides changes. No schema change; no figure moves. "
+     "tools/test_r77.py is new: 12 checks, one showing the field the caret lands in is a "
+     "new copy, so the restore is what put it there. Python edition 1.49.",
+     "Issued for review"],
     [f"{MARK_NEW}2.85", "2026-11-30", "Claude Code", "Pending",
      "R-76, FROM THE FIELD: a period entered on a project with a name that is not one of the "
      "periods on General assumptions was a 'Must fix' - Save was refused until it was renamed. "
@@ -413,7 +428,7 @@ rows = [
      "reference is the same. No schema change; no figure moves for a plan without such a "
      "period. tools/test_r76.py is new: 16 checks, one proved by putting the fault back. "
      "Python edition 1.48.",
-     "Issued for review"],
+     "Superseded by v2.86"],
     [f"{MARK_NEW}2.84", "2026-11-30", "Claude Code", "Pending",
      "R-75, FROM THE FIELD. (1) In a project's or a person's card, choosing a value from a "
      "value list, or a day from the calendar, took the user off the card - it closed, and the "
@@ -2800,7 +2815,7 @@ reqs = [
     [f"{MARK_NEW}REQ-DSH-26", "Dashboard", "ONE VISUAL SYSTEM ACROSS THE APPLICATION, IN BOTH THEMES. Every colour, size, radius and shadow is drawn from a named token; colour carries meaning (blue interactive, red over the ceiling, amber under the floor) and the few decorative touches - a brand mark, the tab icons, the rules on the figure tiles and the bars before section headings - repeat the accent rather than adding hues. Text keeps its contrast in both themes.", "Should", "R-67", "4"],
     [f"{MARK_NEW}REQ-DSH-25", "Dashboard", "A PROJECT OR A PERSON CAN BE READ ON ONE PAGE. Clicking a saved name in the Projects or People table opens a single scrolling pop-up with everything about that record: its span with today marked, headline figures, its charts, its team or its assignments, its milestones and periods, its open standard-vs-staffed months, and every field of its row. From it: the other side's card for any person or project named, Back, Previous and Next in the table's order, and the row itself on its tab. The name stays renamable from its cell; since R-69 every value on the card can be changed there (REQ-DSH-30).", "Should", "R-67, R-69", "4"],
     [f"{MARK_NEW}REQ-DSH-24", "Dashboard", "THE PAGE USES THE WHOLE WIDTH OF THE WINDOW, less a gutter, and every chart is drawn to the width it is shown at - the extra width goes to the plot, the text stays at its designed size - and redrawn when the window is resized. A window narrower than a chart needs still scrolls it rather than squeezing it.", "Should", "R-67", "4"],
-    [f"{MARK_NEW}REQ-DSH-23", "Dashboard", "A PROJECT'S TEAM CAN BE CHANGED FROM WHERE THE PROJECT IS VIEWED - Resource by project and the project's Utilisation - in one place: swap a person, change a role, window or weight, add or remove somebody, with each candidate's load beside them. Each change is an ordinary edit of the Assignment sheet: validated as any other, shown on every tab at once, kept by Save and recorded in the change log. Its dates are typed and picked as every date cell's are - YYYY-MM-DD or YYYYMMDD, with the application's calendar (R-75).", "Should", "R-66, R-75", "4"],
+    [f"{MARK_NEW}REQ-DSH-23", "Dashboard", "A PROJECT'S TEAM CAN BE CHANGED FROM WHERE THE PROJECT IS VIEWED - Resource by project and the project's Utilisation - in one place: swap a person, change a role, window or weight, add or remove somebody, with each candidate's load beside them. Each change is an ordinary edit of the Assignment sheet: validated as any other, shown on every tab at once, kept by Save and recorded in the change log. Its dates are typed and picked as every date cell's are - YYYY-MM-DD or YYYYMMDD, with the application's calendar (R-75) - and after a change the caret goes where it was going: on with Tab, back with Shift+Tab, into the field pressed, or staying on the list just chosen from (R-77).", "Should", "R-66, R-75, R-77", "4"],
     [f"{MARK_NEW}REQ-DSH-22", "Dashboard", "THE PERSON TAB SHOWS THE SELECTED PERSON'S PROJECTS AS A TIMELINE - the Project timeline of the Overall tab, cut to the projects the person has an assignment on, whatever the filters say - with a mark under each project for when the person is on it, one per assignment.", "Should", "R-65", "4"],
     [f"{MARK_NEW}REQ-DSH-21", "Dashboard", "TODAY IS MARKED WHEREVER MONTHS ARE DRAWN: a line at today's day within the current month on every chart drawn over months, and through every row of the Project timeline; the current month's column outlined in the month-column tables and its heading marked; the current month's row marked in Monthly estimation. In a colour no other mark uses. Not drawn when today is outside what is shown.", "Should", "R-65", "4"],
     [f"{MARK_NEW}REQ-DSH-20", "Dashboard", "AN ISSUE A MANAGER HAS REVIEWED IS SHOWN AS REVIEWED, AND THE REVIEW CAN BE READ FROM THE ISSUE. Each short, over or not-staffed project-month (REQ-DSH-15, REQ-DSH-17) can carry one review on the IssueReview sheet: a decision (Confirmed - no issue, Accepted, To be fixed), who confirmed it, when, why, and the gap it was made at. It is made and changed from the month itself - clicking the issue opens it - optionally across the whole run of consecutive months with the same issue. Confirmed and Accepted CLOSE the issue and need a reason: it stays marked, drawn muted, and its decision and reason are shown whenever it is opened; the open counts leave it out and count it apart. To be fixed keeps it open. A review whose month's gap has since moved, or whose issue has gone, no longer closes anything and is reported (V-40).", "Should", "R-62", "4"],
@@ -3751,6 +3766,7 @@ r = note(ws, r, "Raised after Gate 1, so these are handled as a numbered change 
                 "file-reselection nuisance. Renumbering either now would invalidate the approval signatures "
                 "and cross-references already given against these IDs.")
 chg = [
+    ["R-77", "Dashboard", "If anything in the previous work was left unfinished, carry on and finish it.", "Applied. The team dialog keeps the caret where it was going after a change - Tab, Shift+Tab, a click into a field, a choice from a list - where the redraw had been losing it since its dates became typed boxes at R-75 (REQ-DSH-23). The Python reference classes V-36 as the application does. No schema change.", "Applied"],
     ["R-76", "Data issues", "A new period entered with a name that is not pre-defined on General assumptions is reported as 'Must fix'; it should be 'May keep'.", "Applied. V-15 is conditional: reported, named at Save and kept if the user says so, under May keep on the Data issues tab; it reads the period list on General assumptions and says the name's months take a standard of 1.00; V-19 is not raised beside it. Its one-step fix is the period list (REQ-PRJ-12). No schema change.", "Applied"],
     ["R-75", "Dashboard", "(1) In a project's or a person's pop-up, after selecting a value from a value list - or a day with the calendar - the app moved to a different page; it should stay until all edits are done. Check every control where a value is selected from a list. (2) The calendar pop-up changes size, which is inconvenient: fix its size and location, and allow a date to be entered as yyyymmdd (e.g. '20261130').", "Applied. A value or a day is chosen by the click, and the card closes only for a press and release on its backdrop, so a pick leaves the card open on its record (REQ-DSH-30); every list checked. The calendar is six weeks every month at a fixed width, on the side of the cell chosen when it opens (REQ-IMP-12). yyyymmdd is a date wherever one is typed or read (REQ-NFR-05), the team dialog's From and To included, which now use the same calendar (REQ-DSH-23). No schema change.", "Applied"],
     ["R-74", "Dashboard", "The printed page carries all of the Overall tab's information; print only the Project timeline, as in the sample PDF (Project_timeline_sample_A4.pdf).", "Applied. The print is a document of its own in a frame out of sight - the timeline and nothing else - printed from there; the page is never touched, so the browser's early 'afterprint' and a redrawn preview can no longer bring the Overall tab back (REQ-DSH-40). No schema change.", "Applied"],

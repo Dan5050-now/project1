@@ -2225,7 +2225,7 @@ details.about .aboutbody > p.cap{margin:4px 0 6px;max-width:none}
 
 <script>
 "use strict";
-const APP_VERSION = "1.74";
+const APP_VERSION = "1.75";
 const SCHEMA_EXPECTED = 18;
 
 /* The controlled documents this build was written against (REQ-VC-01: plan,
@@ -2234,11 +2234,11 @@ const SCHEMA_EXPECTED = 18;
    tools/check_consistency.py - a provenance label nobody verifies is one that quietly
    goes stale, which is the whole failure mode it exists to prevent. */
 const BUILT_AGAINST = [
-  {what:"Development plan",       file:"PRAP_Development_Plan_v2.85.xlsx",          ver:"2.85",
+  {what:"Development plan",       file:"PRAP_Development_Plan_v2.86.xlsx",          ver:"2.86",
    status:"Baseline v2.0 APPROVED by Dan, 2026-08-02; v2.40 amends REQ-CAL-19 — a project-month IS its standard, and the people on it divide it"},
-  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.54.xlsx", ver:"1.54",
+  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.55.xlsx", ver:"1.55",
    status:"v1.0 APPROVED by Dan, 2026-08-02; v1.14 makes the month the demand and the people its shares — this document governs the code"},
-  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.20.xlsx",          ver:"2.20",
+  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.21.xlsx",          ver:"2.21",
    status:"v1.0 APPROVED by Dan, 2026-08-02 — Step 3 gate closed; v2.0 catches the list up with "
           + "R-13 to R-46, which added 22 components and made five of the old entries wrong; "
           + "v2.1 closes X-04 — row virtualisation is not built and, at the volume REQ-NFR-03 now "
@@ -13038,9 +13038,48 @@ function teamDialog(){
      change log - so the dialog steps aside for it rather than saving by another route. */
   d.querySelector("#teamSave").onclick = () => { d.close(); el("saveBtn") && el("saveBtn").click(); };
   d.addEventListener("close", () => { TEAM = null; });
+  /* AND THE CARET GOES WHERE IT WAS GOING (R-77). Every change redraws the dialog - the
+     loads beside the names move with it - and the field the focus was on its way to was
+     redrawn with the rest, so a Tab, a click into the next field or a new choice in a
+     list left the caret nowhere and the next keys went to the page. A card's cells had
+     this put right at R-69; the dates typed here since R-75 made it this dialog's turn.
+     Where the focus was going is noted as it sets off - a Tab from a field, or a press on
+     one - and given to that field's new copy once the redraw is done; a list keeps the
+     focus it had. A day picked from the calendar does not take the caret back, which
+     would only open the calendar again. */
+  const FOC = "input, select, textarea, button:not([disabled])";
+  const idOf = x => !x ? null : x.id ? "#" + CSS.escape(x.id)
+    : x.dataset.tm ? `[data-tm="${CSS.escape(x.dataset.tm)}"][data-row="${CSS.escape(x.dataset.row)}"]`
+    : null;
+  let going = null;
+  d.addEventListener("keydown", e => {
+    if (e.key === "Tab") going = {step: e.shiftKey ? -1 : 1, from: idOf(e.target), at: Date.now()};
+  }, true);
+  d.addEventListener("mousedown", e => {
+    const t = e.target.closest && e.target.closest("input, select, textarea");
+    going = t ? {to: idOf(t), at: Date.now()} : null;
+  }, true);
   d.addEventListener("change", e => {
     const f = e.target.closest("[data-tm]");
-    if (f) teamField(f);
+    if (!f) return;
+    const me = idOf(f), g = going && Date.now() - going.at < 1500 ? going : null;
+    going = null;
+    teamField(f);
+    const back = g && g.step && g.from === me ? {after: me, step: g.step}
+      : g && g.to && g.to !== me ? {to: g.to}
+      : f.tagName === "SELECT" ? {to: me} : null;
+    if (back) setTimeout(() => {
+      const a = document.activeElement;
+      if (!d.open || (a && a !== document.body && a.isConnected)) return;   // it got somewhere
+      let t = null;
+      if (back.to) t = d.querySelector(back.to);
+      else {
+        const all = [...d.querySelectorAll(FOC)].filter(x => x.offsetParent !== null);
+        const i = all.indexOf(d.querySelector(back.after));
+        t = i >= 0 ? all[i + back.step] || null : null;
+      }
+      if (t) t.focus();
+    }, 0);
   });
   d.addEventListener("click", e => {
     const del = e.target.closest("[data-tmdel]");
