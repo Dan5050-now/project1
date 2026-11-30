@@ -17,8 +17,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-DOC_VERSION = "2.82"
-DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.71, source schema 18 - Gate 4 "
+DOC_VERSION = "2.83"
+DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.72, source schema 18 - Gate 4 "
               "refinements, the work scope and the biosimilar split, the shared-role division, "
               "the delivered default assumptions, milestone and period highlighting, and the "
               "manager's review of issues.")
@@ -398,6 +398,23 @@ rows = [
      "from 731 to 4,334 FTE-months, which is the demand it always described and never "
      "showed.",
      "Superseded by v2.41"],
+    [f"{MARK_NEW}2.83", "2026-11-30", "Claude Code", "Pending",
+     "R-74, FROM THE FIELD: 'Print / PDF' printed the whole Overall tab instead of the "
+     "timeline laid out as the sample. CAUSE: R-73 laid the print out inside the page, hid "
+     "the rest for print and put the page back on 'afterprint' - and Chrome and Edge fire "
+     "that event once the preview has first been drawn, with the dialog still open, so the "
+     "next drawing of the preview (a setting changed, or Save pressed) was of the whole tab. "
+     "R-73's test made its PDF straight from the page and never went through the dialog, so "
+     "it could not see it. FIX (REQ-DSH-40 amended): the print is a document of its own - "
+     "the timeline, its styles, its landscape page and its title - written into a frame out "
+     "of sight and printed from there; the page on screen is never touched, so there is "
+     "nothing to put back and a redrawn preview is still the timeline. The frame is reused "
+     "by the next print. Also: the page's script no longer carries a closing html tag in a "
+     "string, which the demo builders took for the page's end - they now put their data "
+     "before the last one. tools/test_r74.py is new: 9 checks, one proved by putting the "
+     "fault back (the page's own print carries the very sections the timeline's must not); "
+     "tools/test_r73.py prints the frame's document. Python edition 1.46.",
+     "Issued for review"],
     [f"{MARK_NEW}2.82", "2026-11-30", "Claude Code", "Pending",
      "R-73, FROM THE FIELD: THE PROJECT TIMELINE, PRINTED. REQ-DSH-40 - a 'Print / PDF' "
      "button at the top right of the Overall tab's Project timeline prints the projects the "
@@ -415,7 +432,7 @@ rows = [
      "as the file's name) are set for the print only and put back when the dialog closes. "
      "No schema change; no figure moves. tools/test_r73.py is new: 17 checks, one proved by "
      "putting the fault back, on the PDF the browser makes. Python edition 1.45.",
-     "Issued for review"],
+     "Superseded by v2.83"],
     [f"{MARK_NEW}2.81", "2026-11-29", "Claude Code", "Pending",
      "R-72, FIVE REQUESTS FROM THE FIELD. REQ-DSH-37 - THE BAND AT THE TOP IS FOLDED: what the "
      "checks found and what is waiting to be saved took two rows of a sticky band, room taken "
@@ -2727,7 +2744,7 @@ reqs = [
 
     [f"{MARK_CHG}REQ-CAL-01", "Calculation", "Resource is simulated on a monthly grid, default horizon 24 months, expandable to the latest project end date.", "Must", "Q-11", "4"],
     [f"{MARK_CHG}REQ-CAL-02", "Calculation", "Monthly load for an assignment = project period weight x (role factor / people sharing that role) x person weight x fraction of the month covered. There is no separate base allocation. The role factor is selected by project type, clinical phase, WORK SCOPE, the period the month falls in, and the role - so a role's burden can vary across the life of a project and with how much of the work is kept in-house.", "Must", "Q-01, R-10, R-12, R-13", "2,4"],
-    [f"{MARK_NEW}REQ-DSH-40", "Dashboard", "THE PROJECT TIMELINE CAN BE PRINTED. A 'Print / PDF' button at the top right of the Overall tab's Project timeline prints the projects the filters leave, in the order the section shows them, on landscape pages, through the browser's print dialog - which writes the PDF. Each project is a row kept whole on its page, with its name, identifier, type, phase and dates beside its periods, milestones and today; a section head - the title, the file and when it was printed, how many projects of how many and which filters, the dates covered, and the years with the months or quarters under them - is repeated at the top of every page, and each page is numbered. A key follows the last row. The print is in the light colours whatever the screen's theme, and nothing about the page on screen changes.", "Should", "R-73", "4"],
+    [f"{MARK_NEW}REQ-DSH-40", "Dashboard", "THE PROJECT TIMELINE CAN BE PRINTED. A 'Print / PDF' button at the top right of the Overall tab's Project timeline prints the projects the filters leave, in the order the section shows them, on landscape pages, through the browser's print dialog - which writes the PDF. Each project is a row kept whole on its page, with its name, identifier, type, phase and dates beside its periods, milestones and today; a section head - the title, the file and when it was printed, how many projects of how many and which filters, the dates covered, and the years with the months or quarters under them - is repeated at the top of every page, and each page is numbered. A key follows the last row. The print is in the light colours whatever the screen's theme, and nothing about the page on screen changes. The print holds the timeline and nothing else, however the browser's print dialog is used - its settings changed, its preview redrawn (R-74).", "Should", "R-73, R-74", "4"],
     [f"{MARK_NEW}REQ-DSH-39", "Dashboard", "A SECTION'S EXPLANATION IS AT ITS FOOT, FOLDED. The paragraph that says how to read a section is under 'About this section' at the section's foot and opens on a click, on every tab and in the filter section; a note about the state of the data is not an explanation and stays where it is. A section's explanation that has been opened stays open when the section is redrawn.", "Should", "R-72", "4"],
     [f"{MARK_NEW}REQ-DSH-38", "Dashboard", "THE TABS: Data issues comes before General assumptions. The two source-data tabs carry their number - of projects, of people - beside their names, as Data issues carries its count: the number the tab lists, and while the filters narrow it, that number out of the plan's whole ('40/62').", "Should", "R-72", "4"],
     [f"{MARK_NEW}REQ-DSH-37", "Dashboard", "THE BAND AT THE TOP IS FOLDED WHILE A PLAN IS OPEN: one row with the number of open issues that must be fixed, may be kept, or are warnings - each the way to that level on the Data issues tab - and the save controls. Details opens the last message and the save guide on rows of their own under it; the choice is kept on the machine. A message given while it is folded is shown in the window's lower right corner for a few seconds, longer for a problem, held while its link or close button is pointed at and closable; clicks elsewhere on it reach the page under it.", "Should", "R-72", "4"],
@@ -3695,6 +3712,7 @@ r = note(ws, r, "Raised after Gate 1, so these are handled as a numbered change 
                 "file-reselection nuisance. Renumbering either now would invalidate the approval signatures "
                 "and cross-references already given against these IDs.")
 chg = [
+    ["R-74", "Dashboard", "The printed page carries all of the Overall tab's information; print only the Project timeline, as in the sample PDF (Project_timeline_sample_A4.pdf).", "Applied. The print is a document of its own in a frame out of sight - the timeline and nothing else - printed from there; the page is never touched, so the browser's early 'afterprint' and a redrawn preview can no longer bring the Overall tab back (REQ-DSH-40). No schema change.", "Applied"],
     ["R-73", "Dashboard", "Add a way to print the Overall tab's Project timeline: the filtered projects, as a PDF in landscape; where the timeline runs past one page, repeat the section's header information on the following pages so it is clear where the rows sit. A new button at the top right of the section.", "Applied. 'Print / PDF' prints a layout of its own - one row per project, kept whole - whose head (title, filters, dates covered, years and months) repeats on every page, numbered, landscape, through the browser's print dialog (REQ-DSH-40). No schema change.", "Applied"],
     ["R-72", "Dashboard", "(1) Minimise the band with the issue information and the saving detail, which hinders seeing the rest; show only how many Must fix / May keep / Warning there are and the saving section, and expand it on request. (2) Switch General assumptions and Data issues. (3) Show the number of projects and people on the two source-data tabs, as Data issues shows its count. (4) Put each section's explanation at its foot, minimised until expanded. (5) In Weight overrides, let one override for a stretch of months apply to all of a person's assigned projects at once.", "Applied. The band folded to one row with the three counts and the save controls, Details for the rest, a message in the corner while folded (REQ-DSH-37); the tab order and the counts (REQ-DSH-38); 'About this section' at each section's foot (REQ-DSH-39); 'All assignments' in Weight overrides, previewed, writing ordinary windows with no overlap (REQ-PSN-08). No schema change.", "Applied"],
     ["R-71", "Calculation", "In Period derivation rules, let a type use rules already defined for another type - e.g. Biosimilar CT (Healthy) may have the same period calculation as Biosimilar CT (Patient).", "Applied. PeriodRule.same_as_type (schema 18) makes a type follow another's rules, live, with its own row for a period as the exception (REQ-CAL-22); 'Rules for <type>: its own / the same as <type>' on General assumptions, the other type's lines shown with Override, and the preview naming whose rules are used (REQ-DSH-36); V-41 for a link that cannot be followed. The shipped files have Healthy follow Patient; no figure moves.", "Applied"],

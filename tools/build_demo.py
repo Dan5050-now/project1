@@ -88,7 +88,9 @@ try {{
 }}
 </script>
 """
-    html = html.replace("</html>", boot + "</html>", 1)
+    # Before the LAST </html>: the page's own script may carry the text in a string.
+    end = html.rindex("</html>")
+    html = html[:end] + boot + html[end:]
     html = html.replace("<title>PRAP — Project Resource Assignment Program</title>",
                         "<title>PRAP — demo with dummy data</title>", 1)
     OUT.write_text(html, encoding="utf-8")

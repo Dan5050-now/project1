@@ -268,7 +268,9 @@ try {{
 }}
 </script>
 """
-    html = html.replace("</html>", overlay_html() + boot + "</html>", 1)
+    # Before the LAST </html>: the page's own script may carry the text in a string.
+    end = html.rindex("</html>")
+    html = html[:end] + overlay_html() + boot + html[end:]
 
     # 4. the product's own name, inside the product (NR-APP-08). The web application
     #    keeps its name; this build is the desktop one, and a prototype that calls

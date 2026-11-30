@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.51"
+DOC_VERSION = "1.52"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.82.xlsx"
+PLAN = "PRAP_Development_Plan_v2.83.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,19 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.52", "2026-11-30", "Claude Code", "Dan",
+         "R-74, REQ-DSH-40 amended. ui/13h_print.js: preparePrintTimeline() and ptlCleanup() "
+         "are gone, and with them body.ptl-printing, #printroot and the page's own @page. "
+         "printTimeline() -> timelinePrintDocument(activeProjects().sort(byRank)) - a whole "
+         "document: <title> 'Project timeline <date> - <file>', <style> PTL_CSS (the print's "
+         "styles, moved out of style.css, with the light palette on :root and "
+         "print-color-adjust:exact) + PTL_PAGE (@page landscape, the margin boxes), and "
+         "timelinePrintHTML() as the body - written with document.open/write/close into "
+         "iframe#ptlframe (ptlFrame(): fixed, 0 x 0, visibility hidden, aria-hidden, reused), "
+         "then PTL.print(frame.contentWindow), which focuses it and calls print(). Nothing on "
+         "the page is changed, so nothing is restored on afterprint. Closing tags inside the "
+         "script's strings are written with an escaped slash; tools/build_demo.py and "
+         "build_newapp_demo.py insert before the LAST closing html tag.", "Draft"],
         ["1.51", "2026-11-30", "Claude Code", "Dan",
          "R-73, REQ-DSH-40. No schema change. ui/11_tabs.js: the Overall Project timeline's "
          "head gains button[data-act=printtl] 'Print / PDF', before the Full screen control. "

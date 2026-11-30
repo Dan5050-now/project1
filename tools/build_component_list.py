@@ -30,7 +30,7 @@ rendering budget; so X-04 is now NOT BUILT AND NOT REQUIRED, with its figures. M
 
     python tools/build_component_list.py
 
-Output: docs/PRAP_UI_Component_List_v2.17.xlsx
+Output: docs/PRAP_UI_Component_List_v2.18.xlsx
 """
 
 from pathlib import Path
@@ -40,7 +40,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.17"
+VERSION = "2.18"
 DATE = "2026-11-30"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
@@ -670,9 +670,12 @@ C = [
      "head - title, file and time printed, n of N projects and the filters, the dates "
      "covered, the years with months or quarters - at the top of every page, and the page "
      "number at the foot; a key after the last row. Light colours whatever the screen's "
-     "theme. Nothing on screen changes, and the page is put back when the dialog closes. "
-     "With nothing to print it says so and opens no dialog.",
-     "REQ-DSH-40", A, "", "R-73."),
+     "theme. Nothing on screen changes. "
+     "With nothing to print it says so and opens no dialog. [CHANGED v2.18, R-74] Printed "
+     "from a document of its own in a frame out of sight, holding the timeline and nothing "
+     "else - the page is never touched, so the dialog's preview cannot become the whole "
+     "Overall tab when it is redrawn.",
+     "REQ-DSH-40", A, "", "R-73, R-74."),
     ("O-17", "Overall", "[NEW v2.13] Names open their cards",
      "In Resource by project and Resource by person a project's or a person's name - on its "
      "own row and on the rows folded under another - is a link to its card, where it can be "

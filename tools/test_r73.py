@@ -8,8 +8,8 @@ its rows sit.
 What is checked, with the fault put back where a guard could pass without working:
 
   * The button is in the section's head, at its right, and pressing it opens the print
-    dialog once with the print laid out and the page set to landscape; closing the dialog
-    puts everything back - the layout, the page setting and the window's title.
+    dialog once, on a document of its own (R-74) holding the print laid out and its page
+    set to landscape; the page on screen is not touched.
   * The PDF the browser makes of it: landscape; more than one page for the 62-project
     plan; on EVERY page the title, what the filters leave, the column head and the years,
     and 'Page n of N'; every project once, in the order the screen shows them, each row
@@ -47,12 +47,19 @@ def check(ok, label, detail=""):
         fails.append(label)
 
 
-def pdf(pg, name):
-    """The PDF a browser's 'Save as PDF' makes of the page as it stands, and its text page
-    by page - read with poppler's pdftotext, which maps the font's figures back to digits
-    where pypdf does not. Making it fires the page's afterprint, as closing the dialog does."""
+def pdf(b, html, name, alter=None):
+    """The PDF a browser's 'Save as PDF' makes of the document the button prints, and its
+    text page by page - read with poppler's pdftotext, which maps the font's figures back to
+    digits where pypdf does not. Since R-74 that document is a frame of its own, so it is
+    opened as a page here and printed exactly as it stands. `alter` changes it first."""
     out = TMP / name
-    pg.pdf(path=str(out), format="A4", prefer_css_page_size=True, print_background=True)
+    q = b.new_page()
+    q.set_content(html)
+    q.wait_for_timeout(200)
+    if alter:
+        q.evaluate(alter)
+    q.pdf(path=str(out), format="A4", prefer_css_page_size=True, print_background=True)
+    q.close()
     r = PdfReader(str(out))
     text = []
     for i in range(len(r.pages)):
@@ -65,6 +72,8 @@ def pdf(pg, name):
     return r, text
 
 
+FRAME = "() => document.getElementById('ptlframe').contentDocument"
+
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, headless=True)
     pg = b.new_page(viewport={"width": 1500, "height": 950})
@@ -76,7 +85,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     pg.set_input_files("#picker", str(DUMMY))
     pg.wait_for_timeout(5000)
-    pg.evaluate("() => { window.__prints = 0; window.print = () => { window.__prints++; }; }")
+    # The one call that opens the dialog, replaced: count it, and keep what it would print.
+    pg.evaluate("""() => { window.__prints = 0; PTL.print = w => { window.__prints++;
+        window.__printed = w.document.documentElement.outerHTML; }; }""")
 
     # ------------------------------------------------------------------ 1
     print("\n1. the button, and what pressing it does")
@@ -89,25 +100,27 @@ with sync_playwright() as p:
     title0 = pg.evaluate("document.title")
     pg.click("#t-overall [data-panel='timeline'] [data-act='printtl']")
     pg.wait_for_timeout(500)
-    st = pg.evaluate("""() => ({prints: window.__prints, printing: document.body.classList.contains('ptl-printing'),
-        rows: document.querySelectorAll('#printroot tbody tr').length,
-        page: (document.getElementById('ptlpage') || {}).textContent || '', title: document.title,
-        screen: getComputedStyle(document.getElementById('printroot')).display,
-        overall: getComputedStyle(document.getElementById('t-overall')).display})""")
-    check(st["prints"] == 1 and st["printing"] and st["rows"] == 62 and "size:landscape" in st["page"],
+    st = pg.evaluate("""() => { const d = document.getElementById('ptlframe').contentDocument;
+        return {prints: window.__prints, rows: d.querySelectorAll('tbody tr').length,
+          page: [...d.querySelectorAll('style')].map(s => s.textContent).join(''), title: d.title,
+          top: document.title, cls: document.body.className,
+          frame: getComputedStyle(document.getElementById('ptlframe')).visibility,
+          overall: getComputedStyle(document.getElementById('t-overall')).display}; }""")
+    check(st["prints"] == 1 and st["rows"] == 62 and "size:landscape" in st["page"],
           "PRESSED, IT OPENS THE PRINT DIALOG ONCE — the 62 projects laid out, the page landscape",
           f"{st['rows']} rows")
-    check(st["title"].startswith("Project timeline ") and st["title"] != title0,
+    check(st["title"].startswith("Project timeline ") and st["top"] == title0,
           "and 'Save as PDF' is offered a name that says what the file is", st["title"])
-    check(st["screen"] == "none" and st["overall"] != "none",
+    check(st["frame"] == "hidden" and st["overall"] != "none" and "ptl" not in st["cls"],
           "THE PRINT LAYOUT IS NEVER ON SCREEN — the page is as it was")
+    html = pg.evaluate("window.__printed")
 
     # ------------------------------------------------------------------ 2
     print("\n2. the PDF")
-    years = pg.evaluate("() => [...document.querySelectorAll('#printroot thead .pa-yr')].map(t => t.textContent)")
-    labels = pg.evaluate("() => [...document.querySelectorAll('#printroot .pb-lab')]"
+    years = pg.evaluate(f"() => [...({FRAME})().querySelectorAll('thead .pa-yr')].map(t => t.textContent)")
+    labels = pg.evaluate(f"() => [...({FRAME})().querySelectorAll('.pb-lab')]"
                          ".filter(t => t.textContent === 'Conduct (final)').length")
-    r, pages = pdf(pg, "all.pdf")
+    r, pages = pdf(b, html, "all.pdf")
     w, h = (float(v) for v in r.pages[0].mediabox[2:])
     check(w > h and len(pages) > 1, "LANDSCAPE, AND MORE THAN ONE PAGE FOR 62 PROJECTS",
           f"{len(pages)} pages, {w:.0f}x{h:.0f} pt")
@@ -117,7 +130,7 @@ with sync_playwright() as p:
     check(every, "THE HEADING IS ON EVERY PAGE — title, what the filters leave, the column head, "
           "the years, and the page's number", f"years {', '.join(years)}")
     want = pg.evaluate("""() => activeProjects().slice().sort(byRank).map(p => [S.model.projects[p].project_name, p])""")
-    found, order_ok, whole = [], True, True
+    found, whole = [], True
     for n, (name, pid) in enumerate(want):
         hits = [i for i, t in enumerate(pages) if re.search(rf"{re.escape(name)}\b", t)]
         found.append(len(hits))
@@ -129,25 +142,17 @@ with sync_playwright() as p:
     check(all(a < b_ for a, b_ in zip(pos, pos[1:])) and pos[0] >= 0,
           "in the order the screen shows them")
     check(whole, "and each row whole on its page — the name and the identifier under it together")
-    st = pg.evaluate("""() => ({printing: document.body.classList.contains('ptl-printing'),
-        page: !!document.getElementById('ptlpage'), root: document.getElementById('printroot').innerHTML,
-        title: document.title})""")
-    check(not st["printing"] and not st["page"] and st["root"] == "" and st["title"] == title0,
-          "WHEN THE PRINT IS DONE EVERYTHING IS PUT BACK — the layout, landscape, and the title")
     # ... and once more in the key's list of the periods on the print, on the last page.
     dup = sum(t.count("Conduct (final)") for t in pages) - int("Periods on this print" in pages[-1])
     check(labels > 0 and dup == labels,
           "a band's name is in the PDF's text once, so a search finds each band once",
           f"{dup} found for {labels} labelled band(s)")
-    pg.evaluate("() => preparePrintTimeline()")
-    pg.evaluate("""() => { const t = document.querySelector('#printroot table'), h = t.tHead;
+    _, broken = pdf(b, html, "broken.pdf", """() => { const t = document.querySelector('table'), h = t.tHead;
         const tb = document.createElement('tbody'); [...h.rows].forEach(r => tb.appendChild(r));
         h.remove(); t.insertBefore(tb, t.tBodies[0]); }""")
-    _, broken = pdf(pg, "broken.pdf")
     check(sum("62 of 62 projects" in t for t in broken) == 1,
           "   (with the heading moved out of the table's head it is on the first page only, so "
           "the check above can fail)")
-    pg.evaluate("() => ptlCleanup()")
 
     # ------------------------------------------------------------------ 3
     print("\n3. filtered")
@@ -159,7 +164,7 @@ with sync_playwright() as p:
         .map(p => S.model.projects[p].project_name)""")
     pg.click("#t-overall [data-panel='timeline'] [data-act='printtl']")
     pg.wait_for_timeout(500)
-    _, pages = pdf(pg, "filtered.pdf")
+    _, pages = pdf(b, pg.evaluate("window.__printed"), "filtered.pdf")
     flat = " ".join(pages)
     check(shown and all(re.search(rf"{re.escape(n)}\b", flat) for n in shown)
           and not any(re.search(rf"{re.escape(n)}\b", flat) for n in others),
@@ -168,29 +173,28 @@ with sync_playwright() as p:
     check(all(f"{len(shown)} of 62 projects" in t and "Project type: NewDrug CT" in t
               and "Project status: Active" in t for t in pages),
           "and every page says which filters", f"{len(pages)} page(s)")
-    pg.evaluate("() => window.dispatchEvent(new Event('afterprint'))")
 
     # ------------------------------------------------------------------ 4
     print("\n4. the light colours, and nothing to print")
     pg.emulate_media(color_scheme="dark")
     pg.wait_for_timeout(300)
-    pg.evaluate("() => preparePrintTimeline()")
-    st = pg.evaluate("""() => ({key: getComputedStyle(document.querySelector('#printroot .pb-ms.key')).fill,
-        screen: getComputedStyle(document.documentElement).getPropertyValue('--crit').trim(),
-        ink: getComputedStyle(document.querySelector('#printroot .pn')).color})""")
+    pg.click("#t-overall [data-panel='timeline'] [data-act='printtl']")
+    pg.wait_for_timeout(400)
+    st = pg.evaluate("""() => { const f = document.getElementById('ptlframe'), d = f.contentDocument,
+          cs = e => f.contentWindow.getComputedStyle(e);
+        return {key: cs(d.querySelector('.pb-ms.key')).fill, ink: cs(d.querySelector('.pn')).color,
+          screen: getComputedStyle(document.documentElement).getPropertyValue('--crit').trim()}; }""")
     check(st["key"] == "rgb(215, 0, 21)" and st["ink"] == "rgb(29, 29, 31)" and st["screen"] != "#d70015",
           "A DARK SCREEN STILL PRINTS THE LIGHT COLOURS — dark ink, the light theme's red",
           f"screen --crit {st['screen']}, print {st['key']}")
-    pg.evaluate("() => { ptlCleanup(); }")
     pg.emulate_media(color_scheme="light")
     pg.evaluate("() => { S.f.type = new Set(['NewDrug CT']); S.f.status = new Set(['(no such status)']); "
                 "renderAll(); showTab('t-overall'); window.__prints = 0; }")
     pg.wait_for_timeout(700)
     pg.evaluate("() => printTimeline()")
     pg.wait_for_timeout(300)
-    st = pg.evaluate("() => ({prints: window.__prints, root: (document.getElementById('printroot') || {}).innerHTML || '', "
-                     "banner: document.getElementById('banner').textContent})")
-    check(st["prints"] == 0 and st["root"] == "" and "Nothing to print" in st["banner"],
+    st = pg.evaluate("() => ({prints: window.__prints, banner: document.getElementById('banner').textContent})")
+    check(st["prints"] == 0 and "Nothing to print" in st["banner"],
           "NOTHING TO PRINT IS SAID, AND NO DIALOG OPENS", st["banner"][:50])
 
     check(not errors, "no uncaught errors in the page", "; ".join(errors[:2]))

@@ -19,10 +19,22 @@
    print dialog - rather than this page drawing one by hand. That way every project name
    prints in whatever script it is written in; a PDF made here would have to carry a font
    for Korean to do the same, and nothing about the file leaves the machine either way.
-   The page is set to landscape for this print only, and everything is put back when the
-   dialog closes, printed or not. */
 
-const PTL = {W:1000, ROWH:34, AXH:32, title:null};
+   PRINTED FROM A DOCUMENT OF ITS OWN (R-74). The first version laid the print out inside
+   the page, hid everything else for print, and put the page back on 'afterprint'. In
+   Chrome and Edge that event fires as soon as the preview has first been drawn - while
+   the dialog is still open - so the page was put back under the dialog, and the next time
+   the preview was drawn (a setting changed, or Save pressed) it was drawn from the whole
+   Overall tab. So the timeline is now written into a frame of its own, out of sight,
+   holding nothing else - its own styles, its own landscape page, its own title - and the
+   frame is printed. Nothing about the page on screen is touched, so there is nothing to
+   put back and nothing for a redrawn preview to find. The frame stays until the next print
+   replaces what is in it. */
+
+const PTL = {W:1000, ROWH:34, AXH:32,
+  // The one call that opens the dialog, kept apart so a test can look at the document
+  // instead of printing it.
+  print: w => { w.focus(); w.print(); }};
 const PTL_MONTH = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
 /** The filters in force, in words: names for projects and people rather than their
@@ -168,57 +180,113 @@ function timelinePrintHTML(pids){
         .filter(n => seen.has(n)).join(", ") || "none")}</span></div></div>`;
 }
 
-/* The page for this print only: landscape, on whatever paper the dialog is set to, with
-   the page number at the foot - put in the head while printing and taken out after. */
+/* The print's own page: landscape on whatever paper the dialog is set to, the page number
+   at the foot. In the print's document, so it applies to nothing else. */
 const PTL_PAGE = "@page{size:landscape;margin:9mm 9mm 11mm;"
   + "@bottom-left{content:'PRAP — Project timeline';font:7pt sans-serif;color:#6b6b70}"
   + "@bottom-right{content:'Page ' counter(page) ' of ' counter(pages);font:7pt sans-serif;color:#6b6b70}}";
 
-/** Get the print ready - the layout in the page, landscape set, the file's name offered -
- *  without opening the dialog. Separate so the dialog is the only thing printTimeline()
- *  adds, and so what it prints can be looked at without a printer. */
-function preparePrintTimeline(){
-  ptlCleanup();
-  const pids = activeProjects().slice().sort(byRank);
-  const html = pids.length ? timelinePrintHTML(pids) : "";
-  if (!html) return false;
-  let root = el("printroot");
-  if (!root){
-    root = document.createElement("div");
-    root.id = "printroot";
-    document.body.appendChild(root);
-  }
-  root.innerHTML = html;
-  const st = document.createElement("style");
-  st.id = "ptlpage";
-  st.textContent = PTL_PAGE;
-  document.head.appendChild(st);
-  document.body.classList.add("ptl-printing");
-  // 'Save as PDF' offers the page's title as the file's name.
-  PTL.title = document.title;
+/* The print's own styles - in its document and nowhere else. The light theme's colours
+   whatever the screen is in, printed as they are rather than left out to save ink: a
+   period's colour is information here. */
+const PTL_CSS = `
+:root{color-scheme:light;--crit:#d70015;
+ --hl-red:#d70015;--hl-orange:#e06c00;--hl-yellow:#e8c100;--hl-lime:#7cb518;
+ --hl-green:#1d7a35;--hl-teal:#00897b;--hl-cyan:#14b8d4;--hl-blue:#0066cc;
+ --hl-navy:#1f2f86;--hl-purple:#7b3fbf;--hl-magenta:#c2188f;--hl-pink:#f37fb2;--hl-brown:#8d5524}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff}
+body{color:#1d1d1f;font:9pt/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",
+ "Apple SD Gothic Neo","Noto Sans KR",Roboto,Helvetica,Arial,sans-serif;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ptl-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.ptl-t col.c1{width:58mm}
+.ptl-t thead{display:table-header-group}
+.ptl-t tr{break-inside:avoid;page-break-inside:avoid}
+.ptl-head{text-align:left;font-weight:400;padding:0 0 1.6mm;border-bottom:.35mm solid #1d1d1f}
+.ptl-title{display:flex;align-items:baseline;gap:4mm}
+.ptl-title > span:first-child{font-size:13pt;font-weight:700}
+.ptl-file{margin-left:auto;font-size:7pt;color:#6b6b70}
+.ptl-meta{font-size:7.5pt;color:#3c3c43;margin-top:.8mm}
+.ptl-axisrow th{padding:0;border-bottom:.3mm solid #8e8e93;vertical-align:bottom}
+.ptl-axisrow th.ptl-name{font-size:7.5pt;font-weight:650;color:#3c3c43;text-align:left;padding:0 2mm 1mm 0}
+.ptl-t td{padding:0;border-bottom:.2mm solid #e3e3e8;vertical-align:middle}
+.ptl-t tbody tr:nth-child(even) td{background:#f5f5f8}
+.ptl-name{text-align:left;padding:1mm 2.5mm 1mm 0 !important;border-right:.2mm solid #d1d1d6}
+.ptl-name .pn{font-size:8.3pt;font-weight:650;line-height:1.2;overflow-wrap:anywhere}
+.ptl-name .ps{font-size:6.6pt;color:#56565c;line-height:1.25;font-variant-numeric:tabular-nums}
+.ptl-bars svg,.ptl-axis svg{display:block;width:100%;height:auto}
+.ptl-axis svg{margin-bottom:.2mm}
+.pa-yr{font-size:12px;font-weight:700;fill:#1d1d1f}
+.pa-mo{font-size:9.5px;fill:#6b6b70}
+.pa-ystrong{stroke:#8e8e93;stroke-width:1}
+.pa-tick{stroke:#aeaeb2;stroke-width:.8}
+.pa-now{fill:#d70015}
+.pb-year{stroke:#d1d1d6;stroke-width:1}
+.pb-band{stroke:#fff;stroke-width:.6}
+/* No halo: on paper the band's colour is flat and a label reads on it without one - and a
+   halo is the text drawn twice, which is what a search or a copy of the PDF then finds. */
+.pb-lab{font-size:10.5px;font-weight:620;fill:#fff}
+.pb-lab.dk{fill:#1d1d1f}
+.pb-ms{fill:#1d1d1f;stroke:#fff;stroke-width:.8}
+.pb-ms.key{fill:var(--crit)}
+.pb-ms.hl-red{fill:var(--hl-red)}.pb-ms.hl-orange{fill:var(--hl-orange)}.pb-ms.hl-yellow{fill:var(--hl-yellow)}
+.pb-ms.hl-lime{fill:var(--hl-lime)}.pb-ms.hl-green{fill:var(--hl-green)}.pb-ms.hl-teal{fill:var(--hl-teal)}
+.pb-ms.hl-cyan{fill:var(--hl-cyan)}.pb-ms.hl-blue{fill:var(--hl-blue)}.pb-ms.hl-navy{fill:var(--hl-navy)}
+.pb-ms.hl-purple{fill:var(--hl-purple)}.pb-ms.hl-magenta{fill:var(--hl-magenta)}.pb-ms.hl-pink{fill:var(--hl-pink)}
+.pb-ms.hl-brown{fill:var(--hl-brown)}
+.pb-now{stroke:#d70015;stroke-width:1.2;stroke-dasharray:3 2.5}
+.ptl-key{display:flex;flex-wrap:wrap;align-items:center;gap:1.2mm 4mm;margin-top:3mm;font-size:7pt;
+ color:#3c3c43;break-inside:avoid}
+.ptl-key > span{display:inline-flex;align-items:center;gap:1.2mm}
+.ptl-key .pk-sw{width:6mm;height:3.8mm;flex:none}
+.ptl-periods{flex-basis:100%;color:#6b6b70}
+`;
+
+/** The whole document that is printed: the timeline, its styles, its landscape page, and a
+ *  title - which 'Save as PDF' offers as the file's name. Empty where there is nothing to
+ *  print. */
+function timelinePrintDocument(pids){
+  const body = pids && pids.length ? timelinePrintHTML(pids) : "";
+  if (!body) return "";
   const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
-  document.title = `Project timeline ${ymd(d)} - ${fileBase(S.fileName, "PRAP")}`;
-  return true;
+  const title = `Project timeline ${ymd(d)} - ${fileBase(S.fileName, "PRAP")}`;
+  /* Closing tags written with an escaped slash - the same string to the browser, but never
+     the page's own closing html tag as text in its script, where a tool that looks for the
+     page's end (tools/build_demo.py puts the demo's data there) would find it first. */
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">`
+    + `<meta name="color-scheme" content="light"><title>${esc(title)}<\/title>`
+    + `<style>${PTL_CSS}${PTL_PAGE}<\/style><\/head><body>${body}<\/body><\/html>`;
 }
 
-/** Everything put back: the screen never shows the print layout, and a later Ctrl+P of
- *  the page itself is not landscape because this one was. */
-function ptlCleanup(){
-  document.body.classList.remove("ptl-printing");
-  const st = el("ptlpage");
-  if (st) st.remove();
-  const root = el("printroot");
-  if (root) root.innerHTML = "";
-  if (PTL.title !== null){ document.title = PTL.title; PTL.title = null; }
+/** The frame the print is made from: out of sight and out of the way - no size, not
+ *  focusable, not read out - but laid out, which a frame that is display:none is not. */
+function ptlFrame(){
+  let fr = el("ptlframe");
+  if (!fr){
+    fr = document.createElement("iframe");
+    fr.id = "ptlframe";
+    fr.title = "Project timeline, laid out for printing";
+    fr.setAttribute("aria-hidden", "true");
+    fr.tabIndex = -1;
+    fr.style.cssText = "position:fixed;left:0;bottom:0;width:0;height:0;border:0;"
+      + "visibility:hidden;pointer-events:none";
+    document.body.appendChild(fr);
+  }
+  return fr;
 }
 
 function printTimeline(){
   if (!S.model) return;
-  if (!preparePrintTimeline()){
+  const html = timelinePrintDocument(activeProjects().slice().sort(byRank));
+  if (!html){
     showBanner("bad", "Nothing to print — no project matches the current filters, or the "
       + "projects that do carry no dates. Reset the filters, or give the projects their dates.");
     return;
   }
-  window.addEventListener("afterprint", ptlCleanup, {once:true});
-  window.print();
+  const fr = ptlFrame(), doc = fr.contentDocument;
+  doc.open();
+  doc.write(html);
+  doc.close();
+  PTL.print(fr.contentWindow);
 }

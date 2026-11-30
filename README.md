@@ -320,8 +320,12 @@ document through the manifest rather than by sorting filenames.
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.82.xlsx` — **current.** 116 requirements, 42 live
-  validation rules, source schema version 18. The latest change is **R-73**: **the Project
+- `docs/PRAP_Development_Plan_v2.83.xlsx` — **current.** 116 requirements, 42 live
+  validation rules, source schema version 18. The latest change is **R-74**: **the print
+  holds the timeline and nothing else** — *Print / PDF* had printed the whole Overall tab,
+  because the browser's preview was redrawn after the page had been put back; the print is
+  now a document of its own, printed from a frame out of sight, and the page is never
+  touched (`REQ-DSH-40`). Before it, **R-73**: **the Project
   timeline can be printed** — *Print / PDF* at the top right of the Overall tab's Project
   timeline prints the projects the filters leave on landscape pages through the browser's
   print dialog (*Save as PDF* makes the file), one row per project kept whole, with the
@@ -505,7 +509,9 @@ document through the manifest rather than by sorting filenames.
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.51.xlsx` — **current specification.** Schema 18.
+- `docs/PRAP_Programming_Specification_v1.52.xlsx` — **current specification.** Schema 18.
+  Records the print as a document of its own (`timelinePrintDocument`, `PTL_CSS`,
+  `iframe#ptlframe`), with nothing on the page to put back (R-74).
   Records the printed timeline (`ui/13h_print.js`: `printTimeline`, `preparePrintTimeline`,
   `timelinePrintHTML`, `ptlCleanup`; `#printroot`, the `@page` set for the print only)
   (R-73).
@@ -550,7 +556,9 @@ document through the manifest rather than by sorting filenames.
   and states the quantity it had been missing: the Overall tab's cost follows
   `projects + people` rows × horizon months, so 50 × 200 and 100 × 150 are the same
   rendering problem.
-- `docs/PRAP_UI_Component_List_v2.17.xlsx` — **current component list.** Adds `O-18`,
+- `docs/PRAP_UI_Component_List_v2.18.xlsx` — **current component list.** `O-18` amended:
+  the print is a document of its own (R-74).
+- `docs/PRAP_UI_Component_List_v2.17.xlsx` — superseded component list. Adds `O-18`,
   Print / PDF of the Project timeline (R-73).
 - `docs/PRAP_UI_Component_List_v2.16.xlsx` — superseded component list. Adds `G-17`,
   the band folded; `G-18`, the tabs in order and counted; `G-19`, About this section; and
