@@ -400,8 +400,12 @@ with sync_playwright() as p:
     shown = pg.locator(f"#teamBody input[data-tm='assign_start_date'][data-row='{row}']").input_value()
     check(model_value(pg, "Assignment", row, "assign_start_date") == nxt and shown == nxt,
           "TYPED AS YYYYMMDD THERE, IT IS WRITTEN — and shown as yyyy-mm-dd", f"{nxt.replace('-', '')} → {shown}")
-    check(pg.evaluate("() => el('cal').hidden"),
-          "and the calendar does not stay behind over the rows the change redrew")
+    # Closed, or - since R-77 gives the caret to the field it was going to - open on THAT
+    # field's new copy; never left serving the field the redraw removed.
+    check(pg.evaluate("() => el('cal').hidden || (CAL.owns(document.activeElement) "
+                      "&& document.activeElement.isConnected)"),
+          "and the calendar does not stay behind over the rows the change redrew — closed, or "
+          "open on the field the caret went on to")
     first = pg.locator(f"#teamBody input[data-tm='assign_start_date'][data-row='{row}']")
     first.click()
     pg.wait_for_timeout(350)
