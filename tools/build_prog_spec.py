@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.50"
+DOC_VERSION = "1.51"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.81.xlsx"
+PLAN = "PRAP_Development_Plan_v2.82.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,26 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.51", "2026-11-30", "Claude Code", "Dan",
+         "R-73, REQ-DSH-40. No schema change. ui/11_tabs.js: the Overall Project timeline's "
+         "head gains button[data-act=printtl] 'Print / PDF', before the Full screen control. "
+         "ui/13h_print.js (a new part, after 13g_override.js): printTimeline() -> "
+         "preparePrintTimeline() -> window.print(), with ptlCleanup() on afterprint (once). "
+         "preparePrintTimeline(): activeProjects().sort(byRank) - the section's own list - into "
+         "timelinePrintHTML(pids), put in body > #printroot; style#ptlpage in the head holds "
+         "@page{size:landscape} with @bottom-left and @bottom-right margin boxes ('Page ' "
+         "counter(page) ' of ' counter(pages)); body.ptl-printing; document.title set to "
+         "'Project timeline <date> - <file>' (the name Save as PDF offers). timelinePrintHTML: "
+         "the scale is whole months from the first start to the last end, x in a 1000-unit "
+         "viewBox shared by every drawing; table.ptl-t, thead = the head row (title, file, "
+         "printed at, n of N projects, ptlFilters() in words, dates covered) and the axis row "
+         "(years where their stretch has room, month initials where a month has 13 units, "
+         "quarters where a quarter has 16, today's mark); tbody = one tr per project, the name "
+         "cell and an SVG of its period bands (periodBandStyle, a name where the band has room), "
+         "milestones (key and highlight classes), year lines and today; tr break-inside avoid; "
+         "a key after the table. style.css: #printroot is display:none on screen; @media print "
+         "with body.ptl-printing hides every other child of body; #printroot carries the light "
+         "palette as its own custom properties and print-color-adjust:exact.", "Draft"],
         ["1.50", "2026-11-29", "Claude Code", "Dan",
          "R-72, REQ-DSH-37 to REQ-DSH-39 and REQ-PSN-08. No schema change. THE BAND: "
          "page.body.html #databand gains #bandmini (three button.bmc[data-band-lv] with "

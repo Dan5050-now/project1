@@ -1947,6 +1947,68 @@ details.about .aboutbody > p.cap{margin:4px 0 6px;max-width:none}
 .pwseg{white-space:nowrap;line-height:1.7}
 .pwseg b{font-variant-numeric:tabular-nums;margin-left:4px}
 .pwseg .muted{font-size:var(--t-sm)}
+/* ---- the Project timeline, printed (R-73) -------------------------------------------
+   Never on screen. While a print of it is being made, the page prints this and nothing
+   else; its colours are the light theme's whatever the screen is in, and are printed as
+   they are rather than left out to save ink - a period's colour is information here. */
+#printroot{display:none}
+@media print{
+  html:has(body.ptl-printing){background:#fff}
+  body.ptl-printing{background:#fff !important;margin:0;padding:0}
+  body.ptl-printing > *:not(#printroot){display:none !important}
+  body.ptl-printing > #printroot{display:block !important}
+}
+#printroot{color:#1d1d1f;background:#fff;font:9pt/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",
+ "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",Roboto,Helvetica,Arial,sans-serif;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact;
+ --ink:#1d1d1f;--surface:#ffffff;--crit:#d70015;
+ --hl-red:#d70015;--hl-orange:#e06c00;--hl-yellow:#e8c100;--hl-lime:#7cb518;
+ --hl-green:#1d7a35;--hl-teal:#00897b;--hl-cyan:#14b8d4;--hl-blue:#0066cc;
+ --hl-navy:#1f2f86;--hl-purple:#7b3fbf;--hl-magenta:#c2188f;--hl-pink:#f37fb2;
+ --hl-brown:#8d5524}
+.ptl-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.ptl-t col.c1{width:58mm}
+/* The head of the table is the head of every page. */
+.ptl-t thead{display:table-header-group}
+.ptl-t tr{break-inside:avoid;page-break-inside:avoid}
+.ptl-head{text-align:left;font-weight:400;padding:0 0 1.6mm;border-bottom:.35mm solid #1d1d1f}
+.ptl-title{display:flex;align-items:baseline;gap:4mm}
+.ptl-title > span:first-child{font-size:13pt;font-weight:700}
+.ptl-file{margin-left:auto;font-size:7pt;color:#6b6b70}
+.ptl-meta{font-size:7.5pt;color:#3c3c43;margin-top:.8mm}
+.ptl-axisrow th{padding:0;border-bottom:.3mm solid #8e8e93;vertical-align:bottom}
+.ptl-axisrow th.ptl-name{font-size:7.5pt;font-weight:650;color:#3c3c43;text-align:left;padding:0 2mm 1mm 0}
+.ptl-t td{padding:0;border-bottom:.2mm solid #e3e3e8;vertical-align:middle}
+.ptl-t tbody tr:nth-child(even) td{background:#f5f5f8}
+.ptl-name{text-align:left;padding:1mm 2.5mm 1mm 0 !important;border-right:.2mm solid #d1d1d6}
+.ptl-name .pn{font-size:8.3pt;font-weight:650;line-height:1.2;overflow-wrap:anywhere}
+.ptl-name .ps{font-size:6.6pt;color:#56565c;line-height:1.25;font-variant-numeric:tabular-nums}
+.ptl-bars svg,.ptl-axis svg{display:block;width:100%;height:auto}
+.ptl-axis svg{margin-bottom:.2mm}
+.pa-yr{font-size:12px;font-weight:700;fill:#1d1d1f}
+.pa-mo{font-size:9.5px;fill:#6b6b70}
+.pa-ystrong{stroke:#8e8e93;stroke-width:1}
+.pa-tick{stroke:#aeaeb2;stroke-width:.8}
+.pa-now{fill:#d70015}
+.pb-year{stroke:#d1d1d6;stroke-width:1}
+.pb-band{stroke:#fff;stroke-width:.6}
+/* No halo: on paper the band's colour is flat and a label reads on it without one - and a
+   halo is the text drawn twice, which is what a search or a copy of the PDF then finds. */
+.pb-lab{font-size:10.5px;font-weight:620;fill:#fff}
+.pb-lab.dk{fill:#1d1d1f}
+.pb-ms{fill:#1d1d1f;stroke:#fff;stroke-width:.8}
+.pb-ms.key{fill:var(--crit)}
+.pb-ms.hl-red{fill:var(--hl-red)}.pb-ms.hl-orange{fill:var(--hl-orange)}.pb-ms.hl-yellow{fill:var(--hl-yellow)}
+.pb-ms.hl-lime{fill:var(--hl-lime)}.pb-ms.hl-green{fill:var(--hl-green)}.pb-ms.hl-teal{fill:var(--hl-teal)}
+.pb-ms.hl-cyan{fill:var(--hl-cyan)}.pb-ms.hl-blue{fill:var(--hl-blue)}.pb-ms.hl-navy{fill:var(--hl-navy)}
+.pb-ms.hl-purple{fill:var(--hl-purple)}.pb-ms.hl-magenta{fill:var(--hl-magenta)}.pb-ms.hl-pink{fill:var(--hl-pink)}
+.pb-ms.hl-brown{fill:var(--hl-brown)}
+.pb-now{stroke:#d70015;stroke-width:1.2;stroke-dasharray:3 2.5}
+.ptl-key{display:flex;flex-wrap:wrap;align-items:center;gap:1.2mm 4mm;margin-top:3mm;font-size:7pt;
+ color:#3c3c43;break-inside:avoid}
+.ptl-key > span{display:inline-flex;align-items:center;gap:1.2mm}
+.ptl-key .pk-sw{width:6mm;height:3.8mm;flex:none}
+.ptl-periods{flex-basis:100%;color:#6b6b70}
 
 /* ---- the demo strip (tools/build_demo.py) ---- */
 #demo-strip{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 16px;
@@ -2229,7 +2291,7 @@ details.about .aboutbody > p.cap{margin:4px 0 6px;max-width:none}
 
 <script>
 "use strict";
-const APP_VERSION = "1.70";
+const APP_VERSION = "1.71";
 const SCHEMA_EXPECTED = 18;
 
 /* The controlled documents this build was written against (REQ-VC-01: plan,
@@ -2238,11 +2300,11 @@ const SCHEMA_EXPECTED = 18;
    tools/check_consistency.py - a provenance label nobody verifies is one that quietly
    goes stale, which is the whole failure mode it exists to prevent. */
 const BUILT_AGAINST = [
-  {what:"Development plan",       file:"PRAP_Development_Plan_v2.81.xlsx",          ver:"2.81",
+  {what:"Development plan",       file:"PRAP_Development_Plan_v2.82.xlsx",          ver:"2.82",
    status:"Baseline v2.0 APPROVED by Dan, 2026-08-02; v2.40 amends REQ-CAL-19 — a project-month IS its standard, and the people on it divide it"},
-  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.50.xlsx", ver:"1.50",
+  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.51.xlsx", ver:"1.51",
    status:"v1.0 APPROVED by Dan, 2026-08-02; v1.14 makes the month the demand and the people its shares — this document governs the code"},
-  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.16.xlsx",          ver:"2.16",
+  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.17.xlsx",          ver:"2.17",
    status:"v1.0 APPROVED by Dan, 2026-08-02 — Step 3 gate closed; v2.0 catches the list up with "
           + "R-13 to R-46, which added 22 components and made five of the old entries wrong; "
           + "v2.1 closes X-04 — row virtualisation is not built and, at the volume REQ-NFR-03 now "
@@ -8971,12 +9033,18 @@ function renderOverall(){
       <div class="scrollx fit">${projectLines(pids)}</div></div>
     <div class="panel" data-panel="timeline">
       <div class="phead"><h2>Project timeline</h2>
-        <span class="scope k">${pids.length} project(s)</span></div>
+        <span class="scope k">${pids.length} project(s)</span>
+        <button class="btn tiny" data-act="printtl" data-tip="${att("<b>Print / PDF</b><br>The "
+          + "projects the filters leave, landscape, with the heading and the years repeated at "
+          + "the top of every page. Choose <b>Save as PDF</b> in the print dialog for a file.")}"
+          >Print / PDF</button></div>
       <p class="cap">One row per project, with its start, end and length under the name. Bands are
         coloured by <strong>Period colours</strong> on the General assumptions tab, or by the
         project's own choice in its Periods table (Highlight), which wins; gray where neither
         sets one. Shaded darker as the period weight rises. The two DB locks are red —
-        they are what the period derivation hangs on. <strong>Hover any band or marker</strong> for detail.</p>
+        they are what the period derivation hangs on. <strong>Hover any band or marker</strong> for detail.
+        <strong>Print / PDF</strong> prints the same projects on landscape pages, the heading and
+        the years repeated at the top of each.</p>
       <div class="scrollx xl">${chartGantt(pids.slice().sort(byRank))}</div></div>
     <div class="panel" data-panel="stack-proj">
       <div class="phead"><h2>Monthly demand by project</h2>
@@ -14960,6 +15028,230 @@ function applyOverrideAll(plan, why){
     + (plan.mode === "set" ? `each set to ${plan.val}` : `each multiplied by ${plan.val}`)
     + `. They are ordinary override windows: change any of them in the table, then Save.`);
 }
+/* ============================================ the Project timeline, printed (R-73)
+
+   ASKED FOR FROM THE FIELD: the Overall tab's Project timeline on paper - the projects
+   the filters leave, as a PDF in landscape - with the section's heading repeated on every
+   page, so that a page from the middle of the print still says what it is and which year
+   is which.
+
+   THE SCREEN'S DRAWING CANNOT SIMPLY BE PRINTED. It is one picture of every row, and a
+   picture does not break between rows: printed, the browser cuts it wherever the page
+   ends - through the middle of a project - and the years at its head are on the first
+   page only. So the print is a layout of its own, drawn from the same model by the same
+   rules (the same projects in the same order, the same colours, the same milestones): one
+   small drawing per project, in the rows of a table whose head holds the title, what the
+   filters leave and the years. A browser repeats a table's head at the top of every page
+   it runs onto, and does not split a row it is told to keep whole - which is the whole of
+   what was asked, done by the thing that does it best.
+
+   AND THE BROWSER WRITES THE PDF - 'Save as PDF', or 'Microsoft Print to PDF', in its
+   print dialog - rather than this page drawing one by hand. That way every project name
+   prints in whatever script it is written in; a PDF made here would have to carry a font
+   for Korean to do the same, and nothing about the file leaves the machine either way.
+   The page is set to landscape for this print only, and everything is put back when the
+   dialog closes, printed or not. */
+
+const PTL = {W:1000, ROWH:34, AXH:32, title:null};
+const PTL_MONTH = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+/** The filters in force, in words: names for projects and people rather than their
+ *  identifiers, because this is read on paper by somebody who cannot hover over it. */
+function ptlFilters(){
+  const M = S.model, out = [];
+  for (const [k, set] of Object.entries(S.f)){
+    if (!set.size) continue;
+    const name = v => k === "proj" ? ((M.projects[v] || {}).project_name || v)
+                    : k === "pers" ? ((M.people[v] || {}).person_name || v) : v;
+    out.push(`${FILTER_LABEL[k] || k}: ${[...set].map(name).join(", ")}`);
+  }
+  return out;
+}
+
+/** The print, as HTML: the table whose head repeats, and the key after it. */
+function timelinePrintHTML(pids){
+  const M = S.model, C = S.calc;
+  const rows = pids.filter(p => M.projects[p]);
+  let lo = Infinity, hi = -Infinity;
+  for (const p of rows){
+    const pr = M.projects[p];
+    if (pr.start_date) lo = Math.min(lo, pr.start_date.getTime());
+    if (pr.end_date) hi = Math.max(hi, pr.end_date.getTime());
+  }
+  if (!rows.length || !isFinite(lo) || !isFinite(hi)) return "";
+  // Whole months either side, so the scale starts and ends on a month's edge.
+  const a = new Date(lo), z = new Date(hi);
+  const t0 = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1);
+  const t1 = Date.UTC(z.getUTCFullYear(), z.getUTCMonth() + 1, 1);
+  const W = PTL.W, x = t => ((t - t0) / (t1 - t0)) * W;
+  const nM = (z.getUTCFullYear() - a.getUTCFullYear()) * 12 + z.getUTCMonth() - a.getUTCMonth() + 1;
+  const perM = W / nM;
+  const f = v => v.toFixed(1);
+  const tNow = today().getTime(), nowOn = tNow >= t0 && tNow < t1;
+  const yearLines = [];
+  for (let y = a.getUTCFullYear() + 1; Date.UTC(y, 0, 1) < t1; y++) yearLines.push(x(Date.UTC(y, 0, 1)));
+
+  /* THE SCALE, in the head: the years, and the months under them where a month is wide
+     enough to name - quarters where it is not, the years alone where neither is. */
+  const ax = [`<svg viewBox="0 0 ${W} ${PTL.AXH}" preserveAspectRatio="xMidYMid meet" role="img" `
+    + `aria-label="Years and months">`];
+  for (let y = a.getUTCFullYear(); Date.UTC(y, 0, 1) < t1; y++){
+    const s = Math.max(t0, Date.UTC(y, 0, 1)), e = Math.min(t1, Date.UTC(y + 1, 0, 1));
+    const xs = x(s), xe = x(e);
+    // Named only where its stretch has room for the name - a year with two months on the
+    // scale would print '2031' half off the page.
+    if (xe - xs >= 34) ax.push(`<text class="pa-yr" x="${f((xs + xe) / 2)}" y="12" text-anchor="middle">${y}</text>`);
+  }
+  for (const xx of yearLines) ax.push(`<line class="pa-ystrong" x1="${f(xx)}" y1="0" x2="${f(xx)}" y2="${PTL.AXH}"/>`);
+  for (let i = 0; i < nM; i++){
+    const mi = (a.getUTCMonth() + i) % 12, xs = i * perM;
+    if (mi !== 0) ax.push(`<line class="pa-tick" x1="${f(xs)}" y1="${PTL.AXH - (mi % 3 ? 4 : 7)}" `
+      + `x2="${f(xs)}" y2="${PTL.AXH}"/>`);
+    if (perM >= 13)
+      ax.push(`<text class="pa-mo" x="${f(xs + perM / 2)}" y="${PTL.AXH - 6}" text-anchor="middle">${PTL_MONTH[mi]}</text>`);
+    else if (perM * 3 >= 16 && mi % 3 === 0)
+      ax.push(`<text class="pa-mo" x="${f(xs + perM * 1.5)}" y="${PTL.AXH - 6}" text-anchor="middle">Q${mi / 3 + 1}</text>`);
+  }
+  if (nowOn) ax.push(`<path class="pa-now" d="M${f(x(tNow) - 4)} ${PTL.AXH - 9} h8 l-4 6 z"/>`);
+  ax.push(`</svg>`);
+
+  /* ONE DRAWING PER PROJECT, on the same scale as the head - so each row can be kept
+     whole, and the years above line up with the bands below on every page. */
+  let wmax = 0;
+  for (const p of rows) for (const s of (M.periods[p] || [])) wmax = Math.max(wmax, num(s.weight) || 0);
+  wmax = wmax || 1;
+  const perUsed = new Set(), hlUsed = new Set(), H = PTL.ROWH;
+  const body = rows.map(p => {
+    const pr = M.projects[p];
+    const months = (pr.start_date && pr.end_date)
+      ? (pr.end_date.getUTCFullYear() - pr.start_date.getUTCFullYear()) * 12
+        + (pr.end_date.getUTCMonth() - pr.start_date.getUTCMonth()) + 1 : 0;
+    const g = [`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" `
+      + `aria-label="${att(`${pr.project_name || p}: its periods and milestones`)}">`];
+    for (const xx of yearLines) g.push(`<line class="pb-year" x1="${f(xx)}" y1="0" x2="${f(xx)}" y2="${H}"/>`);
+    for (const s of (M.periods[p] || [])){
+      if (!s.period_start || !s.period_end) continue;
+      const x0 = x(s.period_start.getTime()), x1 = x(s.period_end.getTime() + DAY);
+      const w = Math.max(1.2, x1 - x0 - 0.8);
+      const look = periodBandStyle(s, wmax);
+      if (look.hl) perUsed.add(look.hl);
+      g.push(`<rect class="pb-band" x="${f(x0)}" y="12" width="${f(w)}" height="${H - 15}" rx="1.5" `
+        + `style="${look.style}"/>`);
+      const dk = !look.hl || HIGHLIGHT_PALE.has(look.hl) ? " dk" : "";
+      if (w > s.period_name.length * 5.4 + 8)
+        g.push(`<text class="pb-lab${dk}" x="${f(x0 + w / 2)}" y="${f(12 + (H - 15) / 2 + 3.6)}" `
+          + `text-anchor="middle">${esc(s.period_name)}</text>`);
+    }
+    for (const [nm, dates] of Object.entries(M.milestones[p] || {}))
+      for (const d of dates){
+        if (!d) continue;
+        const xx = x(d.getTime()), key = KEY_MILESTONES.has(nm);
+        const hl = (M.msHighlight[p] || {})[`${nm}|${ymd(d)}`] || "";
+        if (hl) hlUsed.add(hl);
+        const w_ = (key || hl) ? 5.5 : 4.2, h_ = (key || hl) ? 9 : 7.5;
+        g.push(`<polygon class="pb-ms${key ? " key" : ""}${hl ? " hl-" + hl : ""}" points="${f(xx - w_)},1.5 `
+          + `${f(xx + w_)},1.5 ${f(xx)},${f(1.5 + h_)}"/>`);
+      }
+    if (nowOn) g.push(`<line class="pb-now" x1="${f(x(tNow))}" y1="0" x2="${f(x(tNow))}" y2="${H}"/>`);
+    g.push(`</svg>`);
+    const sub = [p, pr.project_type, pr.clinical_phase].filter(Boolean).join(" · ");
+    return `<tr><td class="ptl-name"><div class="pn">${esc(pr.project_name || p)}</div>`
+      + `<div class="ps">${esc(sub)}</div><div class="ps">${ymd(pr.start_date)} → ${ymd(pr.end_date)}`
+      + `${months ? ` · ${months} mo` : ""}</div></td><td class="ptl-bars">${g.join("")}</td></tr>`;
+  }).join("");
+
+  const filters = ptlFilters();
+  const total = Object.keys(M.projects).length;
+  const stamp = new Date(), tz = -stamp.getTimezoneOffset() / 60;
+  const when = `${ymd(new Date(stamp.getTime() - stamp.getTimezoneOffset() * 60000))} `
+    + `${String(stamp.getHours()).padStart(2, "0")}:${String(stamp.getMinutes()).padStart(2, "0")} `
+    + `(GMT${tz >= 0 ? "+" : ""}${tz})`;
+  const meta = `<b>${rows.length}</b> of ${total} project${total === 1 ? "" : "s"} · `
+    + (filters.length ? `Filters — ${esc(filters.join("; "))}` : "No filters — every project in the plan")
+    + ` · ${ymd(new Date(t0))} to ${ymd(new Date(t1 - DAY))}`
+    + (nowOn ? ` · ▼ today, ${todayLabel()}` : "");
+  const head = `<tr><th colspan="2" class="ptl-head"><div class="ptl-title"><span>Project timeline</span>`
+    + `<span class="ptl-file">${esc(S.fileName || "")} · printed ${esc(when)}</span></div>`
+    + `<div class="ptl-meta">${meta}</div></th></tr>`
+    + `<tr class="ptl-axisrow"><th class="ptl-name">Project</th><th class="ptl-axis">${ax.join("")}</th></tr>`;
+
+  // The key, once, after the last row: what a colour, a triangle and the dashed line are.
+  const seen = new Set();
+  for (const p of rows) for (const s of (M.periods[p] || [])) seen.add(s.period_name);
+  const sw = (style, cls) => `<svg class="pk-sw${cls ? " " + cls : ""}" viewBox="0 0 16 10"><rect x="0" y="1" `
+    + `width="16" height="8" rx="1.5" style="${style}"/></svg>`;
+  const tri = cls => `<svg class="pk-sw" viewBox="0 0 16 10"><polygon class="pb-ms${cls ? " " + cls : ""}" `
+    + `points="3,0.5 13,0.5 8,9.5"/></svg>`;
+  const key = [`<span>${sw(`fill:${PERIOD_GRAY}`)}period — gray where no colour is set, darker for a `
+    + `higher period weight</span>`]
+    .concat(HIGHLIGHT_WORDS.filter(t => perUsed.has(t)).map(t =>
+      `<span>${sw(`fill:${HIGHLIGHT_FILL[t]}`)}${esc(M.perHlLabels[t] || t)} period</span>`))
+    .concat([`<span>${tri("")}milestone</span>`, `<span>${tri("key")}DB lock — sets a period boundary</span>`])
+    .concat(HIGHLIGHT_WORDS.filter(t => hlUsed.has(t)).map(t =>
+      `<span>${tri("hl-" + t)}${esc(M.hlLabels[t] || t)}</span>`))
+    .concat(nowOn ? [`<span><svg class="pk-sw" viewBox="0 0 16 10"><line class="pb-now" x1="8" y1="0" `
+      + `x2="8" y2="10"/></svg>today</span>`] : []);
+  return `<div class="ptl"><table class="ptl-t"><colgroup><col class="c1"><col class="c2"></colgroup>`
+    + `<thead>${head}</thead><tbody>${body}</tbody></table>`
+    + `<div class="ptl-key"><b>Key</b> ${key.join("")}`
+    + `<span class="ptl-periods">Periods on this print: ${esc([...CLINICAL_PERIODS, ...OTHER_PERIODS]
+        .filter(n => seen.has(n)).join(", ") || "none")}</span></div></div>`;
+}
+
+/* The page for this print only: landscape, on whatever paper the dialog is set to, with
+   the page number at the foot - put in the head while printing and taken out after. */
+const PTL_PAGE = "@page{size:landscape;margin:9mm 9mm 11mm;"
+  + "@bottom-left{content:'PRAP — Project timeline';font:7pt sans-serif;color:#6b6b70}"
+  + "@bottom-right{content:'Page ' counter(page) ' of ' counter(pages);font:7pt sans-serif;color:#6b6b70}}";
+
+/** Get the print ready - the layout in the page, landscape set, the file's name offered -
+ *  without opening the dialog. Separate so the dialog is the only thing printTimeline()
+ *  adds, and so what it prints can be looked at without a printer. */
+function preparePrintTimeline(){
+  ptlCleanup();
+  const pids = activeProjects().slice().sort(byRank);
+  const html = pids.length ? timelinePrintHTML(pids) : "";
+  if (!html) return false;
+  let root = el("printroot");
+  if (!root){
+    root = document.createElement("div");
+    root.id = "printroot";
+    document.body.appendChild(root);
+  }
+  root.innerHTML = html;
+  const st = document.createElement("style");
+  st.id = "ptlpage";
+  st.textContent = PTL_PAGE;
+  document.head.appendChild(st);
+  document.body.classList.add("ptl-printing");
+  // 'Save as PDF' offers the page's title as the file's name.
+  PTL.title = document.title;
+  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+  document.title = `Project timeline ${ymd(d)} - ${fileBase(S.fileName, "PRAP")}`;
+  return true;
+}
+
+/** Everything put back: the screen never shows the print layout, and a later Ctrl+P of
+ *  the page itself is not landscape because this one was. */
+function ptlCleanup(){
+  document.body.classList.remove("ptl-printing");
+  const st = el("ptlpage");
+  if (st) st.remove();
+  const root = el("printroot");
+  if (root) root.innerHTML = "";
+  if (PTL.title !== null){ document.title = PTL.title; PTL.title = null; }
+}
+
+function printTimeline(){
+  if (!S.model) return;
+  if (!preparePrintTimeline()){
+    showBanner("bad", "Nothing to print — no project matches the current filters, or the "
+      + "projects that do carry no dates. Reset the filters, or give the projects their dates.");
+    return;
+  }
+  window.addEventListener("afterprint", ptlCleanup, {once:true});
+  window.print();
+}
 /* ============================================================ 14. wiring */
 
 /* Re-rendering a panel replaces its DOM, and a fresh element starts at the top left.
@@ -15905,6 +16197,7 @@ document.addEventListener("click", e => {
     }
     if (act.dataset.act === "prulestd") layOutStandardRules(act.dataset.type);
     if (act.dataset.act === "ppwall") openOverrideAll(act.dataset.sid);   // R-72
+    if (act.dataset.act === "printtl") printTimeline();                    // R-73
     /* R-71: a period given a rule of this type's own, in place of the one it follows -
        started from that one, with the caret in its first day count. */
     if (act.dataset.act === "pruleover"){

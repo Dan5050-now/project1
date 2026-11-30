@@ -76,12 +76,18 @@ function renderOverall(){
       <div class="scrollx fit">${projectLines(pids)}</div></div>
     <div class="panel" data-panel="timeline">
       <div class="phead"><h2>Project timeline</h2>
-        <span class="scope k">${pids.length} project(s)</span></div>
+        <span class="scope k">${pids.length} project(s)</span>
+        <button class="btn tiny" data-act="printtl" data-tip="${att("<b>Print / PDF</b><br>The "
+          + "projects the filters leave, landscape, with the heading and the years repeated at "
+          + "the top of every page. Choose <b>Save as PDF</b> in the print dialog for a file.")}"
+          >Print / PDF</button></div>
       <p class="cap">One row per project, with its start, end and length under the name. Bands are
         coloured by <strong>Period colours</strong> on the General assumptions tab, or by the
         project's own choice in its Periods table (Highlight), which wins; gray where neither
         sets one. Shaded darker as the period weight rises. The two DB locks are red —
-        they are what the period derivation hangs on. <strong>Hover any band or marker</strong> for detail.</p>
+        they are what the period derivation hangs on. <strong>Hover any band or marker</strong> for detail.
+        <strong>Print / PDF</strong> prints the same projects on landscape pages, the heading and
+        the years repeated at the top of each.</p>
       <div class="scrollx xl">${chartGantt(pids.slice().sort(byRank))}</div></div>
     <div class="panel" data-panel="stack-proj">
       <div class="phead"><h2>Monthly demand by project</h2>

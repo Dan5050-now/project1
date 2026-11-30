@@ -128,7 +128,7 @@
 <div class="wrap">
 
 <header>
-  <p class="kicker">PM_APP 1.44 · Windows</p>
+  <p class="kicker">PM_APP 1.45 · Windows</p>
   <h1>PM_APP 배포와 첫 실행</h1>
   <p class="dek">어느 PC에 어떤 폴더를 두고, 어떤 순서로 실행하는지. <strong>사용자 PC에는 아무것도 설치하지 않습니다</strong> — 파이썬이 없는 PC도 포함해서입니다.</p>
   <dl class="facts">
@@ -138,6 +138,11 @@
     <div><dt>사용자 1인 소요</dt><dd>2~3분</dd></div>
   </dl>
 </header>
+
+<div class="note"><span class="lbl">1.45에서 달라진 것</span>
+<p><strong>Project timeline 을 인쇄하거나 PDF 로 저장합니다.</strong> Overall 탭 <strong>Project timeline</strong> 칸 오른쪽 위의 <strong>Print / PDF</strong> 단추를 누르면 브라우저의 인쇄 창이 열립니다. 대상(프린터)에서 <strong>PDF로 저장</strong>(또는 Microsoft Print to PDF)을 고르면 PDF 파일이 됩니다 — 파일 이름은 "Project timeline 날짜 - 파일이름" 으로 제안됩니다.</p>
+<p><strong>필터로 걸러진 과제만, 가로 방향으로.</strong> 화면과 같은 과제를 같은 순서로 한 과제당 한 줄씩 인쇄하며, 한 줄은 페이지 사이에서 잘리지 않습니다. 여러 페이지가 되면 <strong>제목 · 적용된 필터 · 기간 · 연도와 월 눈금</strong>이 <strong>모든 페이지 맨 위에 반복</strong>되고, 아래에 "Page 1 of 5" 같은 쪽 번호가 붙습니다. 기간 색 · 마일스톤 · DB lock(빨강) · 오늘(점선)은 화면과 같고, 마지막에 범례가 나옵니다. 화면이 어두운 테마여도 인쇄는 밝은 색으로 나옵니다.</p>
+<p>인쇄 창을 닫으면(인쇄하든 취소하든) 화면은 그대로입니다. <strong>파일 구조와 숫자는 달라지지 않습니다.</strong></p></div>
 
 <div class="note"><span class="lbl">1.44에서 달라진 것</span>
 <p><strong>맨 위 정보 칸이 한 줄로 접힙니다.</strong> 계획을 열면 이슈 · 저장 칸이 한 줄만 차지합니다 — 왼쪽에 <strong>Must fix</strong> · <strong>May keep</strong> · <strong>Warning</strong> 이슈 수, 오른쪽에 저장 상태와 <strong>Save</strong> · <strong>Leave without change</strong> 단추. 수를 누르면 Data issues 탭에서 그 수준의 이슈만 보입니다. 메시지 전문과 저장 안내 문장은 오른쪽 끝 <strong>Details</strong> 로 펼치고 <strong>Less</strong> 로 다시 접으며, 고른 상태는 이 PC 에 기억됩니다. 접힌 동안 새 메시지(예: 입력 거부 사유, 저장 결과)는 화면 <strong>오른쪽 아래</strong>에 몇 초 동안 떴다가 사라집니다 — ✕ 로 바로 닫을 수 있고, 메시지가 그 아래 화면을 누르는 것을 막지 않습니다.</p>
@@ -302,7 +307,7 @@
   <li><div>
     <b>런타임을 앱 폴더에 넣고 압축본 만들기</b>
     <pre><code>python tools\bundle_runtime.py python-3.13.15-embed-amd64.zip --zip</code></pre>
-    <p><code>dist\PM_APP_python_v1.44_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
+    <p><code>dist\PM_APP_python_v1.45_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
     <p><strong>파이썬 압축을 푸는 일은 여기서 끝납니다.</strong> 이 명령이 1번에서 받은 zip 을 앱 폴더 안 <code>runtime\</code> 으로 풀어 넣고, 그 상태를 통째로 다시 압축합니다. 사용자 PC에서는 파이썬을 다시 풀 일이 없습니다.</p>
     <div class="note stop"><span class="lbl">이 순서를 반드시 지키십시오</span>
     <p><code>build_python_app.py --zip</code> 으로 압축하지 마십시오. 그 명령은 <strong>먼저 다시 빌드</strong>하는데, 다시 빌드하면 앱 폴더가 비워지면서 <strong>런타임도 함께 지워집니다.</strong> 그렇게 만든 압축본에는 런타임이 없고, 아무 경고도 없습니다.</p>
@@ -337,7 +342,7 @@
 <ol class="steps">
   <li><div>
     <b>압축본을 내 PC로 복사</b>
-    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.44_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
+    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.45_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
   </div></li>
 
   <li><div>
@@ -369,7 +374,7 @@
   <li><div>
     <b>PM_APP.cmd 더블클릭</b>
     <p>검은 창이 뜨고 브라우저가 열립니다. 창에는 이렇게 나옵니다.</p>
-    <pre class="out"><code>  version      1.44
+    <pre class="out"><code>  version      1.45
   application  C:\Users\...\Documents\PM_APP
   your data    C:\Users\...\Documents\PM_APP\data\users\&lt;내계정&gt;
   chosen by    3 - writable data\ beside the application
@@ -502,7 +507,7 @@
 <p><strong>폴더를 지우면 끝입니다.</strong> 레지스트리에 남는 것도, PATH에 더해진 것도, 시작 프로그램에 등록된 것도 없습니다. 공유 폴더의 계획서는 그대로 남습니다.</p>
 
 <footer>
-  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.44 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
+  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.45 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
 </footer>
 
 </div>

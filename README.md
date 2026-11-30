@@ -320,8 +320,13 @@ document through the manifest rather than by sorting filenames.
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.81.xlsx` — **current.** 115 requirements, 42 live
-  validation rules, source schema version 18. The latest change is **R-72**, five requests:
+- `docs/PRAP_Development_Plan_v2.82.xlsx` — **current.** 116 requirements, 42 live
+  validation rules, source schema version 18. The latest change is **R-73**: **the Project
+  timeline can be printed** — *Print / PDF* at the top right of the Overall tab's Project
+  timeline prints the projects the filters leave on landscape pages through the browser's
+  print dialog (*Save as PDF* makes the file), one row per project kept whole, with the
+  section's head — title, filters, dates covered, years and months — repeated on every
+  page and the pages numbered (`REQ-DSH-40`). Before it, **R-72**, five requests:
   **the band at the top is folded** to one row while a plan is open — how many open issues
   must be fixed, may be kept or are warnings, each opening its level on Data issues, and
   the save controls; **Details** opens the rest, and a message given while it is folded
@@ -500,7 +505,10 @@ document through the manifest rather than by sorting filenames.
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.50.xlsx` — **current specification.** Schema 18.
+- `docs/PRAP_Programming_Specification_v1.51.xlsx` — **current specification.** Schema 18.
+  Records the printed timeline (`ui/13h_print.js`: `printTimeline`, `preparePrintTimeline`,
+  `timelinePrintHTML`, `ptlCleanup`; `#printroot`, the `@page` set for the print only)
+  (R-73).
   Records the folded band (`bandState`, `flashBanner`, `#bandmini`), the tab counts
   (`tabCounts`), the explanations at each section's foot (`foldAbout`, `details.about`)
   and the override for every assignment (`ui/13g_override.js`: `overrideAllPlan`,
@@ -542,7 +550,9 @@ document through the manifest rather than by sorting filenames.
   and states the quantity it had been missing: the Overall tab's cost follows
   `projects + people` rows × horizon months, so 50 × 200 and 100 × 150 are the same
   rendering problem.
-- `docs/PRAP_UI_Component_List_v2.16.xlsx` — **current component list.** Adds `G-17`,
+- `docs/PRAP_UI_Component_List_v2.17.xlsx` — **current component list.** Adds `O-18`,
+  Print / PDF of the Project timeline (R-73).
+- `docs/PRAP_UI_Component_List_v2.16.xlsx` — superseded component list. Adds `G-17`,
   the band folded; `G-18`, the tabs in order and counted; `G-19`, About this section; and
   `S-10`, the weight override for every assignment; `G-14` and `G-16` amended (R-72).
 - `docs/PRAP_UI_Component_List_v2.15.xlsx` — superseded component list. Adds `A-08`, a

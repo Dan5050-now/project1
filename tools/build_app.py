@@ -66,6 +66,7 @@ PARTS = [
     "ui/13e_card.js",
     "ui/13f_issues.js",
     "ui/13g_override.js",
+    "ui/13h_print.js",
     "shell/web/14a_wiring.js",
     "storage/web/load.js",
     "shell/web/14b_wiring.js",

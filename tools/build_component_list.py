@@ -30,7 +30,7 @@ rendering budget; so X-04 is now NOT BUILT AND NOT REQUIRED, with its figures. M
 
     python tools/build_component_list.py
 
-Output: docs/PRAP_UI_Component_List_v2.16.xlsx
+Output: docs/PRAP_UI_Component_List_v2.17.xlsx
 """
 
 from pathlib import Path
@@ -40,8 +40,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.16"
-DATE = "2026-11-29"
+VERSION = "2.17"
+DATE = "2026-11-30"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
 
@@ -662,6 +662,17 @@ C = [
      "stands for. A place the type never has offers nothing. Rows & editing still lists the "
      "rows, with their notes and a delete for each.",
      "REQ-DSH-31", A, "", "R-69."),
+    ("O-18", "Overall", "[NEW v2.17] Print / PDF of the Project timeline",
+     "A button at the top right of the Project timeline, before Full screen. It opens the "
+     "browser's print dialog - Save as PDF makes the file - with the projects the filters "
+     "leave, in the section's order, on landscape pages: each project a row kept whole, its "
+     "name, identifier, type, phase and dates beside its bands, milestones and today; the "
+     "head - title, file and time printed, n of N projects and the filters, the dates "
+     "covered, the years with months or quarters - at the top of every page, and the page "
+     "number at the foot; a key after the last row. Light colours whatever the screen's "
+     "theme. Nothing on screen changes, and the page is put back when the dialog closes. "
+     "With nothing to print it says so and opens no dialog.",
+     "REQ-DSH-40", A, "", "R-73."),
     ("O-17", "Overall", "[NEW v2.13] Names open their cards",
      "In Resource by project and Resource by person a project's or a person's name - on its "
      "own row and on the rows folded under another - is a link to its card, where it can be "
