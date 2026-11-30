@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.53"
+DOC_VERSION = "1.54"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.84.xlsx"
+PLAN = "PRAP_Development_Plan_v2.85.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,17 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.54", "2026-11-30", "Claude Code", "Dan",
+         "R-76, REQ-PRJ-12 amended. No schema change. core/05_model.js: RULE_CLASS gains "
+         "'V-15': 'conditional', so refuses() is false for it - never refused at a cell edit, "
+         "named by askConfirm() at Save - and issueLevel() files it under May keep. V-15 tests "
+         "the name against periodOrder(M, project_type) - the plan's period_name_clinical / "
+         "period_name_others list, the built-in set where the plan has none - instead of the "
+         "built-in set, and its message says the name is kept and, where stdWeight() has "
+         "nothing for it, that its months are calculated at 1.00. V-19 is raised only for a "
+         "listed name. V-41's text no longer says such a period would be refused. "
+         "ui/13f_issues.js issueQuick(): V-15 offers Open Value lists (gen-lists), not the "
+         "period generator. tools/prap_io.py: the same class, list and V-19 rule.", "Draft"],
         ["1.53", "2026-11-30", "Claude Code", "Dan",
          "R-75, REQ-DSH-30, REQ-IMP-12 and REQ-NFR-05 amended. No schema change. "
          "shell/web/14b_wiring.js: SUGG and CAL choose on 'click', not 'mousedown' - the press "
@@ -1271,7 +1282,7 @@ rules = [
     ["V-12", "Warning", "A project's periods leave a gap or do not cover its full span.", "Project PRJ-006: 2026-07-01 to 2026-07-31 belongs to no period. Those months are calculated at weight 1.00."],
     ["V-13", "Warning", "A denormalised name does not match its master row.", "Assignment ASG-014 records person_name 'Kim' but PSN-001 is 'Kim S.'. The master value is used."],
     ["V-14", "Error / Warning", "A boundary milestone is out of chronological order, or a milestone falls outside the project window.", "Project PRJ-003: 'First SIV' 2025-12-01 precedes 'CTA submission' 2026-01-15, so periods cannot be derived."],
-    ["V-15", "Error", "A period_name not in the set for that project's type.", "Project PRJ-006 is type 'Others' but has a period named 'Conduct (final)'. Valid: Planning, Develop, Close."],
+    ["V-15", "Error (conditional, R-76)", "A period_name not in the period list for that project's kind on General assumptions - the plan's Lists, else the built-in set. Kept as entered; no V-19 beside it.", "Project PRJ-006 has a period named 'Hand-over', which is not one of the periods of an 'Others' project on General assumptions (Planning, Develop, Close). It is kept as entered. [Before R-76: 'Project PRJ-006 is type 'Others' but has a period named 'Conduct (final)'. Valid: Planning, Develop, Close.']"],
     ["V-16", "Error", "A clinical trial lacking CTA submission or any DB lock.", "Project PRJ-007 has no DB lock milestone, so its periods cannot be derived. Enter them manually or add the milestone."],
     ["V-17", "Error", "An edit would orphan a reference (see sheet 07).", "PSN-001 cannot be deleted: 3 assignments still refer to it."],
     ["V-18", "Error", "Within a project, period_name is not unique, or period_seq is duplicated.", "Project PRJ-003: period_name 'Conduct (final)' appears 2 times; (project_id, period_name) must be unique. period_seq must also be unique - it fixes their order."],

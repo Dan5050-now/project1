@@ -17,8 +17,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-DOC_VERSION = "2.84"
-DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.73, source schema 18 - Gate 4 "
+DOC_VERSION = "2.85"
+DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.74, source schema 18 - Gate 4 "
               "refinements, the work scope and the biosimilar split, the shared-role division, "
               "the delivered default assumptions, milestone and period highlighting, and the "
               "manager's review of issues.")
@@ -398,6 +398,22 @@ rows = [
      "from 731 to 4,334 FTE-months, which is the demand it always described and never "
      "showed.",
      "Superseded by v2.41"],
+    [f"{MARK_NEW}2.85", "2026-11-30", "Claude Code", "Pending",
+     "R-76, FROM THE FIELD: a period entered on a project with a name that is not one of the "
+     "periods on General assumptions was a 'Must fix' - Save was refused until it was renamed. "
+     "It is now 'May keep'. V-15 is CLASS CONDITIONAL: the row is sound, what the name lacks is "
+     "an assumption (a standard, role factors), so it is reported, Save names it and asks, and "
+     "the user may keep it. It reads the period list on General assumptions (the plan's Lists; "
+     "the built-in set where there is none), so a name added there is a known period, and it "
+     "says what the name lacks - with no standard stated, its months are calculated at a "
+     "standard of 1.00. V-19 is no longer raised beside it for the same name: V-19 is for a "
+     "LISTED period whose standard is missing, and stays a must (REQ-PRJ-12 amended; V-15 in "
+     "the rule register). On the Data issues tab its one-step fix is the period list, not "
+     "deriving the periods again, which would throw the new period away. The Python "
+     "reference is the same. No schema change; no figure moves for a plan without such a "
+     "period. tools/test_r76.py is new: 16 checks, one proved by putting the fault back. "
+     "Python edition 1.48.",
+     "Issued for review"],
     [f"{MARK_NEW}2.84", "2026-11-30", "Claude Code", "Pending",
      "R-75, FROM THE FIELD. (1) In a project's or a person's card, choosing a value from a "
      "value list, or a day from the calendar, took the user off the card - it closed, and the "
@@ -420,7 +436,7 @@ rows = [
      "or calendar whose field is redrawn away closes. The Python reference reads yyyymmdd the "
      "same way. No schema change; no figure moves. tools/test_r75.py is new: 28 checks, two "
      "proved by putting the fault back. Python edition 1.47.",
-     "Issued for review"],
+     "Superseded by v2.85"],
     [f"{MARK_NEW}2.83", "2026-11-30", "Claude Code", "Pending",
      "R-74, FROM THE FIELD: 'Print / PDF' printed the whole Overall tab instead of the "
      "timeline laid out as the sample. CAUSE: R-73 laid the print out inside the page, hid "
@@ -2746,7 +2762,7 @@ reqs = [
     ["REQ-PRJ-05", "Project data", "Each project records a timeline: start date, major milestone dates, and total period.", "Must", "Requester", "2"],
     ["REQ-PRJ-07", "Project data", "The project record accepts further project-related information without a schema change (free/extension columns).", "Should", "Requester", "2"],
     ["REQ-PRJ-08", "Project data", "Total period is derived from start and end dates rather than typed by hand, so it cannot contradict the timeline.", "Should", "Derived", "2"],
-    [f"{MARK_CHG}REQ-PRJ-12", "Project data", "The set of periods a project carries depends on its type: either clinical trial type uses Before-Start-up / Start-up / Conduct (interim) / Close-out (interim) / Conduct (final) / Close-out (final) / After Close-out (final); 'Others' uses Planning / Develop / Close. No name occurs twice in one project.", "Must", "Q-18, Q-23, R-02, R-11", "2"],
+    [f"{MARK_CHG}REQ-PRJ-12", "Project data", "The set of periods a project carries depends on its type: either clinical trial type uses Before-Start-up / Start-up / Conduct (interim) / Close-out (interim) / Conduct (final) / Close-out (final) / After Close-out (final); 'Others' uses Planning / Develop / Close. No name occurs twice in one project. The set is the one on General assumptions - the plan's own period lists, the built-in set where it has none - and a period a user enters under another name is kept: reported, asked about at Save, and calculated at a standard of 1.00 until the lists and the standards carry it (V-15, conditional, R-76).", "Must", "Q-18, Q-23, R-02, R-11, R-76", "2"],
     [f"{MARK_NEW}REQ-PRJ-13", "Project data", "A milestone name may occur more than once in one project. 'Inspection' in particular may record several events; the others are expected once.", "Must", "R-01", "2"],
     [f"{MARK_NEW}REQ-PRJ-16", "Project data", "The colour each PERIOD is drawn in is a standing assumption: one default per period name, held on the PeriodHighlight sheet and edited on the General assumptions tab, applies to every project. A project's own choice for one of its periods (REQ-PRJ-15) wins over the default; a period with neither is gray. The defaults reach periods derived from milestones too. A colour changes no figure; a default that cannot be applied is reported (V-39).", "Should", "R-60", "4"],
     [f"{MARK_NEW}REQ-PRJ-17", "Project data", "THE HIGHLIGHT PALETTE OFFERS AT LEAST TWELVE DISTINCT COLOURS - thirteen: red, orange, yellow, lime, green, teal, cyan, blue, navy, purple, magenta, pink, brown - for milestones (REQ-PRJ-14) and periods (REQ-PRJ-15, REQ-PRJ-16) alike. Each is defined for both themes and no two are close in either. Every colour can be chosen in any workbook, including one whose Lists predate the palette, and the chooser shows each as a swatch. The colour word is read as a word, the first one named winning.", "Should", "R-64", "4"],
@@ -3179,7 +3195,7 @@ rules = [
     [f"{MARK_CHG}V-12", "A project's periods leave no gap and no overlap across its timeline. The full set need not be present - a period may be legitimately omitted (REQ-CAL-12).", "Warning - months with no period use weight 1.00 and are listed (REQ-CAL-10)."],
     [f"{MARK_NEW}V-13", "Denormalised project_name / person_name match their master row.", "Warning - the master value wins and the copy is refreshed."],
     [f"{MARK_CHG}V-14", "A milestone date falls inside its project's start..end window, and the boundary milestones appear in chronological order. Repeated 'Inspection' rows are exempt from the uniqueness part of this check.", "Error for period-defining milestones - the derivation cannot run. Warning for markers."],
-    [f"{MARK_NEW}V-15", "A period_name belongs to the period set of its project's type.", "Error - a 'Planning' period on a clinical trial is a category mistake, not a typo."],
+    [f"{MARK_CHG}V-15", "A period_name belongs to the period set of its project's type - the period list on General assumptions, or the built-in set where the plan has none.", "Error, CLASS CONDITIONAL (R-76): reported, never refusing the row, and named at Save so the user can keep it knowingly. A team may add a period of its own to a project, and the row is sound; what the name lacks is an assumption - no standard and no role factors are kept under it - so the message says its months are calculated at a standard of 1.00, and V-19 is not raised beside it. Was a must: 'a Planning period on a clinical trial is a category mistake, not a typo' - which it still is, and it is still reported; the decision is the user's."],
     [f"{MARK_NEW}V-16", "A clinical trial carries the milestones the derivation needs: CTA submission, and at least one DB lock.", "Error - without them no period boundary can be computed."],
     [f"{MARK_CHG}V-18", "Within a project, period_name is unique, and period_seq is unique.", "Error - since R-11 the key is (project_id, period_name), so a repeated name is a duplicate key rather than a legitimate second stretch. period_seq stays unique because it carries the order."],
     [f"{MARK_CHG}V-19", "A clinical trial carries a clinical_phase, and PeriodFTEStandard has rows for that phase. Not applied to 'Others' projects, whose weights are entered directly.", "Error - since Q-26 the phase selects the weights, so a missing phase leaves the project unweighted."],
@@ -3735,6 +3751,7 @@ r = note(ws, r, "Raised after Gate 1, so these are handled as a numbered change 
                 "file-reselection nuisance. Renumbering either now would invalidate the approval signatures "
                 "and cross-references already given against these IDs.")
 chg = [
+    ["R-76", "Data issues", "A new period entered with a name that is not pre-defined on General assumptions is reported as 'Must fix'; it should be 'May keep'.", "Applied. V-15 is conditional: reported, named at Save and kept if the user says so, under May keep on the Data issues tab; it reads the period list on General assumptions and says the name's months take a standard of 1.00; V-19 is not raised beside it. Its one-step fix is the period list (REQ-PRJ-12). No schema change.", "Applied"],
     ["R-75", "Dashboard", "(1) In a project's or a person's pop-up, after selecting a value from a value list - or a day with the calendar - the app moved to a different page; it should stay until all edits are done. Check every control where a value is selected from a list. (2) The calendar pop-up changes size, which is inconvenient: fix its size and location, and allow a date to be entered as yyyymmdd (e.g. '20261130').", "Applied. A value or a day is chosen by the click, and the card closes only for a press and release on its backdrop, so a pick leaves the card open on its record (REQ-DSH-30); every list checked. The calendar is six weeks every month at a fixed width, on the side of the cell chosen when it opens (REQ-IMP-12). yyyymmdd is a date wherever one is typed or read (REQ-NFR-05), the team dialog's From and To included, which now use the same calendar (REQ-DSH-23). No schema change.", "Applied"],
     ["R-74", "Dashboard", "The printed page carries all of the Overall tab's information; print only the Project timeline, as in the sample PDF (Project_timeline_sample_A4.pdf).", "Applied. The print is a document of its own in a frame out of sight - the timeline and nothing else - printed from there; the page is never touched, so the browser's early 'afterprint' and a redrawn preview can no longer bring the Overall tab back (REQ-DSH-40). No schema change.", "Applied"],
     ["R-73", "Dashboard", "Add a way to print the Overall tab's Project timeline: the filtered projects, as a PDF in landscape; where the timeline runs past one page, repeat the section's header information on the following pages so it is clear where the rows sit. A new button at the top right of the section.", "Applied. 'Print / PDF' prints a layout of its own - one row per project, kept whole - whose head (title, filters, dates covered, years and months) repeats on every page, numbered, landscape, through the browser's print dialog (REQ-DSH-40). No schema change.", "Applied"],

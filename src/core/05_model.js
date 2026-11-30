@@ -91,7 +91,10 @@ function absorbedInto(M, proj, periodName, roleName){
    and the reference implementations must classify a finding the same way the browser
    does - and because the register in the plan is where a reader looks to find out which
    of their errors will stop them. */
-const RULE_CLASS = {"V-03":"conditional", "V-23":"conditional",
+/* V-15 is CONDITIONAL from R-76: a period named as the plan's lists do not name it is a
+   period somebody chose to add, and the row is sound - what it lacks is an assumption
+   (its standard, its role factors), which is exactly what conditional means. */
+const RULE_CLASS = {"V-03":"conditional", "V-23":"conditional", "V-15":"conditional",
                     "V-12":"incomplete",  "V-16":"incomplete",
                     "V-36":"incomplete"};
 function ruleClass(rule){ return RULE_CLASS[rule] || "must"; }
@@ -621,7 +624,7 @@ function validate(M, F){
         add("warning","V-41","PeriodRule",r.__row, `${who}: '${r.period_name}' is not one of the `
           + `periods of a ${CLINICAL_TYPES.has(r.project_type) ? "clinical trial" : "'Others' project"} `
           + `(${periodOrder(M, r.project_type).join(", ")}), so a derived period of that name would `
-          + `be refused (V-15).`);
+          + `be one the lists do not have (V-15).`);
       for (const [side, mc, oc] of [["start", "start_milestone", "start_offset_days"],
                                     ["end", "end_milestone", "end_offset_days"]]){
         const m = r[mc], o = num(r[oc]);
@@ -700,7 +703,9 @@ function validate(M, F){
         add("error","V-12","ProjectPeriod","",`Project ${pid} has no periods.`);
       continue;
     }
-    const allowed = CLINICAL_TYPES.has(proj.project_type) ? CLINICAL_PERIODS : OTHER_PERIODS;
+    /* The periods General assumptions lists for this kind of project (R-76) - the built-in
+       set where the plan lists none - so a name added to that list is a known period. */
+    const allowed = periodOrder(M, proj.project_type);
     const names = segs.map(s => s.period_name);
     for (const n of new Set(names)) if (names.filter(x => x === n).length > 1)
       add("error","V-18","ProjectPeriod","",
@@ -711,10 +716,25 @@ function validate(M, F){
       add("error","V-18","ProjectPeriod","",`Project ${pid}: period_seq is duplicated.`);
     let prevEnd = null;
     for (const s of segs){
-      if (!allowed.includes(s.period_name))
+      /* A NAME THE LISTS DO NOT HAVE IS KEPT, AND SAID (R-76): a team may add a period of
+         its own to a project, and the row is sound. What the name has not got is an
+         assumption - no standard, no role factors, both kept under the listed names - so
+         its months are worked out at the 1.00 fallback, and that is what is said, once,
+         here; V-19 below is for a LISTED period whose standard is missing. Save asks
+         before keeping it, and the Data issues tab has it under May keep. */
+      const listed = allowed.includes(s.period_name);
+      if (!listed){
+        const noStd = CLINICAL_TYPES.has(proj.project_type) && proj.clinical_phase
+          && stdWeight(M, proj, s.period_name) === undefined;
         add("error","V-15","ProjectPeriod","",
-          `Project ${pid} is type '${proj.project_type}' but has a period named '${s.period_name}'. `
-          + `Valid: ${allowed.join(", ")}.`);
+          `Project ${pid} has a period named '${s.period_name}', which is not one of the periods `
+          + `of ${CLINICAL_TYPES.has(proj.project_type) ? "a clinical trial" : "an 'Others' project"} `
+          + `on General assumptions (${allowed.join(", ")}). It is kept as entered`
+          + (noStd ? `; with no standard stated for it, its months are calculated at a standard `
+                     + `of 1.00` : "")
+          + `. Add the name to the period list - and its standard - if it is a period the plan `
+          + `should know.`);
+      }
       if (s.period_end < s.period_start)
         add("error","V-05","ProjectPeriod","",`Project ${pid} period ${s.period_seq}: end before start.`);
       if (prevEnd){
@@ -726,7 +746,7 @@ function validate(M, F){
           `Project ${pid}: periods overlap at ${s.period_name}.`);
       }
       prevEnd = s.period_end;
-      if (CLINICAL_TYPES.has(proj.project_type) && proj.clinical_phase &&
+      if (listed && CLINICAL_TYPES.has(proj.project_type) && proj.clinical_phase &&
           stdWeight(M, proj, s.period_name) === undefined)
         add("error","V-19","PeriodFTEStandard","",
           `Project ${pid}: no standard weight for ${proj.project_type} / ${proj.clinical_phase} / `

@@ -662,7 +662,9 @@ function issueLoadEditor(it){
 function issueQuick(it){
   const M = S.model, pid = it.rec.project[0], pr = pid ? M.projects[pid] : null, out = [];
   const r = it.rule;
-  if (pr && (r === "V-12" || r === "V-16" || r === "V-06" || r === "V-15" || r === "V-18"
+  /* Not for V-15 (R-76): a period the lists do not name is one somebody added, and
+     deriving the periods again would throw it away. Its way on is the period list. */
+  if (pr && (r === "V-12" || r === "V-16" || r === "V-06" || r === "V-18"
              || (r === "V-05" && it.sheet === "ProjectPeriod")))
     out.push(periodGenButton(pr, pid));
   if (pr && (r === "V-16" || r === "V-14" || r === "V-20" || r === "V-21"))
@@ -679,6 +681,7 @@ function issueQuick(it){
     out.push(`<button class="btn tiny" data-team="${att(pid)}">Change team</button>`);
   const g = r === "V-03" || r === "V-23" || r === "V-29" ? ISSUE_GEN_PANEL.RoleFactor
     : r === "V-19" || r === "V-27" ? ISSUE_GEN_PANEL.PeriodFTEStandard
+    : r === "V-15" ? ISSUE_GEN_PANEL.Lists
     : !it.raw && ISSUE_GEN_PANEL[it.sheet] ? ISSUE_GEN_PANEL[it.sheet]
     : r === "V-30" ? ISSUE_GEN_PANEL.Config : null;
   if (g) out.push(`<button class="btn tiny" data-iss-go="${g[0]}">Open ${esc(g[1])}</button>`);

@@ -30,7 +30,7 @@ rendering budget; so X-04 is now NOT BUILT AND NOT REQUIRED, with its figures. M
 
     python tools/build_component_list.py
 
-Output: docs/PRAP_UI_Component_List_v2.19.xlsx
+Output: docs/PRAP_UI_Component_List_v2.20.xlsx
 """
 
 from pathlib import Path
@@ -40,7 +40,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.19"
+VERSION = "2.20"
 DATE = "2026-11-30"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
@@ -608,8 +608,10 @@ C = [
      "An issue put right leaves the list and is said to be Resolved. Not narrowed by the "
      "page's filters. The tab carries the count of open must-fix, may-keep and warning "
      "issues, red while anything must be fixed. [CHANGED v2.16, R-72] Before General "
-     "assumptions now, not after it - see G-18.",
-     "REQ-DSH-29", A, "", "R-69."),
+     "assumptions now, not after it - see G-18. [CHANGED v2.20, R-76] A period whose name is "
+     "not on the period list (V-15) is May keep, not Must fix, and its one-step fix is Open "
+     "Value lists - not deriving the periods again, which would throw the new period away.",
+     "REQ-DSH-29", A, "", "R-69, R-76."),
     ("G-15", "Global", "[NEW v2.13] Version information",
      "The first section of General assumptions: the application's version, the controlled "
      "documents it was built against, and the loaded workbook's schema against the one it "

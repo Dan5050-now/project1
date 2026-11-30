@@ -812,7 +812,7 @@ def recompute_derived(M):
 #   conditional  the row is sound, something it depends on is missing - the application
 #                asks, and the user may keep it
 #   incomplete   the row is still being built - reported, never questioned
-RULE_CLASS = {"V-03": "conditional", "V-23": "conditional",
+RULE_CLASS = {"V-03": "conditional", "V-23": "conditional", "V-15": "conditional",
               "V-12": "incomplete", "V-16": "incomplete"}
 
 
@@ -965,7 +965,7 @@ def validate(M):
         elif p not in period_order(M.lists, t):
             M.add("warning", "V-41", "PeriodRule", r.get("__row", ""),
                   f"{who}: '{p}' is not one of the periods of this type, so a derived period "
-                  f"of that name would be refused (V-15).")
+                  f"of that name would be one the lists do not have (V-15).")
         for side, mc, oc in (("start", "start_milestone", "start_offset_days"),
                              ("end", "end_milestone", "end_offset_days")):
             m, o = r.get(mc), _as_num(r.get(oc))
@@ -1046,7 +1046,8 @@ def validate(M):
             if not any(f["rule"] == "V-16" and pid in f["msg"] for f in M.findings):
                 M.add("error", "V-12", "ProjectPeriod", "", f"Project {pid} has no periods.")
             continue
-        allowed = CLINICAL_PERIODS if proj.get("project_type") in CLINICAL_TYPES else OTHER_PERIODS
+        # The plan's own period list for this kind of project, as the browser reads it (R-76).
+        allowed = period_order(M.lists, proj.get("project_type"))
         names = [s.get("period_name") for s in segs]
         for n in set(names):
             if names.count(n) > 1:
@@ -1058,10 +1059,14 @@ def validate(M):
                   f"Project {pid}: period_seq is duplicated.")
         prev_end = None
         for s in segs:
-            if s.get("period_name") not in allowed:
+            listed = s.get("period_name") in allowed
+            if not listed:
+                # Kept, and said - conditional since R-76; its missing standard is said here
+                # rather than as V-19, which is for a listed period.
                 M.add("error", "V-15", "ProjectPeriod", "",
-                      f"Project {pid} is type '{proj.get('project_type')}' but has a period "
-                      f"named '{s.get('period_name')}'.")
+                      f"Project {pid} has a period named '{s.get('period_name')}', which is not "
+                      f"one of the periods on General assumptions ({', '.join(allowed)}). It is "
+                      f"kept as entered.")
             if s.get("period_end") and s.get("period_start") and s["period_end"] < s["period_start"]:
                 M.add("error", "V-05", "ProjectPeriod", "",
                       f"Project {pid} period {s.get('period_seq')}: end before start.")
@@ -1075,7 +1080,7 @@ def validate(M):
                     M.add("error", "V-06", "ProjectPeriod", "",
                           f"Project {pid}: periods overlap at {s.get('period_name')}.")
             prev_end = s.get("period_end")
-            if (proj.get("project_type") in CLINICAL_TYPES and proj.get("clinical_phase")
+            if (listed and proj.get("project_type") in CLINICAL_TYPES and proj.get("clinical_phase")
                     and std_weight(M, proj, s.get("period_name")) is None):
                 M.add("error", "V-19", "PeriodFTEStandard", "",
                       f"Project {pid}: no standard weight for {proj['project_type']} / "

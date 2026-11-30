@@ -320,8 +320,12 @@ document through the manifest rather than by sorting filenames.
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.84.xlsx` — **current.** 116 requirements, 42 live
-  validation rules, source schema version 18. The latest change is **R-75**: **a pick in a
+- `docs/PRAP_Development_Plan_v2.85.xlsx` — **current.** 116 requirements, 42 live
+  validation rules, source schema version 18. The latest change is **R-76**: **a period
+  named as General assumptions does not name it is May keep, not Must fix** — `V-15` is
+  conditional now: reported, asked about at Save and kept if you say so; it reads the
+  period list on General assumptions, says the name's months take a standard of 1.00, and
+  `V-19` is no longer raised beside it (`REQ-PRJ-12`). Before it, **R-75**: **a pick in a
   card leaves the card where it was** — choosing a value from a value list, or a day from
   the calendar, had closed a project's or person's card, because the pick was made on the
   press and the card was redrawn before the release; it is now made by the click, and the
@@ -518,7 +522,10 @@ document through the manifest rather than by sorting filenames.
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.53.xlsx` — **current specification.** Schema 18.
+- `docs/PRAP_Programming_Specification_v1.54.xlsx` — **current specification.** Schema 18.
+  Records `V-15` as conditional, read against `periodOrder()`, with `V-19` for listed
+  names only, and its Data issues fix the period list (R-76).
+- `docs/PRAP_Programming_Specification_v1.53.xlsx` — superseded specification.
   Records picks made on the click (`SUGG`, `CAL`), the card's backdrop rule, the calendar's
   six weeks and kept side, the team dialog's date boxes (`data-caldate`), a panel closing
   when its field is redrawn away, and `basicDate` — yyyymmdd as text or as an integer (R-75).
@@ -569,7 +576,9 @@ document through the manifest rather than by sorting filenames.
   and states the quantity it had been missing: the Overall tab's cost follows
   `projects + people` rows × horizon months, so 50 × 200 and 100 × 150 are the same
   rendering problem.
-- `docs/PRAP_UI_Component_List_v2.19.xlsx` — **current component list.** `E-07` amended:
+- `docs/PRAP_UI_Component_List_v2.20.xlsx` — **current component list.** `G-14` amended:
+  a period name not on the list is May keep, and its fix is the period list (R-76).
+- `docs/PRAP_UI_Component_List_v2.19.xlsx` — superseded component list. `E-07` amended:
   a pick leaves the card open; `E-04` amended: the calendar is one size in one place, and
   takes YYYYMMDD; `O-15` amended: the team dialog's dates use it (R-75).
 - `docs/PRAP_UI_Component_List_v2.18.xlsx` — superseded component list. `O-18` amended:

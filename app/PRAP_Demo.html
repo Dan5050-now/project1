@@ -2235,7 +2235,7 @@ details.about .aboutbody > p.cap{margin:4px 0 6px;max-width:none}
 
 <script>
 "use strict";
-const APP_VERSION = "1.73";
+const APP_VERSION = "1.74";
 const SCHEMA_EXPECTED = 18;
 
 /* The controlled documents this build was written against (REQ-VC-01: plan,
@@ -2244,11 +2244,11 @@ const SCHEMA_EXPECTED = 18;
    tools/check_consistency.py - a provenance label nobody verifies is one that quietly
    goes stale, which is the whole failure mode it exists to prevent. */
 const BUILT_AGAINST = [
-  {what:"Development plan",       file:"PRAP_Development_Plan_v2.84.xlsx",          ver:"2.84",
+  {what:"Development plan",       file:"PRAP_Development_Plan_v2.85.xlsx",          ver:"2.85",
    status:"Baseline v2.0 APPROVED by Dan, 2026-08-02; v2.40 amends REQ-CAL-19 — a project-month IS its standard, and the people on it divide it"},
-  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.53.xlsx", ver:"1.53",
+  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.54.xlsx", ver:"1.54",
    status:"v1.0 APPROVED by Dan, 2026-08-02; v1.14 makes the month the demand and the people its shares — this document governs the code"},
-  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.19.xlsx",          ver:"2.19",
+  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.20.xlsx",          ver:"2.20",
    status:"v1.0 APPROVED by Dan, 2026-08-02 — Step 3 gate closed; v2.0 catches the list up with "
           + "R-13 to R-46, which added 22 components and made five of the old entries wrong; "
           + "v2.1 closes X-04 — row virtualisation is not built and, at the volume REQ-NFR-03 now "
@@ -4326,7 +4326,10 @@ function absorbedInto(M, proj, periodName, roleName){
    and the reference implementations must classify a finding the same way the browser
    does - and because the register in the plan is where a reader looks to find out which
    of their errors will stop them. */
-const RULE_CLASS = {"V-03":"conditional", "V-23":"conditional",
+/* V-15 is CONDITIONAL from R-76: a period named as the plan's lists do not name it is a
+   period somebody chose to add, and the row is sound - what it lacks is an assumption
+   (its standard, its role factors), which is exactly what conditional means. */
+const RULE_CLASS = {"V-03":"conditional", "V-23":"conditional", "V-15":"conditional",
                     "V-12":"incomplete",  "V-16":"incomplete",
                     "V-36":"incomplete"};
 function ruleClass(rule){ return RULE_CLASS[rule] || "must"; }
@@ -4856,7 +4859,7 @@ function validate(M, F){
         add("warning","V-41","PeriodRule",r.__row, `${who}: '${r.period_name}' is not one of the `
           + `periods of a ${CLINICAL_TYPES.has(r.project_type) ? "clinical trial" : "'Others' project"} `
           + `(${periodOrder(M, r.project_type).join(", ")}), so a derived period of that name would `
-          + `be refused (V-15).`);
+          + `be one the lists do not have (V-15).`);
       for (const [side, mc, oc] of [["start", "start_milestone", "start_offset_days"],
                                     ["end", "end_milestone", "end_offset_days"]]){
         const m = r[mc], o = num(r[oc]);
@@ -4935,7 +4938,9 @@ function validate(M, F){
         add("error","V-12","ProjectPeriod","",`Project ${pid} has no periods.`);
       continue;
     }
-    const allowed = CLINICAL_TYPES.has(proj.project_type) ? CLINICAL_PERIODS : OTHER_PERIODS;
+    /* The periods General assumptions lists for this kind of project (R-76) - the built-in
+       set where the plan lists none - so a name added to that list is a known period. */
+    const allowed = periodOrder(M, proj.project_type);
     const names = segs.map(s => s.period_name);
     for (const n of new Set(names)) if (names.filter(x => x === n).length > 1)
       add("error","V-18","ProjectPeriod","",
@@ -4946,10 +4951,25 @@ function validate(M, F){
       add("error","V-18","ProjectPeriod","",`Project ${pid}: period_seq is duplicated.`);
     let prevEnd = null;
     for (const s of segs){
-      if (!allowed.includes(s.period_name))
+      /* A NAME THE LISTS DO NOT HAVE IS KEPT, AND SAID (R-76): a team may add a period of
+         its own to a project, and the row is sound. What the name has not got is an
+         assumption - no standard, no role factors, both kept under the listed names - so
+         its months are worked out at the 1.00 fallback, and that is what is said, once,
+         here; V-19 below is for a LISTED period whose standard is missing. Save asks
+         before keeping it, and the Data issues tab has it under May keep. */
+      const listed = allowed.includes(s.period_name);
+      if (!listed){
+        const noStd = CLINICAL_TYPES.has(proj.project_type) && proj.clinical_phase
+          && stdWeight(M, proj, s.period_name) === undefined;
         add("error","V-15","ProjectPeriod","",
-          `Project ${pid} is type '${proj.project_type}' but has a period named '${s.period_name}'. `
-          + `Valid: ${allowed.join(", ")}.`);
+          `Project ${pid} has a period named '${s.period_name}', which is not one of the periods `
+          + `of ${CLINICAL_TYPES.has(proj.project_type) ? "a clinical trial" : "an 'Others' project"} `
+          + `on General assumptions (${allowed.join(", ")}). It is kept as entered`
+          + (noStd ? `; with no standard stated for it, its months are calculated at a standard `
+                     + `of 1.00` : "")
+          + `. Add the name to the period list - and its standard - if it is a period the plan `
+          + `should know.`);
+      }
       if (s.period_end < s.period_start)
         add("error","V-05","ProjectPeriod","",`Project ${pid} period ${s.period_seq}: end before start.`);
       if (prevEnd){
@@ -4961,7 +4981,7 @@ function validate(M, F){
           `Project ${pid}: periods overlap at ${s.period_name}.`);
       }
       prevEnd = s.period_end;
-      if (CLINICAL_TYPES.has(proj.project_type) && proj.clinical_phase &&
+      if (listed && CLINICAL_TYPES.has(proj.project_type) && proj.clinical_phase &&
           stdWeight(M, proj, s.period_name) === undefined)
         add("error","V-19","PeriodFTEStandard","",
           `Project ${pid}: no standard weight for ${proj.project_type} / ${proj.clinical_phase} / `
@@ -14631,7 +14651,9 @@ function issueLoadEditor(it){
 function issueQuick(it){
   const M = S.model, pid = it.rec.project[0], pr = pid ? M.projects[pid] : null, out = [];
   const r = it.rule;
-  if (pr && (r === "V-12" || r === "V-16" || r === "V-06" || r === "V-15" || r === "V-18"
+  /* Not for V-15 (R-76): a period the lists do not name is one somebody added, and
+     deriving the periods again would throw it away. Its way on is the period list. */
+  if (pr && (r === "V-12" || r === "V-16" || r === "V-06" || r === "V-18"
              || (r === "V-05" && it.sheet === "ProjectPeriod")))
     out.push(periodGenButton(pr, pid));
   if (pr && (r === "V-16" || r === "V-14" || r === "V-20" || r === "V-21"))
@@ -14648,6 +14670,7 @@ function issueQuick(it){
     out.push(`<button class="btn tiny" data-team="${att(pid)}">Change team</button>`);
   const g = r === "V-03" || r === "V-23" || r === "V-29" ? ISSUE_GEN_PANEL.RoleFactor
     : r === "V-19" || r === "V-27" ? ISSUE_GEN_PANEL.PeriodFTEStandard
+    : r === "V-15" ? ISSUE_GEN_PANEL.Lists
     : !it.raw && ISSUE_GEN_PANEL[it.sheet] ? ISSUE_GEN_PANEL[it.sheet]
     : r === "V-30" ? ISSUE_GEN_PANEL.Config : null;
   if (g) out.push(`<button class="btn tiny" data-iss-go="${g[0]}">Open ${esc(g[1])}</button>`);
