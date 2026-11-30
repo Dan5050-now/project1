@@ -673,6 +673,11 @@ function issueQuick(it){
   if (r === "V-31" || r === "V-32" || r === "V-33"){
     const asg = /^Assignment\b/.test(it.msg) && it.rec.assignment[0];
     const scope = asg ? "assignment" : "project", id = asg ? it.rec.assignment[0] : pid;
+    /* The months V-31 names, filled from the calculation (R-78) - what the plan says the
+       application offers, and the fix for a month the thing has grown into. */
+    if (id && r === "V-31") out.push(`<button class="btn tiny" data-act="estfill" `
+      + `data-scope="${scope}" data-id="${att(id)}" data-tip="${att(HELP.estfill)}">`
+      + `Fill missing month(s)</button>`);
     if (id) out.push(`<button class="btn tiny" data-act="estswitch" data-scope="${scope}" `
       + `data-id="${att(id)}" data-tip="${att("<b>Switch how the figures are made</b><br>Asks first, "
         + "and copies the months across so nothing jumps.")}">Switch to automatic&#8230;</button>`);

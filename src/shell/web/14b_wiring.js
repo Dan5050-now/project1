@@ -1142,8 +1142,9 @@ const CAL = (() => {
   function choose(v){
     const td = cell;
     api.close();
-    if (isBox(td)){                              // a box commits on its own change event
-      td.value = v;
+    if (isBox(td)){                              // a box commits on its own change event,
+      td.value = v;                              // and is left, as a cell is (R-78)
+      td.blur();
       td.dispatchEvent(new Event("change", {bubbles:true}));
       return;
     }
@@ -1184,7 +1185,12 @@ const CAL = (() => {
     const f = boxOf(e);
     if (f) setTimeout(() => { if (!api.holding && api.owns(f)) api.close(); }, 120);
   });
-  document.addEventListener("keydown", e => { if (boxOf(e)) api.key(e); });
+  /* Enter commits and leaves the box, as it does a cell (R-78). */
+  document.addEventListener("keydown", e => {
+    const f = boxOf(e);
+    if (!f || api.key(e)) return;
+    if (e.key === "Enter"){ e.preventDefault(); api.close(); f.blur(); }
+  });
   addEventListener("scroll", e => {
     if (!cell || box.hidden) return;
     const t = e.target;

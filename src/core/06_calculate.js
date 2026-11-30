@@ -584,8 +584,10 @@ function reportManual(M, lines){
           + `but MonthlyEstimate has no figure for ${months.length} of its month(s): `
           + `${months.slice(0, 6).join(", ")}${months.length > 6 ? ", …" : ""}. Those `
           + `months are counted as 0.00. Switching to manual copies every calculated `
-          + `month across, so a month with no figure is one that has since been removed `
-          + `— put it back, or switch this back to automatic.`});
+          + `month across, so a month with no figure is one that has since been removed, `
+          + `or one the ${scope === "project" ? "project" : "assignment"} has grown into `
+          + `— fill it from the calculation (Fill missing month(s)), type a figure in, or `
+          + `switch this back to automatic.`});
     }
   }
 

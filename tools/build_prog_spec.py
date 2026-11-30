@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.55"
+DOC_VERSION = "1.56"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.86.xlsx"
+PLAN = "PRAP_Development_Plan_v2.87.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,24 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.56", "2026-11-30", "Claude Code", "Dan",
+         "R-78, REQ-DSH-23 and V-31 amended. No schema change. ui/13d_team.js: a change "
+         "event in the dialog pushes its field on TEAM_Q and is applied by teamFlush() - in a "
+         "setTimeout(0), or, while a press that began in the dialog is down, after its "
+         "mouseup (2 s at the latest); the click handler (Remove, Add to team, a 'Most room' "
+         "name), Save changes and Close call teamFlush() before acting. teamFlush() notes the "
+         "focused element by identity (teamIdOf: #id, [data-tm][data-row], [data-tmdel], "
+         "[data-tmpick], [data-tmadd]), applies the queue, and gives the focus to its new copy "
+         "if it was lost - replacing R-77's Tab/press tracking. drawTeam() keeps the values of "
+         "tmP / tmR / tmF / tmT / tmW when it redraws the same project (TEAM_DRAWN); teamAdd() "
+         "clears them. shell/web/14b_wiring.js CAL: choose() blurs a date box before it "
+         "dispatches 'change'; Enter in one closes the calendar and blurs it. "
+         "core/05_model.js RULE_CLASS gains 'V-31': 'conditional' - so saveEdits() lists a "
+         "fresh V-31 in askConfirm() and issueLevel() files it under May keep; its message "
+         "(06_calculate.js reportManual) adds 'or one the project / assignment has grown into "
+         "- fill it from the calculation (Fill missing month(s))'. ui/13f_issues.js "
+         "issueQuick(): V-31 offers data-act=estfill before Switch to automatic. "
+         "tools/prap_io.py RULE_CLASS gains 'V-31'.", "Draft"],
         ["1.55", "2026-11-30", "Claude Code", "Dan",
          "R-77, REQ-DSH-23 amended. No schema change. ui/13d_team.js teamDialog(): a keydown "
          "listener (capture) notes a Tab - its direction and the field it left - and a "
@@ -1305,7 +1323,7 @@ rules = [
     ["V-25", "Warning", "A project's work_scope_type contradicts its outsourcing_type at one of the two unambiguous ends.", "Project PRJ-012: outsourcing_type says 'Full In-house' but work_scope_type says 'fully outsourced'. The weights follow work_scope_type; check which is right."],
     ["V-26", "Error", "A project carries a project_type that schema 6 retired.", "Project PRJ-003: project_type 'Biosimilar CT' was split in schema 6. Change it to Biosimilar CT (Healthy) or Biosimilar CT (Patient)."],
     ["V-22", "Warning", "Person.capacity_fte is below config.under_allocation_fte.", "PSN-018: capacity 0.50 FTE is below the under-allocation floor of 0.60, so this person can never clear it however fully they are booked. Lower the floor or raise the capacity."],
-    ["V-31", "Error", "A project or assignment set to estimation_type = 'manual' has months it covers with no MonthlyEstimate row.", "Project PRJ-019 is set to MANUAL but MonthlyEstimate has no figure for 3 of its month(s): 2028-01, 2028-02, 2028-03. Those months are counted as 0.00."],
+    ["V-31", "Error (conditional, R-78)", "A project or assignment set to estimation_type = 'manual' has months it covers with no MonthlyEstimate row. Raised by the calculation; named at Save and asked about.", "Project PRJ-019 is set to MANUAL but MonthlyEstimate has no figure for 3 of its month(s): 2028-01, 2028-02, 2028-03. Those months are counted as 0.00. ... - fill it from the calculation (Fill missing month(s)), type a figure in, or switch this back to automatic."],
     ["V-32", "Error", "A manual PROJECT has a figure for a month in which nobody is assigned to it, so there is nobody to share it out to.", "Project PRJ-019 has a manual figure for 2 month(s) in which nobody is assigned to it. It has NOT been applied - the project would otherwise show a total that none of its people account for."],
     ["V-37", "Warning", "Milestone.milestone_highlight names no colour the application can draw. The value comes from the Lists sheet and what is read is the COLOUR WORD inside it - one of the thirteen of REQ-PRJ-17, standing as a word - so a team may write what their colour means beside it and keep both. The rule fires only when no such word is there at all. The milestone is drawn unmarked, exactly as an empty column would draw it, and no figure changes.", "Project PRJ-004: milestone_highlight 'Hilight (Read)' names no colour this application can draw, so 'Inspection' is left unmarked. Valid: Highlight (Red), Highlight (Yellow), Highlight (Blue), Highlight (Green), Highlight (Orange)."],
     ["V-36", "Information", "A project that has periods and NO assignment rows at all. Raised from the CALCULATION, one finding per project. Classed INCOMPLETE, so it never refuses and never asks. Skipped where the project has no periods (V-12 or V-16 already says so, and there is no demand to state) or where its status is Completed (history, not a gap - a finding that will never answer itself does not belong in the INCOMPLETE class). Every term is the one an assignment with blank dates would get (REQ-CAL-15), so the figure it names is to the hundredth the figure the project shows once somebody is assigned.", "Project PRJ-099 has periods but NOBODY ASSIGNED TO IT. It is listed in Resource by project and drawn on the timeline, but EVERY ONE OF ITS MONTHS IS EMPTY, and it adds nothing to the demand charts - a row of blanks, which reads as a project that costs nothing rather than one nobody has been put on yet. Its own standard says it needs 38.05 FTE-months across 24 month(s), from 2025-03, peaking at 1.86 FTE in 2026-10. That demand is real and unallocated: a project-month IS its standard and the people on it divide it (REQ-CAL-19), so having nobody on it does not make the figure nought - it leaves it unstated. Assign somebody and the project fills in across every table and chart, at exactly these figures. This is a note, not a fault: it is the state every project is in until its first assignment, so it never refuses an edit and never questions a save."],

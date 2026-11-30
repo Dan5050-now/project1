@@ -4,7 +4,7 @@
  "generated_by": "tools/build_ai_reference.py",
  "application": {
   "file": "app/PRAP.html",
-  "version": "1.75",
+  "version": "1.76",
   "kind": "single-file offline HTML application, no network access, no install",
   "reads": [
    "Excel .xlsx source workbook",
@@ -24,9 +24,9 @@
  },
  "schema_version": 18,
  "documents": {
-  "development_plan": "docs/PRAP_Development_Plan_v2.86.xlsx",
-  "programming_specification": "docs/PRAP_Programming_Specification_v1.55.xlsx",
-  "ui_component_list": "docs/PRAP_UI_Component_List_v2.21.xlsx",
+  "development_plan": "docs/PRAP_Development_Plan_v2.87.xlsx",
+  "programming_specification": "docs/PRAP_Programming_Specification_v1.56.xlsx",
+  "ui_component_list": "docs/PRAP_UI_Component_List_v2.22.xlsx",
   "source_data_template": "templates/PRAP_SourceData_Template_v1.23.xlsx",
   "worked_example_large": "templates/PRAP_SourceData_Dummy_v1.25.xlsx",
   "worked_example_small": "templates/PRAP_SourceData_Dummy_10x10_v1.17.xlsx",
@@ -1472,7 +1472,7 @@
   },
   "V-31": {
    "statement": "A project or assignment set to MANUAL has months it covers that carry no MonthlyEstimate figure. Named, with the months listed.",
-   "effect": "Error - those months are counted as 0.00, and a figure silently dropping to zero is the one outcome this feature must never produce quietly. Not a refusal: it is raised from the CALCULATION, like V-23, because it is something that happened to a number rather than a fact about a sheet, and a finding that exists only after the arithmetic cannot refuse the edit that led to it. Switching to manual copies every month across, so a month with no figure is one that has since been removed or a month the thing has grown into - the application offers to fill them from the calculation.",
+   "effect": "Error, CLASS CONDITIONAL (R-78) - named at Save and asked about, under May keep on Data issues with 'Fill missing month(s)' beside it; until R-78 it was left at the default class and filed under Must fix, a refusal it could never give, so a Save that grew a project into such a month went through unasked. As it was: those months are counted as 0.00, and a figure silently dropping to zero is the one outcome this feature must never produce quietly. Not a refusal: it is raised from the CALCULATION, like V-23, because it is something that happened to a number rather than a fact about a sheet, and a finding that exists only after the arithmetic cannot refuse the edit that led to it. Switching to manual copies every month across, so a month with no figure is one that has since been removed or a month the thing has grown into - the application offers to fill them from the calculation.",
    "severity_reported_by_app": [
     "error"
    ],

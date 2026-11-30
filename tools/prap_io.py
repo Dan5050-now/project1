@@ -813,6 +813,7 @@ def recompute_derived(M):
 #                asks, and the user may keep it
 #   incomplete   the row is still being built - reported, never questioned
 RULE_CLASS = {"V-03": "conditional", "V-23": "conditional", "V-15": "conditional",
+              "V-31": "conditional",
               "V-12": "incomplete", "V-16": "incomplete", "V-36": "incomplete"}
 
 

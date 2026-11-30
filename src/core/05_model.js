@@ -93,8 +93,16 @@ function absorbedInto(M, proj, periodName, roleName){
    of their errors will stop them. */
 /* V-15 is CONDITIONAL from R-76: a period named as the plan's lists do not name it is a
    period somebody chose to add, and the row is sound - what it lacks is an assumption
-   (its standard, its role factors), which is exactly what conditional means. */
+   (its standard, its role factors), which is exactly what conditional means.
+   V-31 is CONDITIONAL from R-78, which is what the plan always said of it - "not a
+   refusal": a month a manual figure lacks is found by the CALCULATION, after the edit or
+   the Save that led to it, so it can never refuse one; left at the default it was filed
+   under Must fix, which promises a refusal it could not give, and a Save that grew a
+   project into such a month went through without a word. As conditional, Save names it
+   and asks - and the month it lacks may exist only once that Save has made it, so asking
+   is the only honest thing Save can do; Data issues offers to fill it. */
 const RULE_CLASS = {"V-03":"conditional", "V-23":"conditional", "V-15":"conditional",
+                    "V-31":"conditional",
                     "V-12":"incomplete",  "V-16":"incomplete",
                     "V-36":"incomplete"};
 function ruleClass(rule){ return RULE_CLASS[rule] || "must"; }

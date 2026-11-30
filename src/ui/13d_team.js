@@ -17,6 +17,37 @@
    change exactly as anything else is. Nothing here writes around that path. */
 
 let TEAM = null;                  // the project the dialog is open on
+let TEAM_DRAWN = null;            // the project its form was last drawn for
+
+/* A CHANGE IS APPLIED ONCE WHAT CAUSED IT IS OVER (R-78), AND THE CARET GOES WHERE IT WAS
+   GOING (R-77).
+
+   Every change redraws the dialog - the loads beside the names move with it. Applied the
+   moment a field let go of the focus, the redraw came in the middle of whatever took the
+   focus away: a press on Remove, Add to team or a name under 'Most room' replaced the
+   button under the pointer before the release, and the click went nowhere (R-78); a Tab
+   or a press on the next field lost the field it was going to (R-77). So a change waits
+   in TEAM_Q until that is over - the release of the press, or the end of the task the Tab
+   ran in - and teamFlush() applies it then, giving the caret to the new copy of wherever
+   it had got to. Every button that acts flushes first, so Remove, Add to team, Save
+   changes and Close all see a change made just before them. */
+const TEAM_Q = [];
+const teamIdOf = x => !x || !x.dataset ? null : x.id ? "#" + CSS.escape(x.id)
+  : x.dataset.tm ? `[data-tm="${CSS.escape(x.dataset.tm)}"][data-row="${CSS.escape(x.dataset.row)}"]`
+  : x.dataset.tmdel ? `[data-tmdel="${CSS.escape(x.dataset.tmdel)}"]`
+  : x.dataset.tmpick ? `[data-tmpick="${CSS.escape(x.dataset.tmpick)}"]`
+  : x.matches("[data-tmadd]") ? "[data-tmadd]" : null;
+function teamFlush(){
+  if (!TEAM_Q.length) return;
+  const d = el("teamdlg"), a = document.activeElement;
+  const at = d && a && a !== d && d.contains(a) ? teamIdOf(a) : null;
+  while (TEAM_Q.length) teamField(TEAM_Q.shift());
+  if (!d || !d.open || !at) return;
+  const now = document.activeElement;
+  if (now && now !== document.body && now.isConnected) return;      // it is somewhere still
+  const t = d.querySelector(at);
+  if (t) t.focus();
+}
 
 /** Where in the horizon a project runs - the months its people's loads are judged over. */
 function teamMonths(pid){
@@ -53,60 +84,36 @@ function teamDialog(){
       <button class="btn primary" id="teamClose">Close</button></div>
     <div class="dlg-b" id="teamBody"></div>`;
   document.body.appendChild(d);
-  d.querySelector("#teamClose").onclick = () => d.close();
+  d.querySelector("#teamClose").onclick = () => { teamFlush(); d.close(); };
   /* Save is the page's own Save - the one that asks about findings and writes the
      change log - so the dialog steps aside for it rather than saving by another route. */
-  d.querySelector("#teamSave").onclick = () => { d.close(); el("saveBtn") && el("saveBtn").click(); };
-  d.addEventListener("close", () => { TEAM = null; });
-  /* AND THE CARET GOES WHERE IT WAS GOING (R-77). Every change redraws the dialog - the
-     loads beside the names move with it - and the field the focus was on its way to was
-     redrawn with the rest, so a Tab, a click into the next field or a new choice in a
-     list left the caret nowhere and the next keys went to the page. A card's cells had
-     this put right at R-69; the dates typed here since R-75 made it this dialog's turn.
-     Where the focus was going is noted as it sets off - a Tab from a field, or a press on
-     one - and given to that field's new copy once the redraw is done; a list keeps the
-     focus it had. A day picked from the calendar does not take the caret back, which
-     would only open the calendar again. */
-  const FOC = "input, select, textarea, button:not([disabled])";
-  const idOf = x => !x ? null : x.id ? "#" + CSS.escape(x.id)
-    : x.dataset.tm ? `[data-tm="${CSS.escape(x.dataset.tm)}"][data-row="${CSS.escape(x.dataset.row)}"]`
-    : null;
-  let going = null;
-  d.addEventListener("keydown", e => {
-    if (e.key === "Tab") going = {step: e.shiftKey ? -1 : 1, from: idOf(e.target), at: Date.now()};
-  }, true);
-  d.addEventListener("mousedown", e => {
-    const t = e.target.closest && e.target.closest("input, select, textarea");
-    going = t ? {to: idOf(t), at: Date.now()} : null;
+  d.querySelector("#teamSave").onclick = () => {
+    teamFlush(); d.close(); el("saveBtn") && el("saveBtn").click();
+  };
+  d.addEventListener("close", () => { TEAM = null; TEAM_DRAWN = null; });
+  /* See TEAM_Q: a change waits for the press, or the Tab, that caused it to be over. A
+     press that never ends - released outside the window - is given two seconds. */
+  let pressing = false;
+  d.addEventListener("mousedown", () => { pressing = true; }, true);
+  addEventListener("mouseup", () => {
+    if (!pressing) return;
+    pressing = false;
+    if (TEAM_Q.length) setTimeout(teamFlush, 0);         // after the click this release makes
   }, true);
   d.addEventListener("change", e => {
     const f = e.target.closest("[data-tm]");
     if (!f) return;
-    const me = idOf(f), g = going && Date.now() - going.at < 1500 ? going : null;
-    going = null;
-    teamField(f);
-    const back = g && g.step && g.from === me ? {after: me, step: g.step}
-      : g && g.to && g.to !== me ? {to: g.to}
-      : f.tagName === "SELECT" ? {to: me} : null;
-    if (back) setTimeout(() => {
-      const a = document.activeElement;
-      if (!d.open || (a && a !== document.body && a.isConnected)) return;   // it got somewhere
-      let t = null;
-      if (back.to) t = d.querySelector(back.to);
-      else {
-        const all = [...d.querySelectorAll(FOC)].filter(x => x.offsetParent !== null);
-        const i = all.indexOf(d.querySelector(back.after));
-        t = i >= 0 ? all[i + back.step] || null : null;
-      }
-      if (t) t.focus();
-    }, 0);
+    TEAM_Q.push(f);
+    setTimeout(teamFlush, pressing ? 2000 : 0);
   });
   d.addEventListener("click", e => {
-    const del = e.target.closest("[data-tmdel]");
-    if (del) return teamRemove(+del.dataset.tmdel);
-    if (e.target.closest("[data-tmadd]")) return teamAdd();
+    const del = e.target.closest("[data-tmdel]"), add = e.target.closest("[data-tmadd]");
     const pick = e.target.closest("[data-tmpick]");
-    if (pick){ el("tmP").value = pick.dataset.tmpick; el("tmP").focus(); }
+    if (!del && !add && !pick) return;
+    teamFlush();                                       // a change made just before counts
+    if (del) return teamRemove(+del.dataset.tmdel);
+    if (add) return teamAdd();
+    el("tmP").value = pick.dataset.tmpick; el("tmP").focus();
   });
   return d;
 }
@@ -157,6 +164,10 @@ function drawTeam(){
   const span = `${ymd(pr.start_date) || "?"} to ${ymd(pr.end_date) || "?"}`;
   const inView = ks === G ? "the months in view" : `${keyToLabel(ks[0])} – ${keyToLabel(ks[ks.length - 1])}`;
 
+  /* What is typed in Add somebody stays put when a change elsewhere redraws the dialog
+     (R-78) - it is cleared by adding, and by opening the dialog afresh. */
+  const form = TEAM_DRAWN === pid
+    ? ["tmP", "tmR", "tmF", "tmT", "tmW"].map(id => [id, el(id) ? el(id).value : null]) : [];
   el("teamTitle").textContent = `Team — ${pr.project_name} (${pid})`;
   const n = S.pending.length;
   el("teamPend").textContent = n ? `${n} unsaved change(s)` : "";
@@ -212,6 +223,8 @@ function drawTeam(){
         `<button class="chip" data-tmpick="${att(s)}" title="${att(loadText(load[s]))}">`
         + `${esc(M.people[s].person_name || s)} <i>${fmt(load[s].avg)}</i></button>`).join("")}</p>` : ""}
     </div>`;
+  for (const [id, v] of form) if (v !== null && el(id)) el(id).value = v;
+  TEAM_DRAWN = pid;
 }
 
 /** One field of one assignment, changed - the edit path of applyEdit(), without a cell. */
@@ -292,6 +305,9 @@ function teamAdd(){
   }
   rebuild(true);
   renderKeepingTab();
+  for (const id of ["tmP", "tmF", "tmT"]) if (el(id)) el(id).value = "";
+  if (el("tmW")) el("tmW").value = "1";
+  if (el("tmR")) el("tmR").selectedIndex = 0;
   teamSay("ok", `${(M.people[person] || {}).person_name || person} is on the team as ${role} `
     + `(${id}). Press Save changes to keep it.`);
 }

@@ -320,8 +320,13 @@ document through the manifest rather than by sorting filenames.
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.86.xlsx` — **current.** 116 requirements, 42 live
-  validation rules, source schema version 18. The latest change is **R-77**: **the team
+- `docs/PRAP_Development_Plan_v2.87.xlsx` — **current.** 116 requirements, 42 live
+  validation rules, source schema version 18. The latest change is **R-78**: **a click
+  straight after a change in the team dialog is no longer lost** — the change waits until
+  the press is over, and every button applies it first (`REQ-DSH-23`); and **a Save that
+  grows a project into a month a manual figure lacks now asks** — `V-31` is conditional,
+  named at Save, May keep on Data issues, with *Fill missing month(s)* beside it. Before
+  it, **R-77**: **the team
   dialog keeps the caret where it was going** — every change redraws it, and since its
   dates became typed boxes (R-75) a Tab, a click into the next field or a choice from a
   list had left the caret nowhere; the field it was going to is now given it back
@@ -526,7 +531,10 @@ document through the manifest rather than by sorting filenames.
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.55.xlsx` — **current specification.** Schema 18.
+- `docs/PRAP_Programming_Specification_v1.56.xlsx` — **current specification.** Schema 18.
+  Records the team dialog's change queue (`TEAM_Q`, `teamFlush`), and `V-31` as
+  conditional with its fill offered on Data issues (R-78).
+- `docs/PRAP_Programming_Specification_v1.55.xlsx` — superseded specification.
   Records how the team dialog notes where the focus was going and gives it back after the
   redraw, and `V-36` in the Python reference's class register (R-77).
 - `docs/PRAP_Programming_Specification_v1.54.xlsx` — superseded specification.
@@ -583,7 +591,9 @@ document through the manifest rather than by sorting filenames.
   and states the quantity it had been missing: the Overall tab's cost follows
   `projects + people` rows × horizon months, so 50 × 200 and 100 × 150 are the same
   rendering problem.
-- `docs/PRAP_UI_Component_List_v2.21.xlsx` — **current component list.** `O-15` amended:
+- `docs/PRAP_UI_Component_List_v2.22.xlsx` — **current component list.** `O-15` and
+  `G-14` amended: no lost click in the team dialog; `V-31` May keep with its fill (R-78).
+- `docs/PRAP_UI_Component_List_v2.21.xlsx` — superseded component list. `O-15` amended:
   the team dialog keeps the caret where it was going (R-77).
 - `docs/PRAP_UI_Component_List_v2.20.xlsx` — superseded component list. `G-14` amended:
   a period name not on the list is May keep, and its fix is the period list (R-76).

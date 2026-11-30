@@ -30,7 +30,7 @@ rendering budget; so X-04 is now NOT BUILT AND NOT REQUIRED, with its figures. M
 
     python tools/build_component_list.py
 
-Output: docs/PRAP_UI_Component_List_v2.21.xlsx
+Output: docs/PRAP_UI_Component_List_v2.22.xlsx
 """
 
 from pathlib import Path
@@ -40,7 +40,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.21"
+VERSION = "2.22"
 DATE = "2026-11-30"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
@@ -610,8 +610,10 @@ C = [
      "issues, red while anything must be fixed. [CHANGED v2.16, R-72] Before General "
      "assumptions now, not after it - see G-18. [CHANGED v2.20, R-76] A period whose name is "
      "not on the period list (V-15) is May keep, not Must fix, and its one-step fix is Open "
-     "Value lists - not deriving the periods again, which would throw the new period away.",
-     "REQ-DSH-29", A, "", "R-69, R-76."),
+     "Value lists - not deriving the periods again, which would throw the new period away. "
+     "[CHANGED v2.22, R-78] A manual figure's missing month (V-31) is May keep as well - "
+     "Save asks about it - and offers 'Fill missing month(s)' from the calculation.",
+     "REQ-DSH-29", A, "", "R-69, R-76, R-78."),
     ("G-15", "Global", "[NEW v2.13] Version information",
      "The first section of General assumptions: the application's version, the controlled "
      "documents it was built against, and the loaded workbook's schema against the one it "
@@ -741,8 +743,11 @@ C = [
      "picked from the application's own calendar, as in every date cell - no longer the "
      "browser's date control. [CHANGED v2.21, R-77] After a change the dialog is redrawn and "
      "the caret goes where it was going: on with Tab, back with Shift+Tab, into a field "
-     "pressed, or staying on a list just chosen from.",
-     "REQ-DSH-23", A, "", "R-66, R-75, R-77."),
+     "pressed, or staying on a list just chosen from. [CHANGED v2.22, R-78] A change is "
+     "applied once the press or Tab that caused it is over, and Remove, Add to team, a "
+     "'Most room' name, Save changes and Close apply it first - a click straight after a "
+     "change is never lost; Add somebody keeps what is typed in it across a redraw.",
+     "REQ-DSH-23", A, "", "R-66, R-75, R-77, R-78."),
     ("O-14", "Overall", "[NEW v2.8] Manager review (in the month dialog)",
      "Opened by clicking any short, over or not-staffed month in Resource by project, or its "
      "row in the list. A decision - Confirmed - no issue, Accepted, To be fixed - with the "
