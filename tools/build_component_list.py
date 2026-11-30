@@ -30,7 +30,7 @@ rendering budget; so X-04 is now NOT BUILT AND NOT REQUIRED, with its figures. M
 
     python tools/build_component_list.py
 
-Output: docs/PRAP_UI_Component_List_v2.18.xlsx
+Output: docs/PRAP_UI_Component_List_v2.19.xlsx
 """
 
 from pathlib import Path
@@ -40,7 +40,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.18"
+VERSION = "2.19"
 DATE = "2026-11-30"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
@@ -652,8 +652,10 @@ C = [
      "a refused value is put back and the refusal is said inside the card. + Add on Milestones "
      "and Periods makes a row for this project with the caret in it; a cross deletes one. The "
      "card has its own Save, counting what is waiting; Tab goes on to the next field after the "
-     "card is redrawn.",
-     "REQ-DSH-30", A, "", "R-69."),
+     "card is redrawn. [CHANGED v2.19, R-75] A value or a day picked from a list or the "
+     "calendar leaves the card open on the same record - the pick is made by the click, and "
+     "the card closes only for Close, Escape, or a press and release on its backdrop.",
+     "REQ-DSH-30", A, "", "R-69, R-75."),
     ("A-06", "Assumptions tab", "[NEW v2.13] The matrices are typed into",
      "In Standard period FTE for project types and Role factors (both matrices) every figure is "
      "a cell: click and type, Tab to the next; an unsaved change is ringed in amber. An empty "
@@ -733,8 +735,10 @@ C = [
      "over the ceiling, and the least loaded are suggested for adding. Add to team creates the "
      "assignment; Remove deletes one (not one carrying weight windows or stated months). Every "
      "change is an ordinary pending edit, refused if it would introduce an error, and kept by "
-     "Save changes.",
-     "REQ-DSH-23", A, "", "R-66."),
+     "Save changes. [CHANGED v2.19, R-75] From and To are typed YYYY-MM-DD or YYYYMMDD and "
+     "picked from the application's own calendar, as in every date cell - no longer the "
+     "browser's date control.",
+     "REQ-DSH-23", A, "", "R-66, R-75."),
     ("O-14", "Overall", "[NEW v2.8] Manager review (in the month dialog)",
      "Opened by clicking any short, over or not-staffed month in Resource by project, or its "
      "row in the list. A decision - Confirmed - no issue, Accepted, To be fixed - with the "
@@ -771,8 +775,12 @@ C = [
     ("E-04", "Editing", "[NEW v2.0] Calendar panel on date cells",
      "A month opens beside the cell being edited, on that cell's own month. The cell never "
      "stops accepting keys - what you type moves the calendar. Today, and the month and year "
-     "arrows, all step repeatedly rather than snapping back to the cell's own month.",
-     "REQ-IMP-12", A, "", "R-21, both faults fixed at R-35."),
+     "arrows, all step repeatedly rather than snapping back to the cell's own month. "
+     "[CHANGED v2.19, R-75] One size and one place: six weeks every month - the days either "
+     "side of the month faint and pickable - at a fixed width, below the cell or above it, "
+     "chosen when it opens and kept while the months are stepped. A day is chosen by the "
+     "click. The hint says a date can be typed YYYY-MM-DD or YYYYMMDD.",
+     "REQ-IMP-12", A, "", "R-21, both faults fixed at R-35; R-75."),
     ("E-05", "Editing", "[NEW v2.0] Column filters",
      "A funnel on each heading of the six wide tables, filtering by value the way a "
      "spreadsheet does. Filters on different columns narrow together. A row still being "

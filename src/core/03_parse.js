@@ -1,6 +1,7 @@
 /* ============================================================ 3. dates + parse
-   Spec sheet 03: accept an Excel serial or an ISO yyyy-mm-dd string, normalise to a
-   date with no time part, and never guess at any other format (REQ-NFR-05).     */
+   Spec sheet 03: accept an Excel serial or an ISO yyyy-mm-dd string - or its basic
+   form yyyymmdd, as text or as a number (R-75) - normalise to a date with no time part,
+   and never guess at any other format (REQ-NFR-05).                               */
 
 const EPOCH = Date.UTC(1899, 11, 30);      // Excel's 1900 leap-year bug included
 function serialToDate(n){ return new Date(EPOCH + Math.round(n) * 86400000); }
@@ -9,9 +10,22 @@ function ymd(d){ return d ? d.toISOString().slice(0, 10) : ""; }
 function parseDate(v){
   if (v === null || v === undefined || v === "") return null;
   if (v instanceof Date) return v;
-  if (typeof v === "number") return serialToDate(v);
-  const m = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (typeof v === "number")
+    return Number.isInteger(v) && v >= 1e7 && v < 1e8 ? basicDate(String(v)) : serialToDate(v);
+  const s = String(v).trim();
+  if (/^[1-9]\d{7}$/.test(s)) return basicDate(s);
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : undefined;   // undefined = bad
+}
+/** yyyymmdd - ISO 8601's basic form of the same date (R-75): 20261130 is 30 November
+ *  2026 and nothing else, so reading it guesses at nothing. Typed as a number in Excel it
+ *  is the same eight digits, and no Excel serial is that large (9999-12-31 is 2958465),
+ *  so the two cannot be confused. A day that does not exist - 20260230 - is not a date. */
+function basicDate(s){
+  const y = +s.slice(0, 4), mo = +s.slice(4, 6), dd = +s.slice(6, 8);
+  const d = new Date(Date.UTC(y, mo - 1, dd));
+  return d.getUTCFullYear() === y && d.getUTCMonth() === mo - 1 && d.getUTCDate() === dd
+    ? d : undefined;
 }
 function num(v){
   if (v === null || v === undefined || v === "") return null;
@@ -303,7 +317,7 @@ const COLUMN_HELP = {
   DM_conduct:"Who reviews the data.",
   EDC_system:"EDC system in use.",
   planned_member_count:"Planned team size. Compared against the assignments actually recorded.",
-  start_date:"Project start. Accepts yyyy-mm-dd or a real Excel date — an ambiguous format like 03/04/2026 is rejected, never guessed at.",
+  start_date:"Project start. Accepts yyyy-mm-dd, yyyymmdd (20261130) or a real Excel date — an ambiguous format like 03/04/2026 is rejected, never guessed at.",
   end_date:"Planned project end. Used as the assignment end when an assignment has none.",
   total_period_months:"DERIVED. Recomputed from the dates on import; the value in the file is not trusted.",
   status:"Planned, Active, On hold or Completed.",
@@ -569,7 +583,7 @@ function toObjects(sheet, rows, F){
         const d = parseDate(v);
         if (d === undefined){
           F.push({sev:"error", rule:"V-00", sheet, row:r+1,
-            msg:`${sheet} row ${r+1}: '${v}' is not a date. Use yyyy-mm-dd or a real Excel date — `
+            msg:`${sheet} row ${r+1}: '${v}' is not a date. Use yyyy-mm-dd, yyyymmdd or a real Excel date — `
               + `a format like 03/04/2026 is ambiguous and is never guessed at.`});
           bad = true; v = null;
         } else v = d;

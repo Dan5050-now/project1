@@ -320,8 +320,17 @@ document through the manifest rather than by sorting filenames.
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.83.xlsx` — **current.** 116 requirements, 42 live
-  validation rules, source schema version 18. The latest change is **R-74**: **the print
+- `docs/PRAP_Development_Plan_v2.84.xlsx` — **current.** 116 requirements, 42 live
+  validation rules, source schema version 18. The latest change is **R-75**: **a pick in a
+  card leaves the card where it was** — choosing a value from a value list, or a day from
+  the calendar, had closed a project's or person's card, because the pick was made on the
+  press and the card was redrawn before the release; it is now made by the click, and the
+  card closes only for a press and release on its backdrop (`REQ-DSH-30`). **The calendar
+  is one size and stays in one place** — six weeks every month, the days either side faint
+  and pickable, on the side of the cell chosen when it opens (`REQ-IMP-12`). **A date can be
+  typed as yyyymmdd** — `20261130` — and is read so from a workbook, as text or as a number
+  (`REQ-NFR-05`); the team dialog's *From* and *To* take it too, with the same calendar
+  (`REQ-DSH-23`). Before it, **R-74**: **the print
   holds the timeline and nothing else** — *Print / PDF* had printed the whole Overall tab,
   because the browser's preview was redrawn after the page had been put back; the print is
   now a document of its own, printed from a frame out of sight, and the page is never
@@ -509,7 +518,11 @@ document through the manifest rather than by sorting filenames.
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.52.xlsx` — **current specification.** Schema 18.
+- `docs/PRAP_Programming_Specification_v1.53.xlsx` — **current specification.** Schema 18.
+  Records picks made on the click (`SUGG`, `CAL`), the card's backdrop rule, the calendar's
+  six weeks and kept side, the team dialog's date boxes (`data-caldate`), a panel closing
+  when its field is redrawn away, and `basicDate` — yyyymmdd as text or as an integer (R-75).
+- `docs/PRAP_Programming_Specification_v1.52.xlsx` — superseded specification.
   Records the print as a document of its own (`timelinePrintDocument`, `PTL_CSS`,
   `iframe#ptlframe`), with nothing on the page to put back (R-74).
   Records the printed timeline (`ui/13h_print.js`: `printTimeline`, `preparePrintTimeline`,
@@ -556,7 +569,10 @@ document through the manifest rather than by sorting filenames.
   and states the quantity it had been missing: the Overall tab's cost follows
   `projects + people` rows × horizon months, so 50 × 200 and 100 × 150 are the same
   rendering problem.
-- `docs/PRAP_UI_Component_List_v2.18.xlsx` — **current component list.** `O-18` amended:
+- `docs/PRAP_UI_Component_List_v2.19.xlsx` — **current component list.** `E-07` amended:
+  a pick leaves the card open; `E-04` amended: the calendar is one size in one place, and
+  takes YYYYMMDD; `O-15` amended: the team dialog's dates use it (R-75).
+- `docs/PRAP_UI_Component_List_v2.18.xlsx` — superseded component list. `O-18` amended:
   the print is a document of its own (R-74).
 - `docs/PRAP_UI_Component_List_v2.17.xlsx` — superseded component list. Adds `O-18`,
   Print / PDF of the Project timeline (R-73).

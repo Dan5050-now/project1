@@ -358,7 +358,14 @@ function applyEdit(sheet, rowNum, col, raw, tdEl){
   let v = raw.trim() === "" ? null : raw.trim();
   if (v !== null && spec.date.includes(col)){
     const d = parseDate(v);
-    if (d === undefined){ flashBad(tdEl, `'${raw}' is not a date. Use yyyy-mm-dd.`); return; }
+    if (d === undefined){ flashBad(tdEl, `'${raw}' is not a date. Use yyyy-mm-dd or yyyymmdd.`); return; }
+    /* The same day typed another way - 20261130 over 2026-11-30 - is not a change (R-75):
+       the cell is shown the way dates are shown, and nothing is recorded. */
+    const was = target[col];
+    if (was instanceof Date && d.getTime() === was.getTime()){
+      tdEl.textContent = ymd(was);
+      return;
+    }
     v = d;
   } else if (v !== null && spec.num.includes(col)){
     const n = num(v);

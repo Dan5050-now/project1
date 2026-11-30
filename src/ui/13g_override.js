@@ -25,12 +25,14 @@
 const PPW_ALL = {sid:null, plan:null};
 const DAY_MS = 86400000;
 
-/** 'YYYY-MM' or 'YYYY-MM-DD'. A month means its first day as a start and its last as an
- *  end - the calculation reads a window by the first of each month, so a month is the
- *  unit a reader means. Null for empty, undefined for something that is not a date. */
+/** 'YYYY-MM' or 'YYYY-MM-DD' - or 'YYYYMMDD', as every date cell takes it (R-75). A month
+ *  means its first day as a start and its last as an end - the calculation reads a window
+ *  by the first of each month, so a month is the unit a reader means. Null for empty,
+ *  undefined for something that is not a date. */
 function ppwDate(s, end){
   s = String(s || "").trim();
   if (!s) return null;
+  if (/^\d{8}$/.test(s)) return parseDate(s);
   let m = s.match(/^(\d{4})-(\d{1,2})$/);
   if (m && +m[2] >= 1 && +m[2] <= 12)
     return new Date(Date.UTC(+m[1], +m[2] - (end ? 0 : 1), end ? 0 : 1));
@@ -135,7 +137,7 @@ function overrideAllPreview(){
   const val = num(raw);
   const ask = [];
   if (!F || !T) ask.push(F === undefined || T === undefined
-    ? "a date is not one this reads — use YYYY-MM, or YYYY-MM-DD for a particular day"
+    ? "a date is not one this reads — use YYYY-MM, or YYYY-MM-DD (or YYYYMMDD) for a particular day"
     : "the first and the last month");
   else if (T < F) ask.push(`the last month (${ymd(T)}) comes before the first (${ymd(F)})`);
   if (raw === "" || val === null || val === undefined || val < 0)

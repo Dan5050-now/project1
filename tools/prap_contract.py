@@ -35,9 +35,9 @@ CONTRACT_VERSION = "1.0"
 
 # The current issue of each controlled document. check_consistency.py verifies the
 # files exist and that the versions agree with the application's provenance strip.
-PLAN = "PRAP_Development_Plan_v2.83.xlsx"
-SPEC = "PRAP_Programming_Specification_v1.52.xlsx"
-UIL = "PRAP_UI_Component_List_v2.18.xlsx"   # v1.0 until R-47: never moved when v2.0 was issued
+PLAN = "PRAP_Development_Plan_v2.84.xlsx"
+SPEC = "PRAP_Programming_Specification_v1.53.xlsx"
+UIL = "PRAP_UI_Component_List_v2.19.xlsx"   # v1.0 until R-47: never moved when v2.0 was issued
 TEMPLATE = f"PRAP_SourceData_Template_v{B.TEMPLATE_VERSION}.xlsx"
 DUMMY = f"PRAP_SourceData_Dummy_v{B.DUMMY_VERSION}.xlsx"
 DUMMY_SMALL = f"PRAP_SourceData_Dummy_10x10_v{B.DUMMY_SMALL_VERSION}.xlsx"
@@ -433,7 +433,9 @@ PERIOD_DERIVATION = {
 }
 
 DATE_HANDLING = {
-    "accepted": ["a real Excel date cell", "the text yyyy-mm-dd"],
+    "accepted": ["a real Excel date cell", "the text yyyy-mm-dd",
+                 "yyyymmdd (20261130), as text or as a number - ISO 8601's basic form; "
+                 "a day that does not exist is rejected"],
     "rejected": "any ambiguous format such as 03/04/2026. It is reported, never guessed at.",
     "excel_serial": "Serial day numbers are read against 1899-12-30, which reproduces "
                     "Excel's 1900 leap-year bug. Write 45658 for 2025-01-01.",

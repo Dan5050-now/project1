@@ -128,7 +128,7 @@
 <div class="wrap">
 
 <header>
-  <p class="kicker">PM_APP 1.46 · Windows</p>
+  <p class="kicker">PM_APP 1.47 · Windows</p>
   <h1>PM_APP 배포와 첫 실행</h1>
   <p class="dek">어느 PC에 어떤 폴더를 두고, 어떤 순서로 실행하는지. <strong>사용자 PC에는 아무것도 설치하지 않습니다</strong> — 파이썬이 없는 PC도 포함해서입니다.</p>
   <dl class="facts">
@@ -138,6 +138,11 @@
     <div><dt>사용자 1인 소요</dt><dd>2~3분</dd></div>
   </dl>
 </header>
+
+<div class="note"><span class="lbl">1.47에서 달라진 것</span>
+<p><strong>카드에서 값을 골라도 카드가 그대로 있습니다.</strong> 1.46 에서는 과제 · 사람 카드(팝업)에서 값 목록의 값이나 달력의 날짜를 고르면 카드가 닫혀, 다음 클릭이 뒤의 화면 — 다른 과제나 사람 — 으로 갔습니다. 이제는 값을 골라도 같은 카드가 열린 채로 있어 편집을 이어 갈 수 있습니다. 카드는 <strong>Close</strong>, <strong>Esc</strong>(값 목록이나 달력이 열려 있으면 그것만 닫힘), 또는 카드 바깥(배경)을 누를 때만 닫힙니다.</p>
+<p><strong>달력의 크기와 자리가 바뀌지 않습니다.</strong> 달에 따라 5주 · 6주로 높이가 달라져, 칸 위에 열린 달력은 달을 넘길 때마다 움직이고 창 아래쪽에서는 칸 아래 · 위로 뒤집히기도 했습니다. 이제 달력은 언제나 6주 · 같은 너비이고(앞뒤 달의 날짜는 흐리게 보이며 눌러서 고를 수 있음), 열린 자리에 그대로 있어 달을 넘겨도 화살표가 마우스 아래에 있습니다.</p>
+<p><strong>날짜를 yyyymmdd 로 입력할 수 있습니다.</strong> 예: <code>20261130</code> → 2026-11-30. 표와 카드의 날짜 칸, 팀 변경(Change team) 창의 From · To, Weight override 의 기간 어디서나 되고, 엑셀 파일에 글자나 숫자로 적힌 <code>20261130</code> 도 날짜로 읽습니다. 없는 날(예: <code>20260230</code>)은 날짜가 아니라고 알려 줍니다. 팀 변경 창의 From · To 도 이제 브라우저 자체 날짜 칸이 아니라 표와 같은 달력을 씁니다.</p></div>
 
 <div class="note"><span class="lbl">1.46에서 달라진 것</span>
 <p><strong>Print / PDF 가 타임라인만 인쇄합니다.</strong> 1.45 에서는 인쇄 창에서 설정을 바꾸거나 저장할 때 Overall 탭 전체(타일 · 차트 · 표)가 인쇄되는 경우가 있었습니다. 이제 인쇄는 화면과 분리된 별도 문서로 만들어지므로, 인쇄 창의 미리보기와 저장된 PDF 에는 언제나 <strong>Project timeline 만</strong> — 제목 · 필터 · 기간 · 연도와 월 눈금이 모든 페이지 맨 위에 반복되는 가로 방향 페이지(예시 PDF 와 같은 모양) — 이 나옵니다. 화면은 전혀 바뀌지 않으며, 브라우저의 일반 인쇄(Ctrl+P)는 예전처럼 화면 전체를 인쇄합니다.</p></div>
@@ -310,7 +315,7 @@
   <li><div>
     <b>런타임을 앱 폴더에 넣고 압축본 만들기</b>
     <pre><code>python tools\bundle_runtime.py python-3.13.15-embed-amd64.zip --zip</code></pre>
-    <p><code>dist\PM_APP_python_v1.46_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
+    <p><code>dist\PM_APP_python_v1.47_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
     <p><strong>파이썬 압축을 푸는 일은 여기서 끝납니다.</strong> 이 명령이 1번에서 받은 zip 을 앱 폴더 안 <code>runtime\</code> 으로 풀어 넣고, 그 상태를 통째로 다시 압축합니다. 사용자 PC에서는 파이썬을 다시 풀 일이 없습니다.</p>
     <div class="note stop"><span class="lbl">이 순서를 반드시 지키십시오</span>
     <p><code>build_python_app.py --zip</code> 으로 압축하지 마십시오. 그 명령은 <strong>먼저 다시 빌드</strong>하는데, 다시 빌드하면 앱 폴더가 비워지면서 <strong>런타임도 함께 지워집니다.</strong> 그렇게 만든 압축본에는 런타임이 없고, 아무 경고도 없습니다.</p>
@@ -345,7 +350,7 @@
 <ol class="steps">
   <li><div>
     <b>압축본을 내 PC로 복사</b>
-    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.46_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
+    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.47_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
   </div></li>
 
   <li><div>
@@ -377,7 +382,7 @@
   <li><div>
     <b>PM_APP.cmd 더블클릭</b>
     <p>검은 창이 뜨고 브라우저가 열립니다. 창에는 이렇게 나옵니다.</p>
-    <pre class="out"><code>  version      1.46
+    <pre class="out"><code>  version      1.47
   application  C:\Users\...\Documents\PM_APP
   your data    C:\Users\...\Documents\PM_APP\data\users\&lt;내계정&gt;
   chosen by    3 - writable data\ beside the application
@@ -510,7 +515,7 @@
 <p><strong>폴더를 지우면 끝입니다.</strong> 레지스트리에 남는 것도, PATH에 더해진 것도, 시작 프로그램에 등록된 것도 없습니다. 공유 폴더의 계획서는 그대로 남습니다.</p>
 
 <footer>
-  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.46 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
+  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.47 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
 </footer>
 
 </div>

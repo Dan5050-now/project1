@@ -486,7 +486,9 @@ with sync_playwright() as pw:
             t.scrollIntoView({block: 'center'}); t.focus(); t.click();
             const b = [...document.querySelectorAll('#cal .calfoot .btn')]
               .find(x => x.textContent.trim() === 'Today');
-            b.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, cancelable: true}));
+            // A day is chosen by the click, not the press (R-75): the whole of a click, sent.
+            for (const t of ['mousedown', 'mouseup', 'click'])
+              b.dispatchEvent(new MouseEvent(t, {bubbles: true, cancelable: true}));
             return {wrote: t.textContent.trim(),
                     local: new Date().toLocaleDateString('en-CA')};}""")
         check(got["wrote"] == expect == got["local"],

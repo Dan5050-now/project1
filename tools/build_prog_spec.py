@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.52"
+DOC_VERSION = "1.53"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.83.xlsx"
+PLAN = "PRAP_Development_Plan_v2.84.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,31 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.53", "2026-11-30", "Claude Code", "Dan",
+         "R-75, REQ-DSH-30, REQ-IMP-12 and REQ-NFR-05 amended. No schema change. "
+         "shell/web/14b_wiring.js: SUGG and CAL choose on 'click', not 'mousedown' - the press "
+         "only sets `holding` and calls preventDefault (on an option or the hint in SUGG, "
+         "anywhere in CAL), so the caret stays in the cell and nothing is redrawn between the "
+         "press and the release; CAL's month arrows step on the click too. CAL.render() draws "
+         "42 day buttons from the Monday on or before the 1st, days outside the month with "
+         "class 'out' (faint, pickable); .cal has width 252px and .calgrid 7 x 1fr. CAL.place"
+         "(again) keeps `side` ('below' | 'above') chosen when the panel opens (api.open "
+         "clears it) and chooses again only on a scroll that moves the cell. ui/13e_card.js: "
+         "the card closes on a click on the dialog itself only when the mousedown before it "
+         "was ALSO on the dialog and outside its bounding box (pressedOut); its close event "
+         "clears CARD only if the dialog is not open again by then. core/03_parse.js: "
+         "parseDate() takes /^[1-9]\\d{7}$/ text, and an integer 10000000-99999999, as yyyymmdd "
+         "via basicDate(), which refuses a day that does not exist; serials and yyyy-mm-dd as "
+         "before. ui/12_editing.js applyEdit(): a date equal to the one held is not a change - "
+         "the cell shows it as yyyy-mm-dd and nothing is recorded. ui/13g_override.js ppwDate() "
+         "takes yyyymmdd. ui/13d_team.js: the four date fields are input[type=text][data-caldate] "
+         "(placeholder YYYY-MM-DD) - CAL serves them as it serves a date cell (isBox(): value "
+         "for textContent; choose() sets the value and dispatches 'change'; opened on focusin "
+         "and click, closed on focusout, Escape / PageUp / PageDown) - and teamField() shows a "
+         "parsed date as yyyy-mm-dd. A MutationObserver on document.body closes SUGG or CAL "
+         "when the field it serves is no longer connected (api.orphaned()): a field removed "
+         "while it has the focus is sent no focusout. tools/prap_io.py _as_date(): the same "
+         "yyyymmdd rule.", "Draft"],
         ["1.52", "2026-11-30", "Claude Code", "Dan",
          "R-74, REQ-DSH-40 amended. ui/13h_print.js: preparePrintTimeline() and ptlCleanup() "
          "are gone, and with them body.ptl-printing, #printroot and the page's own @page. "
@@ -1030,7 +1055,7 @@ r = code(ws, r, [
 r = section(ws, r, "Type coercion")
 types = [
     ["Text", "Trim leading and trailing whitespace. An empty string becomes null.", "Never coerce a number to text silently - a project_id of 001 read as 1 breaks every join."],
-    ["Date", "Accept an Excel serial date or an ISO yyyy-mm-dd string. Normalise to a date with no time part.", "Any other format is an error, never a guess (REQ-NFR-05). A dd/mm vs mm/dd guess is silently wrong half the time."],
+    ["Date", "Accept an Excel serial date, an ISO yyyy-mm-dd string, or its basic form yyyymmdd as text or as an integer (R-75: no Excel serial has eight digits - 9999-12-31 is 2958465). Normalise to a date with no time part.", "Any other format is an error, never a guess (REQ-NFR-05). A dd/mm vs mm/dd guess is silently wrong half the time. A yyyymmdd day that does not exist (20260230) is an error."],
     ["Decimal", "Accept a number, or a string parseable as one with '.' as the decimal separator.", "A percentage-formatted cell reads as its underlying fraction; 40% is 0.4, which is what person_weight expects."],
     ["Integer", "As Decimal, then require a whole number.", "A fractional period_seq is an error."],
     ["List", "Text, then checked against the Lists sheet by V-11.", "The check is a warning, not a coercion - an unrecognised value is kept and reported."],

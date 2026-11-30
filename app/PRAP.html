@@ -1116,30 +1116,33 @@ td.cell[data-hl="brown"]::before{background:var(--hl-brown)}
 .colf-f{display:flex;gap:6px;justify-content:flex-end;padding-top:6px;
  border-top:1px solid var(--hairline)}
 
-/* Sized so a month never reflows: seven columns of a fixed width, and the header row
-   the same width whatever the month is called. It sits beside the cell, not over it -
-   the caret stays where it was and typing goes on working. */
+/* Sized so a month never reflows: a fixed width, seven columns of a fixed width, six
+   weeks whatever the month (R-75), and the header row the same width whatever the month
+   is called - so the panel is one size, and the arrows stay under the pointer while the
+   months go by. It sits beside the cell, not over it - the caret stays where it was and
+   typing goes on working. */
 .cal{position:fixed;z-index:60;background:var(--raised);border:1px solid var(--hairline);
  border-radius:var(--r-md);box-shadow:var(--shadow-lift);padding:8px;font-size:var(--t-md);
- user-select:none}
+ user-select:none;width:252px;box-sizing:border-box}
 .calhead{display:flex;align-items:center;gap:2px;padding:0 2px 6px}
 .calhead .cmon{flex:1;text-align:center;font-weight:620;color:var(--ink);
- letter-spacing:-.01em}
+ letter-spacing:-.01em;white-space:nowrap}
 .cnav{border:0;background:none;color:var(--ink2);cursor:pointer;font-family:inherit;
  font-size:var(--t-xl);line-height:1;padding:3px 6px;border-radius:var(--r-sm)}
 .cnav:hover{background:var(--fill);color:var(--ink)}
-.calgrid{display:grid;grid-template-columns:repeat(7,30px);gap:2px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .calgrid .dow{text-align:center;font-size:var(--t-xs);color:var(--muted);padding:2px 0 4px;
  font-weight:600}
 .calgrid .d{height:26px;border:0;border-radius:var(--r-sm);background:none;cursor:pointer;
  font-family:inherit;font-size:var(--t-md);color:var(--ink);padding:0}
-.calgrid .d.off{cursor:default}
+.calgrid .d.out{color:var(--muted)}
 .calgrid button.d:hover{background:var(--fill)}
 .calgrid .d.today{box-shadow:inset 0 0 0 1px var(--base)}
 .calgrid .d.on{background:var(--accent);color:#fff;font-weight:620}
 .calfoot{display:flex;align-items:center;gap:6px;padding-top:8px;margin-top:6px;
  border-top:1px solid var(--hairline)}
-.calfoot .hint{margin-left:auto;color:var(--muted);font-size:var(--t-xs)}
+.calfoot .hint{margin-left:auto;color:var(--muted);font-size:var(--t-xs);text-align:right;
+ line-height:1.3}
 
 .sugg{position:fixed;z-index:60;min-width:200px;max-width:340px;max-height:240px;
  overflow:auto;background:color-mix(in srgb,var(--raised) 94%,transparent);
@@ -2222,7 +2225,7 @@ details.about .aboutbody > p.cap{margin:4px 0 6px;max-width:none}
 
 <script>
 "use strict";
-const APP_VERSION = "1.72";
+const APP_VERSION = "1.73";
 const SCHEMA_EXPECTED = 18;
 
 /* The controlled documents this build was written against (REQ-VC-01: plan,
@@ -2231,11 +2234,11 @@ const SCHEMA_EXPECTED = 18;
    tools/check_consistency.py - a provenance label nobody verifies is one that quietly
    goes stale, which is the whole failure mode it exists to prevent. */
 const BUILT_AGAINST = [
-  {what:"Development plan",       file:"PRAP_Development_Plan_v2.83.xlsx",          ver:"2.83",
+  {what:"Development plan",       file:"PRAP_Development_Plan_v2.84.xlsx",          ver:"2.84",
    status:"Baseline v2.0 APPROVED by Dan, 2026-08-02; v2.40 amends REQ-CAL-19 — a project-month IS its standard, and the people on it divide it"},
-  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.52.xlsx", ver:"1.52",
+  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.53.xlsx", ver:"1.53",
    status:"v1.0 APPROVED by Dan, 2026-08-02; v1.14 makes the month the demand and the people its shares — this document governs the code"},
-  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.18.xlsx",          ver:"2.18",
+  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.19.xlsx",          ver:"2.19",
    status:"v1.0 APPROVED by Dan, 2026-08-02 — Step 3 gate closed; v2.0 catches the list up with "
           + "R-13 to R-46, which added 22 components and made five of the old entries wrong; "
           + "v2.1 closes X-04 — row virtualisation is not built and, at the volume REQ-NFR-03 now "
@@ -3347,8 +3350,9 @@ function buildPrapJson(sheetsObj){
 }
 
 /* ============================================================ 3. dates + parse
-   Spec sheet 03: accept an Excel serial or an ISO yyyy-mm-dd string, normalise to a
-   date with no time part, and never guess at any other format (REQ-NFR-05).     */
+   Spec sheet 03: accept an Excel serial or an ISO yyyy-mm-dd string - or its basic
+   form yyyymmdd, as text or as a number (R-75) - normalise to a date with no time part,
+   and never guess at any other format (REQ-NFR-05).                               */
 
 const EPOCH = Date.UTC(1899, 11, 30);      // Excel's 1900 leap-year bug included
 function serialToDate(n){ return new Date(EPOCH + Math.round(n) * 86400000); }
@@ -3357,9 +3361,22 @@ function ymd(d){ return d ? d.toISOString().slice(0, 10) : ""; }
 function parseDate(v){
   if (v === null || v === undefined || v === "") return null;
   if (v instanceof Date) return v;
-  if (typeof v === "number") return serialToDate(v);
-  const m = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (typeof v === "number")
+    return Number.isInteger(v) && v >= 1e7 && v < 1e8 ? basicDate(String(v)) : serialToDate(v);
+  const s = String(v).trim();
+  if (/^[1-9]\d{7}$/.test(s)) return basicDate(s);
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : undefined;   // undefined = bad
+}
+/** yyyymmdd - ISO 8601's basic form of the same date (R-75): 20261130 is 30 November
+ *  2026 and nothing else, so reading it guesses at nothing. Typed as a number in Excel it
+ *  is the same eight digits, and no Excel serial is that large (9999-12-31 is 2958465),
+ *  so the two cannot be confused. A day that does not exist - 20260230 - is not a date. */
+function basicDate(s){
+  const y = +s.slice(0, 4), mo = +s.slice(4, 6), dd = +s.slice(6, 8);
+  const d = new Date(Date.UTC(y, mo - 1, dd));
+  return d.getUTCFullYear() === y && d.getUTCMonth() === mo - 1 && d.getUTCDate() === dd
+    ? d : undefined;
 }
 function num(v){
   if (v === null || v === undefined || v === "") return null;
@@ -3651,7 +3668,7 @@ const COLUMN_HELP = {
   DM_conduct:"Who reviews the data.",
   EDC_system:"EDC system in use.",
   planned_member_count:"Planned team size. Compared against the assignments actually recorded.",
-  start_date:"Project start. Accepts yyyy-mm-dd or a real Excel date — an ambiguous format like 03/04/2026 is rejected, never guessed at.",
+  start_date:"Project start. Accepts yyyy-mm-dd, yyyymmdd (20261130) or a real Excel date — an ambiguous format like 03/04/2026 is rejected, never guessed at.",
   end_date:"Planned project end. Used as the assignment end when an assignment has none.",
   total_period_months:"DERIVED. Recomputed from the dates on import; the value in the file is not trusted.",
   status:"Planned, Active, On hold or Completed.",
@@ -3917,7 +3934,7 @@ function toObjects(sheet, rows, F){
         const d = parseDate(v);
         if (d === undefined){
           F.push({sev:"error", rule:"V-00", sheet, row:r+1,
-            msg:`${sheet} row ${r+1}: '${v}' is not a date. Use yyyy-mm-dd or a real Excel date — `
+            msg:`${sheet} row ${r+1}: '${v}' is not a date. Use yyyy-mm-dd, yyyymmdd or a real Excel date — `
               + `a format like 03/04/2026 is ambiguous and is never guessed at.`});
           bad = true; v = null;
         } else v = d;
@@ -10528,7 +10545,14 @@ function applyEdit(sheet, rowNum, col, raw, tdEl){
   let v = raw.trim() === "" ? null : raw.trim();
   if (v !== null && spec.date.includes(col)){
     const d = parseDate(v);
-    if (d === undefined){ flashBad(tdEl, `'${raw}' is not a date. Use yyyy-mm-dd.`); return; }
+    if (d === undefined){ flashBad(tdEl, `'${raw}' is not a date. Use yyyy-mm-dd or yyyymmdd.`); return; }
+    /* The same day typed another way - 20261130 over 2026-11-30 - is not a change (R-75):
+       the cell is shown the way dates are shown, and nothing is recorded. */
+    const was = target[col];
+    if (was instanceof Date && d.getTime() === was.getTime()){
+      tdEl.textContent = ymd(was);
+      return;
+    }
     v = d;
   } else if (v !== null && spec.num.includes(col)){
     const n = num(v);
@@ -13042,6 +13066,11 @@ function drawTeam(){
   const load = Object.fromEntries(people.map(s => [s, teamLoad(s, ks)]));
   const roles = suggestionsFor("Assignment", "role_name", {project_id: pid});
   const ymdv = d => d instanceof Date ? ymd(d) : "";
+  /* A date here is typed or picked as it is in every cell (R-75): a text box that takes
+     YYYY-MM-DD or YYYYMMDD, with the application's own calendar beside it (data-caldate).
+     The browser's date control it replaces read its digits in the order of the machine's
+     regional settings, would not take 20261130, and brought a picker of its own size. */
+  const DATEBOX = `type="text" data-caldate inputmode="numeric" autocomplete="off" size="11" placeholder="YYYY-MM-DD"`;
   const peopleOpts = sel => people.map(s => `<option value="${att(s)}"${s === sel ? " selected" : ""}>`
     + `${esc(M.people[s].person_name || s)} — ${esc(loadText(load[s]))}</option>`).join("");
   const roleOpts = sel => [...new Set([...(sel ? [sel] : []), ...roles])].map(r =>
@@ -13065,9 +13094,9 @@ function drawTeam(){
           >${peopleOpts(a.person_id)}</select>
         <span class="sub">${esc(a.assignment_id || "")}${manual ? ` · <span class="estb manual sm">manual</span>` : ""}</span></td>
       <td><select data-tm="role_name" data-row="${a.__row}" aria-label="Role">${roleOpts(a.role_name)}</select></td>
-      <td><input type="date" data-tm="assign_start_date" data-row="${a.__row}" value="${ymdv(a.assign_start_date)}"
+      <td><input ${DATEBOX} data-tm="assign_start_date" data-row="${a.__row}" value="${ymdv(a.assign_start_date)}"
         aria-label="From" title="Empty = from the project's start"></td>
-      <td><input type="date" data-tm="assign_end_date" data-row="${a.__row}" value="${ymdv(a.assign_end_date)}"
+      <td><input ${DATEBOX} data-tm="assign_end_date" data-row="${a.__row}" value="${ymdv(a.assign_end_date)}"
         aria-label="To" title="Empty = to the project's end"></td>
       <td><input type="number" step="0.05" min="0" data-tm="person_weight" data-row="${a.__row}"
         value="${a.person_weight ?? ""}" aria-label="Person weight"></td>
@@ -13095,8 +13124,8 @@ function drawTeam(){
       <div class="tmform">
         <label class="ctl"><span>Person</span><select id="tmP"><option value="">— choose —</option>${peopleOpts("")}</select></label>
         <label class="ctl"><span>Role</span><select id="tmR">${roleOpts("")}</select></label>
-        <label class="ctl"><span>From</span><input type="date" id="tmF" title="Empty = the project's start"></label>
-        <label class="ctl"><span>To</span><input type="date" id="tmT" title="Empty = the project's end"></label>
+        <label class="ctl"><span>From</span><input ${DATEBOX} id="tmF" title="Empty = the project's start"></label>
+        <label class="ctl"><span>To</span><input ${DATEBOX} id="tmT" title="Empty = the project's end"></label>
         <label class="ctl"><span>Weight</span><input type="number" id="tmW" step="0.05" min="0" value="1"></label>
         <button class="btn primary" data-tmadd="1">Add to team</button>
       </div>
@@ -13114,7 +13143,8 @@ function teamField(f){
   let v = f.value === "" ? null : f.value;
   if (v !== null && (col === "assign_start_date" || col === "assign_end_date")){
     v = parseDate(v);
-    if (v === undefined){ drawTeam(); return teamSay("bad", "That is not a date."); }
+    if (v === undefined){ drawTeam(); return teamSay("bad", "That is not a date — type YYYY-MM-DD or YYYYMMDD."); }
+    f.value = ymd(v);                // 20261130 is shown as 2026-11-30, changed or not
   }
   if (v !== null && col === "person_weight"){
     v = num(v);
@@ -13156,7 +13186,8 @@ function teamAdd(){
   if (!role) return teamSay("bad", "Choose their role.");
   const from = el("tmF").value ? parseDate(el("tmF").value) : null;
   const to = el("tmT").value ? parseDate(el("tmT").value) : null;
-  if (from === undefined || to === undefined) return teamSay("bad", "A date is not a date.");
+  if (from === undefined || to === undefined)
+    return teamSay("bad", "A date is not a date — type YYYY-MM-DD or YYYYMMDD.");
   const w = el("tmW").value === "" ? 1 : num(el("tmW").value);
   if (w === undefined || w < 0) return teamSay("bad", "The weight is a number, 0 or more.");
   beginEditSession();
@@ -13337,10 +13368,30 @@ function cardDialog(){
     <div class="card-b" id="cardBody" tabindex="-1"></div>`;
   document.body.appendChild(d);
   d.querySelector("#cardClose").onclick = () => d.close();
-  d.addEventListener("close", () => { CARD = null; });
+  // The close event comes a moment after close() - by when the card may be open again on a
+  // record of its own, which it must not lose (R-75).
+  d.addEventListener("close", () => { if (!d.open) CARD = null; });
+  /* THE BACKDROP CLOSES THE CARD - A PRESS AND ITS RELEASE, BOTH ON IT (R-75). A click on
+     the backdrop is a click on the dialog itself, but so is any click whose press and
+     release land on two different things in the card: the browser sends it to what they
+     have in common, and in a card that is the dialog. A value list or a calendar that
+     redrew the card between the two closed it that way on every pick, and a drag from a
+     cell that ends outside the card would too. So the card closes only when the press
+     was outside its box as well as the click. */
+  let pressedOut = false;
+  const outside = e => {
+    if (e.target !== d) return false;
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom;
+  };
+  d.addEventListener("mousedown", e => { pressedOut = outside(e); });
   d.addEventListener("click", e => {
-    // The backdrop is the dialog itself: everything drawn is inside .card-h or .card-b.
-    if (e.target === d) return d.close();
+    if (e.target === d){
+      const shut = pressedOut && outside(e);
+      pressedOut = false;
+      if (shut) d.close();
+      return;
+    }
     if (e.target.closest("[data-cardback]")){
       const [kind, id] = CARD.back.pop() || [];
       if (kind) showCard(kind, id);
@@ -14744,12 +14795,14 @@ document.addEventListener("input", e => {
 const PPW_ALL = {sid:null, plan:null};
 const DAY_MS = 86400000;
 
-/** 'YYYY-MM' or 'YYYY-MM-DD'. A month means its first day as a start and its last as an
- *  end - the calculation reads a window by the first of each month, so a month is the
- *  unit a reader means. Null for empty, undefined for something that is not a date. */
+/** 'YYYY-MM' or 'YYYY-MM-DD' - or 'YYYYMMDD', as every date cell takes it (R-75). A month
+ *  means its first day as a start and its last as an end - the calculation reads a window
+ *  by the first of each month, so a month is the unit a reader means. Null for empty,
+ *  undefined for something that is not a date. */
 function ppwDate(s, end){
   s = String(s || "").trim();
   if (!s) return null;
+  if (/^\d{8}$/.test(s)) return parseDate(s);
   let m = s.match(/^(\d{4})-(\d{1,2})$/);
   if (m && +m[2] >= 1 && +m[2] <= 12)
     return new Date(Date.UTC(+m[1], +m[2] - (end ? 0 : 1), end ? 0 : 1));
@@ -14854,7 +14907,7 @@ function overrideAllPreview(){
   const val = num(raw);
   const ask = [];
   if (!F || !T) ask.push(F === undefined || T === undefined
-    ? "a date is not one this reads — use YYYY-MM, or YYYY-MM-DD for a particular day"
+    ? "a date is not one this reads — use YYYY-MM, or YYYY-MM-DD (or YYYYMMDD) for a particular day"
     : "the first and the last month");
   else if (T < F) ask.push(`the last month (${ymd(T)}) comes before the first (${ymd(F)})`);
   if (raw === "" || val === null || val === undefined || val < 0)
@@ -16530,6 +16583,7 @@ const SUGG = (() => {
   };
   api.close = () => { box.hidden = true; cell = null; idx = -1; api.holding = false; };
   api.owns = td => cell === td && !box.hidden;
+  api.orphaned = () => !!cell && !box.hidden && !cell.isConnected;
   api.key = e => {
     if (!cell || box.hidden) return false;
     const opts = [...box.querySelectorAll(".s")];
@@ -16551,13 +16605,25 @@ const SUGG = (() => {
     td.textContent = v;
     td.blur();                                   // blur commits through the normal edit path
   }
-  box.addEventListener("mousedown", e => {       // before focusout, or the cell is already gone
+  box.addEventListener("mousedown", e => {
     // Held for the whole press, not just for a click on an option. Dragging the list's
     // OWN scrollbar takes focus off the cell, and the focusout handler would close the
     // list underneath the hand that is scrolling it. `holding` is what tells it not to.
     api.holding = true;
+    // A press on an option keeps the caret in the cell, so the cell is still there, and
+    // still the one being edited, when the click arrives.
+    if (e.target.closest(".s, .hint")) e.preventDefault();
+  });
+  /* AN OPTION IS CHOSEN BY THE CLICK, NOT BY THE PRESS (R-75). Choosing commits the edit,
+     and a commit redraws what holds the cell - in a card, the whole card. Done on the
+     press, the redraw came between the press and the release, and a browser sends the
+     click to what the two have IN COMMON: the option was in the list and the release
+     landed on the redrawn card, so the click went to the dialog itself, which is the one
+     place a click means "close". Every pick in a card closed the card. On the click,
+     nothing has moved under the hand: the press and the release are both on the option. */
+  box.addEventListener("click", e => {
     const s = e.target.closest(".s");
-    if (s){ e.preventDefault(); choose(s.dataset.v); api.holding = false; }
+    if (s && cell) choose(s.dataset.v);
   });
   addEventListener("mouseup", () => {
     if (!api.holding) return;
@@ -16749,11 +16815,15 @@ const CAL = (() => {
   const MON = ["January","February","March","April","May","June",
                "July","August","September","October","November","December"];
   let cell = null, shown = null;                 // shown: the month on display
+  let side = null;                               // "below" or "above" the cell, while open
   const api = {holding:false};
 
-  const isDate = td => (SHEET_COLS[td.dataset.sheet] || {date:[]}).date.includes(td.dataset.col);
+  /* What it serves: a date cell, or a date box that is not a cell - the team dialog's From
+     and To (R-75), marked data-caldate - whose text is its value. */
+  const isBox = f => f.matches("input[data-caldate]");
+  const isDate = td => isBox(td) || (SHEET_COLS[td.dataset.sheet] || {date:[]}).date.includes(td.dataset.col);
   const readCell = () => {
-    const d = parseDate((cell.textContent || "").trim());
+    const d = parseDate(((isBox(cell) ? cell.value : cell.textContent) || "").trim());
     return d instanceof Date ? d : null;
   };
   const firstOf = d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
@@ -16773,11 +16843,20 @@ const CAL = (() => {
     return ymd(new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())));
   };
 
-  function place(){
-    const r = cell.getBoundingClientRect();
+  /* ONE SIZE AND ONE PLACE (R-75). The panel is the same size whatever the month - six
+   * weeks, always, at a fixed width - and the side of the cell it opens on, below or,
+   * where there is no room below, above, is chosen ONCE, when it opens. Before, a month
+   * of five weeks and one of six were different heights, and the side was chosen again on
+   * every redraw: stepping the month moved the arrows out from under the pointer when
+   * the panel was above the cell, and near the foot of the window flipped the whole panel
+   * from below the cell to above it and back. Only a scroll, which moves the cell, places
+   * it again (`again`). */
+  function place(again){
+    const r = cell.getBoundingClientRect(), h = box.offsetHeight;
+    if (again || !side)
+      side = r.bottom + 4 + h <= innerHeight - 8 || r.top - 4 - h < 8 ? "below" : "above";
     box.style.left = Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8)) + "px";
-    box.style.top = (r.bottom + box.offsetHeight > innerHeight - 8
-      ? Math.max(8, r.top - box.offsetHeight - 4) : r.bottom + 4) + "px";
+    box.style.top = (side === "below" ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + "px";
   }
 
   /* `follow` is who is steering the grid.
@@ -16798,15 +16877,16 @@ const CAL = (() => {
     if (follow && picked) shown = firstOf(picked);
     const y = shown.getUTCFullYear(), m = shown.getUTCMonth();
     const lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;    // weeks start Monday
-    const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-    const today = todayKey();
+    const today = todayKey(), on = picked ? ymd(picked) : "";
+    /* SIX WEEKS, EVERY MONTH (R-75): the weeks a month does not fill are the days either
+       side of it, shown faint and pickable - the first of next month is one click from
+       the end of this one - so the grid, and the panel, never change height. */
     const cells = [];
-    for (let i = 0; i < lead; i++) cells.push('<div class="d off"></div>');
-    for (let n = 1; n <= days; n++){
-      const k = ymd(new Date(Date.UTC(y, m, n)));
-      const cls = "d" + (picked && k === ymd(picked) ? " on" : "")
+    for (let i = 0; i < 42; i++){
+      const day = new Date(Date.UTC(y, m, 1 - lead + i)), k = ymd(day);
+      const cls = "d" + (day.getUTCMonth() !== m ? " out" : "") + (k === on ? " on" : "")
                       + (k === today ? " today" : "");
-      cells.push(`<button type="button" class="${cls}" data-d="${k}">${n}</button>`);
+      cells.push(`<button type="button" class="${cls}" data-d="${k}">${day.getUTCDate()}</button>`);
     }
     box.innerHTML =
       `<div class="calhead">`
@@ -16821,7 +16901,7 @@ const CAL = (() => {
       + `<div class="calfoot">`
       + `<button type="button" class="btn tiny" data-d="${att(today)}">Today</button>`
       + `<button type="button" class="btn tiny" data-d="">Clear</button>`
-      + `<span class="hint">or type it: YYYY-MM-DD</span></div>`;
+      + `<span class="hint">or type it: YYYY-MM-DD<br>or YYYYMMDD</span></div>`;
     lodgeIn(box, cell);
     box.hidden = false;
     place();
@@ -16830,12 +16910,13 @@ const CAL = (() => {
   api.open = td => {
     if (!isDate(td)){ if (cell !== td) api.close(); return; }
     if (cell === td && !box.hidden) return;
-    cell = td;
+    cell = td; side = null;
     shown = firstOf(readCell() || parseDate(todayKey()) || new Date());
     render(true);
   };
   api.close = () => { box.hidden = true; cell = null; api.holding = false; };
   api.owns = td => cell === td && !box.hidden;
+  api.orphaned = () => !!cell && !box.hidden && !cell.isConnected;
   api.key = e => {
     if (!cell || box.hidden) return false;
     if (e.key === "Escape"){ e.preventDefault(); api.close(); return true; }
@@ -16856,16 +16937,29 @@ const CAL = (() => {
   function choose(v){
     const td = cell;
     api.close();
+    if (isBox(td)){                              // a box commits on its own change event
+      td.value = v;
+      td.dispatchEvent(new Event("change", {bubbles:true}));
+      return;
+    }
     td.textContent = v;
     td.blur();                                   // blur commits through the normal path
   }
+  /* Nothing in the panel takes the focus: a press anywhere on it leaves the caret in the
+     cell. And, as in the value list, a day is chosen by the CLICK (R-75): chosen on the
+     press, the commit redrew the card before the release and the click went to the card
+     itself, which closed it. The arrows step on the click too, so nothing is redrawn
+     between a press and its release anywhere in the panel. */
   box.addEventListener("mousedown", e => {
-    api.holding = true;                          // hold focus while the panel is used
+    api.holding = true;
+    e.preventDefault();
+  });
+  box.addEventListener("click", e => {
+    if (!cell) return;
     const nav = e.target.closest(".cnav");
-    if (nav){ e.preventDefault(); step(+nav.dataset.step); api.holding = false;
-              if (cell) cell.focus({preventScroll:true}); return; }
+    if (nav){ step(+nav.dataset.step); return; }
     const d = e.target.closest("[data-d]");
-    if (d){ e.preventDefault(); choose(d.dataset.d); api.holding = false; }
+    if (d) choose(d.dataset.d);
   });
   addEventListener("mouseup", () => {
     if (!api.holding) return;
@@ -16873,19 +16967,39 @@ const CAL = (() => {
     if (cell && !box.hidden) cell.focus({preventScroll:true});
   });
   document.addEventListener("input", e => {
-    const td = e.target.closest('td[contenteditable="true"]');
+    const td = e.target.closest('td[contenteditable="true"], input[data-caldate]');
     if (td && td === cell) render(true);
   });
+  /* A date box opens it on the focus and on a click - after Escape has closed it - and
+     closes it when the focus leaves, as a cell does; Escape, PageUp and PageDown are its. */
+  const boxOf = e => e.target.closest && e.target.closest("input[data-caldate]");
+  document.addEventListener("focusin", e => { const f = boxOf(e); if (f) api.open(f); });
+  document.addEventListener("click", e => { const f = boxOf(e); if (f) api.open(f); });
+  document.addEventListener("focusout", e => {
+    const f = boxOf(e);
+    if (f) setTimeout(() => { if (!api.holding && api.owns(f)) api.close(); }, 120);
+  });
+  document.addEventListener("keydown", e => { if (boxOf(e)) api.key(e); });
   addEventListener("scroll", e => {
     if (!cell || box.hidden) return;
     const t = e.target;
     if (t === box || (t && t.nodeType === 1 && box.contains(t))) return;
     const r = cell.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) api.close();
-    else place();
+    else place(true);
   }, true);
   return api;
 })();
+
+/* A PANEL WHOSE FIELD HAS BEEN REDRAWN AWAY CLOSES (R-75). A commit redraws what holds
+   the field - the team dialog redraws on every change - and a field removed while it has
+   the focus is sent no focusout, so the value list or the calendar was left open over the
+   redrawn rows, serving a field that is no longer there. Where the caret is taken on to
+   the field's new copy, as in a card, the panel has already moved with it. */
+new MutationObserver(() => {
+  if (SUGG.orphaned()) SUGG.close();
+  if (CAL.orphaned()) CAL.close();
+}).observe(document.body, {childList: true, subtree: true});
 
 /* Information pop-up. Hover shows it transiently; CLICK PINS it so it can be read
    without holding the mouse still - which is also what makes it usable on a touch

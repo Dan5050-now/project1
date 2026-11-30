@@ -1099,30 +1099,33 @@ td.cell[data-hl="brown"]::before{background:var(--hl-brown)}
 .colf-f{display:flex;gap:6px;justify-content:flex-end;padding-top:6px;
  border-top:1px solid var(--hairline)}
 
-/* Sized so a month never reflows: seven columns of a fixed width, and the header row
-   the same width whatever the month is called. It sits beside the cell, not over it -
-   the caret stays where it was and typing goes on working. */
+/* Sized so a month never reflows: a fixed width, seven columns of a fixed width, six
+   weeks whatever the month (R-75), and the header row the same width whatever the month
+   is called - so the panel is one size, and the arrows stay under the pointer while the
+   months go by. It sits beside the cell, not over it - the caret stays where it was and
+   typing goes on working. */
 .cal{position:fixed;z-index:60;background:var(--raised);border:1px solid var(--hairline);
  border-radius:var(--r-md);box-shadow:var(--shadow-lift);padding:8px;font-size:var(--t-md);
- user-select:none}
+ user-select:none;width:252px;box-sizing:border-box}
 .calhead{display:flex;align-items:center;gap:2px;padding:0 2px 6px}
 .calhead .cmon{flex:1;text-align:center;font-weight:620;color:var(--ink);
- letter-spacing:-.01em}
+ letter-spacing:-.01em;white-space:nowrap}
 .cnav{border:0;background:none;color:var(--ink2);cursor:pointer;font-family:inherit;
  font-size:var(--t-xl);line-height:1;padding:3px 6px;border-radius:var(--r-sm)}
 .cnav:hover{background:var(--fill);color:var(--ink)}
-.calgrid{display:grid;grid-template-columns:repeat(7,30px);gap:2px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .calgrid .dow{text-align:center;font-size:var(--t-xs);color:var(--muted);padding:2px 0 4px;
  font-weight:600}
 .calgrid .d{height:26px;border:0;border-radius:var(--r-sm);background:none;cursor:pointer;
  font-family:inherit;font-size:var(--t-md);color:var(--ink);padding:0}
-.calgrid .d.off{cursor:default}
+.calgrid .d.out{color:var(--muted)}
 .calgrid button.d:hover{background:var(--fill)}
 .calgrid .d.today{box-shadow:inset 0 0 0 1px var(--base)}
 .calgrid .d.on{background:var(--accent);color:#fff;font-weight:620}
 .calfoot{display:flex;align-items:center;gap:6px;padding-top:8px;margin-top:6px;
  border-top:1px solid var(--hairline)}
-.calfoot .hint{margin-left:auto;color:var(--muted);font-size:var(--t-xs)}
+.calfoot .hint{margin-left:auto;color:var(--muted);font-size:var(--t-xs);text-align:right;
+ line-height:1.3}
 
 .sugg{position:fixed;z-index:60;min-width:200px;max-width:340px;max-height:240px;
  overflow:auto;background:color-mix(in srgb,var(--raised) 94%,transparent);

@@ -199,14 +199,28 @@ def _as_date(v, where):
         return v.date()
     if isinstance(v, date):
         return v
-    if isinstance(v, (int, float)):                     # Excel serial, 1900 leap-year bug
-        return date(1899, 12, 30) + timedelta(days=int(round(v)))
+    if isinstance(v, (int, float)):
+        # yyyymmdd typed as a number (R-75): eight digits, which no Excel serial reaches -
+        # 9999-12-31 is 2958465.
+        if float(v).is_integer() and 10_000_000 <= v < 100_000_000:
+            return _basic_date(str(int(v)), where)
+        return date(1899, 12, 30) + timedelta(days=int(round(v)))   # Excel serial, 1900 bug
     s = str(v).strip()
+    if re.fullmatch(r"[1-9]\d{7}", s):                  # yyyymmdd, ISO 8601's basic form
+        return _basic_date(s, where)
     try:
         return datetime.strptime(s, "%Y-%m-%d").date()
     except ValueError:
-        raise Problem(f"{where}: '{s}' is not a date. Write yyyy-mm-dd - an ambiguous "
-                      f"format such as 03/04/2026 is never guessed at.")
+        raise Problem(f"{where}: '{s}' is not a date. Write yyyy-mm-dd or yyyymmdd - an "
+                      f"ambiguous format such as 03/04/2026 is never guessed at.")
+
+
+def _basic_date(s, where):
+    """yyyymmdd - 20261130 is 30 November 2026. A day that does not exist is not a date."""
+    try:
+        return date(int(s[:4]), int(s[4:6]), int(s[6:]))
+    except ValueError:
+        raise Problem(f"{where}: '{s}' is not a date - there is no such day.")
 
 
 def _as_num(v):

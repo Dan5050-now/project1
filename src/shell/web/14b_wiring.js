@@ -788,6 +788,7 @@ const SUGG = (() => {
   };
   api.close = () => { box.hidden = true; cell = null; idx = -1; api.holding = false; };
   api.owns = td => cell === td && !box.hidden;
+  api.orphaned = () => !!cell && !box.hidden && !cell.isConnected;
   api.key = e => {
     if (!cell || box.hidden) return false;
     const opts = [...box.querySelectorAll(".s")];
@@ -809,13 +810,25 @@ const SUGG = (() => {
     td.textContent = v;
     td.blur();                                   // blur commits through the normal edit path
   }
-  box.addEventListener("mousedown", e => {       // before focusout, or the cell is already gone
+  box.addEventListener("mousedown", e => {
     // Held for the whole press, not just for a click on an option. Dragging the list's
     // OWN scrollbar takes focus off the cell, and the focusout handler would close the
     // list underneath the hand that is scrolling it. `holding` is what tells it not to.
     api.holding = true;
+    // A press on an option keeps the caret in the cell, so the cell is still there, and
+    // still the one being edited, when the click arrives.
+    if (e.target.closest(".s, .hint")) e.preventDefault();
+  });
+  /* AN OPTION IS CHOSEN BY THE CLICK, NOT BY THE PRESS (R-75). Choosing commits the edit,
+     and a commit redraws what holds the cell - in a card, the whole card. Done on the
+     press, the redraw came between the press and the release, and a browser sends the
+     click to what the two have IN COMMON: the option was in the list and the release
+     landed on the redrawn card, so the click went to the dialog itself, which is the one
+     place a click means "close". Every pick in a card closed the card. On the click,
+     nothing has moved under the hand: the press and the release are both on the option. */
+  box.addEventListener("click", e => {
     const s = e.target.closest(".s");
-    if (s){ e.preventDefault(); choose(s.dataset.v); api.holding = false; }
+    if (s && cell) choose(s.dataset.v);
   });
   addEventListener("mouseup", () => {
     if (!api.holding) return;
@@ -1007,11 +1020,15 @@ const CAL = (() => {
   const MON = ["January","February","March","April","May","June",
                "July","August","September","October","November","December"];
   let cell = null, shown = null;                 // shown: the month on display
+  let side = null;                               // "below" or "above" the cell, while open
   const api = {holding:false};
 
-  const isDate = td => (SHEET_COLS[td.dataset.sheet] || {date:[]}).date.includes(td.dataset.col);
+  /* What it serves: a date cell, or a date box that is not a cell - the team dialog's From
+     and To (R-75), marked data-caldate - whose text is its value. */
+  const isBox = f => f.matches("input[data-caldate]");
+  const isDate = td => isBox(td) || (SHEET_COLS[td.dataset.sheet] || {date:[]}).date.includes(td.dataset.col);
   const readCell = () => {
-    const d = parseDate((cell.textContent || "").trim());
+    const d = parseDate(((isBox(cell) ? cell.value : cell.textContent) || "").trim());
     return d instanceof Date ? d : null;
   };
   const firstOf = d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
@@ -1031,11 +1048,20 @@ const CAL = (() => {
     return ymd(new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())));
   };
 
-  function place(){
-    const r = cell.getBoundingClientRect();
+  /* ONE SIZE AND ONE PLACE (R-75). The panel is the same size whatever the month - six
+   * weeks, always, at a fixed width - and the side of the cell it opens on, below or,
+   * where there is no room below, above, is chosen ONCE, when it opens. Before, a month
+   * of five weeks and one of six were different heights, and the side was chosen again on
+   * every redraw: stepping the month moved the arrows out from under the pointer when
+   * the panel was above the cell, and near the foot of the window flipped the whole panel
+   * from below the cell to above it and back. Only a scroll, which moves the cell, places
+   * it again (`again`). */
+  function place(again){
+    const r = cell.getBoundingClientRect(), h = box.offsetHeight;
+    if (again || !side)
+      side = r.bottom + 4 + h <= innerHeight - 8 || r.top - 4 - h < 8 ? "below" : "above";
     box.style.left = Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8)) + "px";
-    box.style.top = (r.bottom + box.offsetHeight > innerHeight - 8
-      ? Math.max(8, r.top - box.offsetHeight - 4) : r.bottom + 4) + "px";
+    box.style.top = (side === "below" ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + "px";
   }
 
   /* `follow` is who is steering the grid.
@@ -1056,15 +1082,16 @@ const CAL = (() => {
     if (follow && picked) shown = firstOf(picked);
     const y = shown.getUTCFullYear(), m = shown.getUTCMonth();
     const lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;    // weeks start Monday
-    const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-    const today = todayKey();
+    const today = todayKey(), on = picked ? ymd(picked) : "";
+    /* SIX WEEKS, EVERY MONTH (R-75): the weeks a month does not fill are the days either
+       side of it, shown faint and pickable - the first of next month is one click from
+       the end of this one - so the grid, and the panel, never change height. */
     const cells = [];
-    for (let i = 0; i < lead; i++) cells.push('<div class="d off"></div>');
-    for (let n = 1; n <= days; n++){
-      const k = ymd(new Date(Date.UTC(y, m, n)));
-      const cls = "d" + (picked && k === ymd(picked) ? " on" : "")
+    for (let i = 0; i < 42; i++){
+      const day = new Date(Date.UTC(y, m, 1 - lead + i)), k = ymd(day);
+      const cls = "d" + (day.getUTCMonth() !== m ? " out" : "") + (k === on ? " on" : "")
                       + (k === today ? " today" : "");
-      cells.push(`<button type="button" class="${cls}" data-d="${k}">${n}</button>`);
+      cells.push(`<button type="button" class="${cls}" data-d="${k}">${day.getUTCDate()}</button>`);
     }
     box.innerHTML =
       `<div class="calhead">`
@@ -1079,7 +1106,7 @@ const CAL = (() => {
       + `<div class="calfoot">`
       + `<button type="button" class="btn tiny" data-d="${att(today)}">Today</button>`
       + `<button type="button" class="btn tiny" data-d="">Clear</button>`
-      + `<span class="hint">or type it: YYYY-MM-DD</span></div>`;
+      + `<span class="hint">or type it: YYYY-MM-DD<br>or YYYYMMDD</span></div>`;
     lodgeIn(box, cell);
     box.hidden = false;
     place();
@@ -1088,12 +1115,13 @@ const CAL = (() => {
   api.open = td => {
     if (!isDate(td)){ if (cell !== td) api.close(); return; }
     if (cell === td && !box.hidden) return;
-    cell = td;
+    cell = td; side = null;
     shown = firstOf(readCell() || parseDate(todayKey()) || new Date());
     render(true);
   };
   api.close = () => { box.hidden = true; cell = null; api.holding = false; };
   api.owns = td => cell === td && !box.hidden;
+  api.orphaned = () => !!cell && !box.hidden && !cell.isConnected;
   api.key = e => {
     if (!cell || box.hidden) return false;
     if (e.key === "Escape"){ e.preventDefault(); api.close(); return true; }
@@ -1114,16 +1142,29 @@ const CAL = (() => {
   function choose(v){
     const td = cell;
     api.close();
+    if (isBox(td)){                              // a box commits on its own change event
+      td.value = v;
+      td.dispatchEvent(new Event("change", {bubbles:true}));
+      return;
+    }
     td.textContent = v;
     td.blur();                                   // blur commits through the normal path
   }
+  /* Nothing in the panel takes the focus: a press anywhere on it leaves the caret in the
+     cell. And, as in the value list, a day is chosen by the CLICK (R-75): chosen on the
+     press, the commit redrew the card before the release and the click went to the card
+     itself, which closed it. The arrows step on the click too, so nothing is redrawn
+     between a press and its release anywhere in the panel. */
   box.addEventListener("mousedown", e => {
-    api.holding = true;                          // hold focus while the panel is used
+    api.holding = true;
+    e.preventDefault();
+  });
+  box.addEventListener("click", e => {
+    if (!cell) return;
     const nav = e.target.closest(".cnav");
-    if (nav){ e.preventDefault(); step(+nav.dataset.step); api.holding = false;
-              if (cell) cell.focus({preventScroll:true}); return; }
+    if (nav){ step(+nav.dataset.step); return; }
     const d = e.target.closest("[data-d]");
-    if (d){ e.preventDefault(); choose(d.dataset.d); api.holding = false; }
+    if (d) choose(d.dataset.d);
   });
   addEventListener("mouseup", () => {
     if (!api.holding) return;
@@ -1131,19 +1172,39 @@ const CAL = (() => {
     if (cell && !box.hidden) cell.focus({preventScroll:true});
   });
   document.addEventListener("input", e => {
-    const td = e.target.closest('td[contenteditable="true"]');
+    const td = e.target.closest('td[contenteditable="true"], input[data-caldate]');
     if (td && td === cell) render(true);
   });
+  /* A date box opens it on the focus and on a click - after Escape has closed it - and
+     closes it when the focus leaves, as a cell does; Escape, PageUp and PageDown are its. */
+  const boxOf = e => e.target.closest && e.target.closest("input[data-caldate]");
+  document.addEventListener("focusin", e => { const f = boxOf(e); if (f) api.open(f); });
+  document.addEventListener("click", e => { const f = boxOf(e); if (f) api.open(f); });
+  document.addEventListener("focusout", e => {
+    const f = boxOf(e);
+    if (f) setTimeout(() => { if (!api.holding && api.owns(f)) api.close(); }, 120);
+  });
+  document.addEventListener("keydown", e => { if (boxOf(e)) api.key(e); });
   addEventListener("scroll", e => {
     if (!cell || box.hidden) return;
     const t = e.target;
     if (t === box || (t && t.nodeType === 1 && box.contains(t))) return;
     const r = cell.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) api.close();
-    else place();
+    else place(true);
   }, true);
   return api;
 })();
+
+/* A PANEL WHOSE FIELD HAS BEEN REDRAWN AWAY CLOSES (R-75). A commit redraws what holds
+   the field - the team dialog redraws on every change - and a field removed while it has
+   the focus is sent no focusout, so the value list or the calendar was left open over the
+   redrawn rows, serving a field that is no longer there. Where the caret is taken on to
+   the field's new copy, as in a card, the panel has already moved with it. */
+new MutationObserver(() => {
+  if (SUGG.orphaned()) SUGG.close();
+  if (CAL.orphaned()) CAL.close();
+}).observe(document.body, {childList: true, subtree: true});
 
 /* Information pop-up. Hover shows it transiently; CLICK PINS it so it can be read
    without holding the mouse still - which is also what makes it usable on a touch

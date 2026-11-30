@@ -106,6 +106,11 @@ function drawTeam(){
   const load = Object.fromEntries(people.map(s => [s, teamLoad(s, ks)]));
   const roles = suggestionsFor("Assignment", "role_name", {project_id: pid});
   const ymdv = d => d instanceof Date ? ymd(d) : "";
+  /* A date here is typed or picked as it is in every cell (R-75): a text box that takes
+     YYYY-MM-DD or YYYYMMDD, with the application's own calendar beside it (data-caldate).
+     The browser's date control it replaces read its digits in the order of the machine's
+     regional settings, would not take 20261130, and brought a picker of its own size. */
+  const DATEBOX = `type="text" data-caldate inputmode="numeric" autocomplete="off" size="11" placeholder="YYYY-MM-DD"`;
   const peopleOpts = sel => people.map(s => `<option value="${att(s)}"${s === sel ? " selected" : ""}>`
     + `${esc(M.people[s].person_name || s)} — ${esc(loadText(load[s]))}</option>`).join("");
   const roleOpts = sel => [...new Set([...(sel ? [sel] : []), ...roles])].map(r =>
@@ -129,9 +134,9 @@ function drawTeam(){
           >${peopleOpts(a.person_id)}</select>
         <span class="sub">${esc(a.assignment_id || "")}${manual ? ` · <span class="estb manual sm">manual</span>` : ""}</span></td>
       <td><select data-tm="role_name" data-row="${a.__row}" aria-label="Role">${roleOpts(a.role_name)}</select></td>
-      <td><input type="date" data-tm="assign_start_date" data-row="${a.__row}" value="${ymdv(a.assign_start_date)}"
+      <td><input ${DATEBOX} data-tm="assign_start_date" data-row="${a.__row}" value="${ymdv(a.assign_start_date)}"
         aria-label="From" title="Empty = from the project's start"></td>
-      <td><input type="date" data-tm="assign_end_date" data-row="${a.__row}" value="${ymdv(a.assign_end_date)}"
+      <td><input ${DATEBOX} data-tm="assign_end_date" data-row="${a.__row}" value="${ymdv(a.assign_end_date)}"
         aria-label="To" title="Empty = to the project's end"></td>
       <td><input type="number" step="0.05" min="0" data-tm="person_weight" data-row="${a.__row}"
         value="${a.person_weight ?? ""}" aria-label="Person weight"></td>
@@ -159,8 +164,8 @@ function drawTeam(){
       <div class="tmform">
         <label class="ctl"><span>Person</span><select id="tmP"><option value="">— choose —</option>${peopleOpts("")}</select></label>
         <label class="ctl"><span>Role</span><select id="tmR">${roleOpts("")}</select></label>
-        <label class="ctl"><span>From</span><input type="date" id="tmF" title="Empty = the project's start"></label>
-        <label class="ctl"><span>To</span><input type="date" id="tmT" title="Empty = the project's end"></label>
+        <label class="ctl"><span>From</span><input ${DATEBOX} id="tmF" title="Empty = the project's start"></label>
+        <label class="ctl"><span>To</span><input ${DATEBOX} id="tmT" title="Empty = the project's end"></label>
         <label class="ctl"><span>Weight</span><input type="number" id="tmW" step="0.05" min="0" value="1"></label>
         <button class="btn primary" data-tmadd="1">Add to team</button>
       </div>
@@ -178,7 +183,8 @@ function teamField(f){
   let v = f.value === "" ? null : f.value;
   if (v !== null && (col === "assign_start_date" || col === "assign_end_date")){
     v = parseDate(v);
-    if (v === undefined){ drawTeam(); return teamSay("bad", "That is not a date."); }
+    if (v === undefined){ drawTeam(); return teamSay("bad", "That is not a date — type YYYY-MM-DD or YYYYMMDD."); }
+    f.value = ymd(v);                // 20261130 is shown as 2026-11-30, changed or not
   }
   if (v !== null && col === "person_weight"){
     v = num(v);
@@ -220,7 +226,8 @@ function teamAdd(){
   if (!role) return teamSay("bad", "Choose their role.");
   const from = el("tmF").value ? parseDate(el("tmF").value) : null;
   const to = el("tmT").value ? parseDate(el("tmT").value) : null;
-  if (from === undefined || to === undefined) return teamSay("bad", "A date is not a date.");
+  if (from === undefined || to === undefined)
+    return teamSay("bad", "A date is not a date — type YYYY-MM-DD or YYYYMMDD.");
   const w = el("tmW").value === "" ? 1 : num(el("tmW").value);
   if (w === undefined || w < 0) return teamSay("bad", "The weight is a number, 0 or more.");
   beginEditSession();

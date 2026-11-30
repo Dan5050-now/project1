@@ -132,10 +132,30 @@ function cardDialog(){
     <div class="card-b" id="cardBody" tabindex="-1"></div>`;
   document.body.appendChild(d);
   d.querySelector("#cardClose").onclick = () => d.close();
-  d.addEventListener("close", () => { CARD = null; });
+  // The close event comes a moment after close() - by when the card may be open again on a
+  // record of its own, which it must not lose (R-75).
+  d.addEventListener("close", () => { if (!d.open) CARD = null; });
+  /* THE BACKDROP CLOSES THE CARD - A PRESS AND ITS RELEASE, BOTH ON IT (R-75). A click on
+     the backdrop is a click on the dialog itself, but so is any click whose press and
+     release land on two different things in the card: the browser sends it to what they
+     have in common, and in a card that is the dialog. A value list or a calendar that
+     redrew the card between the two closed it that way on every pick, and a drag from a
+     cell that ends outside the card would too. So the card closes only when the press
+     was outside its box as well as the click. */
+  let pressedOut = false;
+  const outside = e => {
+    if (e.target !== d) return false;
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom;
+  };
+  d.addEventListener("mousedown", e => { pressedOut = outside(e); });
   d.addEventListener("click", e => {
-    // The backdrop is the dialog itself: everything drawn is inside .card-h or .card-b.
-    if (e.target === d) return d.close();
+    if (e.target === d){
+      const shut = pressedOut && outside(e);
+      pressedOut = false;
+      if (shut) d.close();
+      return;
+    }
     if (e.target.closest("[data-cardback]")){
       const [kind, id] = CARD.back.pop() || [];
       if (kind) showCard(kind, id);
