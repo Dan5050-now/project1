@@ -20,7 +20,7 @@ from openpyxl.styles.borders import Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-DOC_VERSION = "1.18"
+DOC_VERSION = "1.19"
 DOC_STATUS = ("Baseline v1.0 + changes C-N01 and C-N02. Gates N1-N3 closed; Step N4 in progress and "
               "Step N4a - the Python shell - BUILT AND TESTED, awaiting your run on the company laptop. "
               "Two company controls are measured rather than feared: an executable may run but may not "
@@ -228,6 +228,21 @@ ws, r = sheet(wb, "01_Version_History", "Version history",
               "This document's own line. It does not continue the web application plan's numbering.")
 
 hist = [
+    [f"{MARK_NEW}1.19", "2026-12-02", "Claude Code", "-",
+     "WEB PLAN R-79, REQUEST 3. NR-STO-22 - WHAT WAS CONFIRMED IS SAVED BEFORE A HOLD CAN "
+     "LAPSE: 'for the disconnection of over time with idling, save the last data the user "
+     "already confirmed to the team workplace data, even if the plan was not saved with "
+     "File > Save plan'. Changes confirmed with Save changes stayed only on screen until "
+     "File > Save plan, so a hold that lapsed after half an hour unheard from (NR-STO-14) took "
+     "them out of reach. Now, while a window HOLDS a team plan, is not stale (NR-STO-16) and "
+     "has confirmed changes the plan does not have, it saves them into the plan after five "
+     "minutes without input and the moment the window is hidden - a laptop closed, a screen "
+     "locked - which is before any hold can lapse. Only what was CONFIRMED: changes still "
+     "pending are left on screen, as unsaved as they were, and never written behind the "
+     "user's back. A plan in My plans has no hold (NR-STO-20) and is not touched. The banner "
+     "says it was done, and the time-out pop-up (NR-STO-21) says what was saved before the "
+     "hold lapsed. New test tools/test_r79_desktop.py (12 checks). Python edition 1.51.",
+     "Issued for review"],
     [f"{MARK_NEW}1.18", "2026-10-10", "Claude Code", "-",
      "WEB PLAN R-63, TWO REQUESTS FROM THE FIELD. (1) NR-STO-20 - A PLAN OF YOUR OWN CANNOT "
      "TIME OUT: 'the session time-out should not apply to the private file use session'. A "
@@ -253,7 +268,7 @@ hist = [
      "last used. Newest first (R-56) and the double-click guard (R-57) are kept. New test "
      "tools/test_filebrowser.py; three guards proved by putting the fault back. Python "
      "edition 1.35.",
-     "Issued for review"],
+     "Superseded by v1.19"],
     [f"{MARK_NEW}1.17", "2026-10-08", "Claude Code", "-",
      "KEEP YOUR VERSION (web plan R-61), under NR-STO-14 and NR-STO-16. A session whose hold "
      "lapsed and was taken over, or whose plan a colleague saved since it was opened, has its "
@@ -672,6 +687,7 @@ reqs = [
     [f"{MARK_NEW}NR-STO-17", "Storage", "A session that cannot claim the workspace may still Save As a copy of its own, and may still export. Being unable to edit a shared plan never means being unable to work.", "Must", "Usability", "N4"],
     [f"{MARK_NEW}NR-STO-20", "Storage", "A WORKSPACE IN THE PERSON'S OWN FOLDER CANNOT TIME OUT. Nobody else can open a workspace there, so it takes no claim - no marker, no heartbeat, no expiry - and the window says it is the person's own and never times out. Moving it to the team folder brings it under NR-STO-10 again.", "Must", "Web plan R-63", "N4"],
     [f"{MARK_NEW}NR-STO-21", "Storage", "WHEN A HOLDING SESSION'S CLAIM HAS LAPSED AND BEEN TAKEN OVER, IT IS TOLD IN A POP-UP that must be answered - who took over and when, that nothing on screen is lost, and the ways on: keep the work as a new file in the person's own folder (offered first), reload the plan (which discards), or decide later. Raised at once when the window is looked at again, by the periodic check, and by a Save that finds the claim gone; said once per lapse.", "Must", "Web plan R-63", "N4"],
+    [f"{MARK_NEW}NR-STO-22", "Storage", "WHAT WAS CONFIRMED IS SAVED BEFORE A HOLD CAN LAPSE. While a session holds a team workspace, is not stale and has changes confirmed with Save changes that the workspace does not have, it saves them into the workspace after five minutes without input and as soon as its window is hidden - so a hold that lapses (NR-STO-14) never takes confirmed work out of reach. Changes still pending are never saved this way; a workspace in the person's own folder is not touched (NR-STO-20). The window says when it has done it, and the time-out pop-up (NR-STO-21) says what was saved.", "Must", "Web plan R-79", "N4"],
     [f"{MARK_NEW}NR-STO-18", "Storage", "Importing into a workspace is an edit and takes the claim like any other. It is the largest change the application can make, so it cannot be the one that bypasses the rule.", "Must", "Correctness", "N4"],
 
     [f"{MARK_CHG}NR-IMP-01", "Import / export", "Import reads the Excel source workbook and prap-source-data JSON exactly as the web application does, using the same reader and reporting the same findings.", "Must", "Replaces nothing - REQ-IMP-01 inherited", "N4"],

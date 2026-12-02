@@ -65,6 +65,18 @@ function buildResults(M, C, scope){
   const label = k => keyToLabel(k);
   const iso = k => `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`;
 
+  /* Where the person's weight came from. An override for ALL of the person's assignments
+     (R-79) is applied on top of the assignment's own weight, so it is named with what it
+     did and to which weight - the figure beside it is then accounted for in full. */
+  const weightFrom = L => {
+    const A = L.person_weight_all;
+    if (!A) return L.person_weight_source;
+    return A.set_to !== null
+      ? `PersonPeriodWeightAll ${A.from}..${A.to}: set to ${r4(A.set_to)}`
+      : `PersonPeriodWeightAll ${A.from}..${A.to}: ${r4(A.base)} (${L.person_weight_source}) `
+        + `x ${r4(A.multiply_by)}`;
+  };
+
   // ---- Detail: one row per assignment per month, with its whole multiplication ----
   const detail = [["month", "month_iso", "project_id", "project_name", "project_type",
                    "clinical_phase", "work_scope_type", "period_name",
@@ -100,7 +112,7 @@ function buildResults(M, C, scope){
       L.role_factor === undefined ? null : r4(L.role_factor),
       r4(L.role_factor_effective),
       L.absorbed.length ? L.absorbed.join(", ") : null,
-      L.sharers, r4(L.person_weight), L.person_weight_source,
+      L.sharers, r4(L.person_weight), weightFrom(L),
       r4(L.coverage), r4(L.fte), r2(L.fte * HOURS), L.assignment_id,
       L.source, r4(L.auto ?? 0),
       L.manual_project_total === undefined ? null : r4(L.manual_project_total),

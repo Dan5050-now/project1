@@ -91,6 +91,7 @@ const DIFF_KEY = {
   Person:               ["person_id"],
   Assignment:           ["assignment_id"],
   PersonPeriodWeight:   ["assignment_id", "period_start"],
+  PersonPeriodWeightAll:["person_id", "period_start"],
   // Schema 9. Keyed on all three: `scope` decides whether ref_id names a project
   // or an assignment, so ref_id + month alone would merge a project figure with an
   // assignment figure the moment the two identifiers ever collide.

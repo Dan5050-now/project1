@@ -137,6 +137,8 @@ function buildModel(sheets){
              : s === "PeriodRule" ? `no period derivation rules (Auto derivation uses the `
                                     + `built-in rule for clinical trials)`
              : s === "IssueReview" ? `no reviews of months off their standard`
+             : s === "PersonPeriodWeightAll" ? `no weight overrides for all of a person's `
+                                               + `assignments (each keeps its own weight)`
                                      : `no default period colours (every period is gray `
                                        + `unless a project chose one)`)
           + ` — which is what a plan written before schema ${LATER_SHEETS[s]} looks like. `
@@ -155,7 +157,7 @@ function buildModel(sheets){
   const M = {
     projects:{}, milestones:{}, msHighlight:{}, hlLabels:{}, perHlLabels:{}, periodHl:{}, reviews:{}, periods:{}, people:{}, assignments:[],
     periodRules:{}, periodRuleLink:{},
-    ppw:{}, pws:{}, rf:{}, rfRoles:{}, rfAbsorb:{}, lists:{}, config:{}, raw, findings:F,
+    ppw:{}, ppwAll:{}, pws:{}, rf:{}, rfRoles:{}, rfAbsorb:{}, lists:{}, config:{}, raw, findings:F,
   };
   for (const r of raw.Lists) if (r.list_name) (M.lists[r.list_name] ||= []).push(r.value);
   for (const r of raw.Config) if (r.parameter) M.config[r.parameter] = r.value;
@@ -837,6 +839,70 @@ function validate(M, F){
           + `shared months would depend on row order.`);
     for (const w of wins) if (w.period_end < w.period_start)
       add("error","V-05","PersonPeriodWeight","",`${aid}: override window ends before it starts.`);
+  }
+
+  /* ---- V-42 + V-05 + V-06 on overrides for ALL of a person's assignments (R-79) ----
+     One row says one thing about one person for a stretch of months - part-time, a leave
+     - and the calculation applies it to every assignment the person has in those months,
+     ON TOP of whatever weight each would otherwise have: multiply_by scales it, set_to
+     replaces it. The row has to say which, of whom, and when, or it cannot be applied at
+     all; and two rows of one person covering the same month would make that month's
+     weight depend on row order, exactly as two windows of one assignment would (V-06).
+     A row the calculation could not apply is not used for anything - which is why each
+     of these refuses rather than reports: the assumption would sit in the plan looking
+     like it was in force. */
+  const ppwAllWho = w => `${w.person_id || "(no person)"}: the override for all assignments`
+    + (w.period_start || w.period_end
+        ? ` ${w.period_start ? ymd(w.period_start) : "?"}..${w.period_end ? ymd(w.period_end) : "?"}` : "");
+  for (const w of (M.raw.PersonPeriodWeightAll || [])){
+    if (w.__new && !w.period_start) continue;      // still being typed: checked at Save
+    const who = ppwAllWho(w);
+    const by = num(w.multiply_by), to = num(w.set_to);
+    let ok = true;
+    if (!w.person_id || !M.people[w.person_id]){
+      add("error","V-42","PersonPeriodWeightAll",w.__row, w.person_id
+        ? `${who} names ${w.person_id}, who is not a person in this plan — it applies to nobody.`
+        : `${who} names no person — it applies to nobody. Fill in person_id or delete the row.`);
+      ok = false;
+    }
+    if (!w.period_start || !w.period_end){
+      add("error","V-42","PersonPeriodWeightAll",w.__row,
+        `${who} needs both a first and a last date — without them it covers no month.`);
+      ok = false;
+    } else if (w.period_end < w.period_start){
+      add("error","V-05","PersonPeriodWeightAll",w.__row, `${who} ends before it starts.`);
+      ok = false;
+    }
+    if ((by === null || by === undefined) && (to === null || to === undefined)){
+      add("error","V-42","PersonPeriodWeightAll",w.__row,
+        `${who} says neither what to multiply each weight by (multiply_by) nor what to set it `
+        + `to (set_to), so it changes nothing. Fill in one of the two.`);
+      ok = false;
+    } else if (by !== null && by !== undefined && to !== null && to !== undefined){
+      /* A warning, not a refusal: the row still applies (set_to), and typing the other
+         figure first and then clearing the first is the way a row is switched in its
+         cells - refusing the half-way step would leave no way through but the dialog. */
+      add("warning","V-42","PersonPeriodWeightAll",w.__row,
+        `${who} gives both multiply_by (${by}) and set_to (${to}) — only one can apply, `
+        + `and set_to is used. Clear the one you did not mean.`);
+    }
+    if ((by !== null && by !== undefined && by < 0) || (to !== null && to !== undefined && to < 0)){
+      add("error","V-42","PersonPeriodWeightAll",w.__row,
+        `${who}: a weight cannot be below 0 — ${by !== null && by !== undefined && by < 0
+          ? `multiply_by is ${by}` : `set_to is ${to}`} — so it is not applied.`);
+      ok = false;
+    }
+    if (ok) (M.ppwAll[w.person_id] ||= []).push(w);
+  }
+  for (const [sid, wins] of Object.entries(M.ppwAll)){
+    wins.sort((a, b) => a.period_start - b.period_start);
+    for (let i = 1; i < wins.length; i++)
+      if (wins[i].period_start <= wins[i-1].period_end)
+        add("error","V-06","PersonPeriodWeightAll",wins[i].__row,
+          `${sid}: two overrides for all assignments overlap — `
+          + `${ymd(wins[i-1].period_start)}..${ymd(wins[i-1].period_end)} and `
+          + `${ymd(wins[i].period_start)}..${ymd(wins[i].period_end)}. Which applies in the shared `
+          + `months would depend on row order; shorten one, or make them one row.`);
   }
 
   /* ---- V-35: a person cannot be more than one person -------------------

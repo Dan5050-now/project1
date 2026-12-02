@@ -22,7 +22,7 @@ const CHART = {
   // padTAxis is the top margin when the years are not in the drawing but in the bar
   // that stays above it (R-68): only the milestone markers need room up there then.
   gantt:  {W:1180, padT:34, padTAxis:14, padR:14, foot:30,
-           rowh:42, rowhSingle:74, padL:250, padLSingle:26},
+           rowh:42, rowhSingle:74, padL:290, padLSingle:26},   // padL 250 -> 290: room for the status (R-79)
   // One line per project or person across the horizon.
   lines:  {Wmin:720, Wbase:96, Wper:46, H:300, padL:62, padR:16, padT:24, padB:46},
   // Stacked months - drawn TWICE, by project and by person, to the same geometry.
@@ -202,8 +202,12 @@ function chartGantt(pids, opts){
       ? (pr.end_date.getUTCFullYear()-pr.start_date.getUTCFullYear())*12
         + (pr.end_date.getUTCMonth()-pr.start_date.getUTCMonth()) + 1 : 0;
     if (!opts.single){
+      const st = String(pr.status ?? "").trim();               // its status beside it (R-79)
       o.push(`<text class="rowlab" x="${padL-12}" y="${y+14}" text-anchor="end">`
-        + `${esc(String(pr.project_name).slice(0,26))}</text>`);
+        + `${esc(String(pr.project_name).slice(0,26))}`
+        + (st ? `<tspan class="pstx ${statusKind(st)}" dx="7" data-tip="${att(`<b>Status: ${esc(st)}</b>`
+               + `<br>The project's status, from its row on Source data (project).`)}">${esc(st)}</tspan>` : "")
+        + `</text>`);
       o.push(`<text class="rowsub" x="${padL-12}" y="${y+27}" text-anchor="end">`
         + `${ymd(pr.start_date)} &#8594; ${ymd(pr.end_date)} &middot; ${months} months</text>`);
     }

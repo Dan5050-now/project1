@@ -50,6 +50,7 @@ const SHEET_COLS = {
   Person: {date:["employment_start","employment_end"], num:["capacity_fte"]},
   Assignment: {date:["assign_start_date","assign_end_date"], num:["person_weight"]},
   PersonPeriodWeight: {date:["period_start","period_end"], num:["weight_override"]},
+  PersonPeriodWeightAll: {date:["period_start","period_end"], num:["multiply_by","set_to"]},
   MonthlyEstimate: {date:[], num:["fte"]},
   IssueReview: {date:[], num:["gap_fte"]},
   Lists: {date:[], num:[]},
@@ -61,7 +62,8 @@ const REQUIRED_SHEETS = Object.keys(SHEET_COLS);
    colours - which is a complete plan, not a broken one; so its absence is reported as
    information and the sheet is supplied empty. Every other sheet has always been there,
    and one missing is a file that has lost something. */
-const LATER_SHEETS = {MonthlyEstimate:9, PeriodHighlight:15, IssueReview:16, PeriodRule:17};
+const LATER_SHEETS = {MonthlyEstimate:9, PeriodHighlight:15, IssueReview:16, PeriodRule:17,
+                      PersonPeriodWeightAll:19};
 /* The schema's own column order, independent of any one file. A workbook carries its
    headers, so the application takes them from what it loaded; the JSON interchange file
    carries row OBJECTS and has no column order at all, so it needs this. It is also the
@@ -71,6 +73,11 @@ const LATER_SHEETS = {MonthlyEstimate:9, PeriodHighlight:15, IssueReview:16, Per
    by type: each period's start and end a milestone plus or minus days - see deriveByRule().
    same_as_type (schema 18, R-71) lets a whole type follow another type's rules: a row with
    the type, NO period, and the type it follows - see rulesFor().
+   PersonPeriodWeightAll (schema 19, R-79) is one weight override for ALL of a person's
+   assignments over a stretch of months - part-time, a leave, a secondment - kept as the
+   one row it is, so it can be changed or taken back later as one thing. It multiplies
+   (multiply_by) or replaces (set_to) whatever weight each assignment would otherwise
+   have in those months - see weightOf() in 06_calculate.js.
    No comments INSIDE the object below: tools/test_interop.py reads it out of the built page
    as data. */
 const SHEET_HEADERS = {
@@ -95,6 +102,7 @@ const SHEET_HEADERS = {
     "assign_start_date","assign_end_date","person_weight","estimation_type",
     "note_1","note_2","note_3"],
   PersonPeriodWeight:["assignment_id","period_start","period_end","weight_override","reason"],
+  PersonPeriodWeightAll:["person_id","period_start","period_end","multiply_by","set_to","reason"],
   MonthlyEstimate:["scope","ref_id","month","fte","note_1"],
   IssueReview:["project_id","month","issue","status","gap_fte","rationale","reviewed_by",
     "reviewed_at"],
@@ -238,7 +246,9 @@ const KEY_COL = {Project:"project_id", Person:"person_id", Assignment:"assignmen
                  // A review is OF a month of a project, so it hangs off the project (R-62).
                  IssueReview:"project_id",
                  // A derivation rule is a standard for a TYPE, as the two grids are (R-70).
-                 PeriodRule:"project_type"};
+                 PeriodRule:"project_type",
+                 // An override for ALL the assignments of a person hangs off the PERSON (R-79).
+                 PersonPeriodWeightAll:"person_id"};
 // Which sheet OWNS each identifier. KEY_COL names the key column of every sheet, but
 // on a child sheet that column is a FOREIGN key - Milestone.project_id points at a
 // project, it does not define one. Deleting a milestone must not go looking for rows
@@ -333,7 +343,9 @@ const COLUMN_HELP = {
   period_start:"Inclusive. Periods must not overlap or leave a gap (V-06, V-12).",
   period_end:"Inclusive.",
   weight:"This project's own adjustment to the standard. The month's demand is the standard FTE for this type, phase, work scope and period MULTIPLIED by this — 1.00 leaves the standard as it is, 1.20 says this particular study is a fifth heavier in this period.",
-  weight_override:"REPLACES person_weight for the months this window covers — it does not multiply it.",
+  weight_override:"REPLACES person_weight for the months this window covers — it does not multiply it. An override for ALL of the person's assignments (PersonPeriodWeightAll) still applies on top of it.",
+  multiply_by:"AN OVERRIDE FOR ALL OF THE PERSON'S ASSIGNMENTS (schema 19). Every assignment's weight is MULTIPLIED by this in the months the row covers — 0.5 is half time, and every project keeps its share of the person at half the size. The weight multiplied is the one the assignment would otherwise have that month: its own override window if one covers it, else its person_weight. Fill this OR set_to, not both (V-42).",
+  set_to:"AN OVERRIDE FOR ALL OF THE PERSON'S ASSIGNMENTS (schema 19). Every assignment's weight is SET to this figure in the months the row covers, whatever it would otherwise have been. Fill this OR multiply_by, not both (V-42).",
   role_name:"Must exist in RoleFactor for this project's type (V-03).",
   role_factor:"What one person in this role costs the project per month, before their own weight and the period weight. Keyed on type, phase, work scope, period and role.",
   absorbed_by:"If NOBODY holds this role on a project, which role picks the work up — its factor is added to that role's (REQ-CAL-16). Blank means the work is simply not counted. A trial with no Clinical Data Associator still has the data to handle, and it lands on the lead data manager.",
@@ -346,7 +358,7 @@ const COLUMN_HELP = {
   assignment_id:"Unique identifier. One row per person + project + role.",
   assign_start_date:"When this person starts on this project. EMPTY means the project's own start date — leave both dates blank for somebody on the project throughout, and fill them in only for a partial involvement (REQ-CAL-15).",
   assign_end_date:"When they finish. EMPTY means the project's own end date.",
-  person_weight:"How much of this person goes to this project, as a fraction. A PersonPeriodWeight window replaces it for the months it covers.",
+  person_weight:"How much of this person goes to this project, as a fraction. A PersonPeriodWeight window replaces it for the months it covers, and an override for all of the person's assignments (PersonPeriodWeightAll) multiplies or replaces whichever of the two applies.",
   parameter:"The setting's name. The application reads these on load.",
   value:"The setting's value. A value that fails coercion is an error — a threshold read as text would silently disable a flag.",
   note:"Free text.",
@@ -406,6 +418,7 @@ const COLUMN_LABEL = {
   assignment_id:"Assignment ID", assign_start_date:"On the project from",
   assign_end_date:"On the project to", person_weight:"Share of this person",
   weight_override:"Share instead, for these months", reason:"Why",
+  multiply_by:"Multiply each weight by", set_to:"Set each weight to",
   // MonthlyEstimate, and the lookups the app shows beside it
   scope:"Figure is for", ref_id:"Belongs to", month:"Month", fte:"Stated FTE",
   automatic_fte:"Calculated FTE", difference:"Difference",
@@ -533,6 +546,8 @@ const PARENT_OF = {
     const first = S.model.raw.Assignment.find(a => a.person_id === S.selPers && a.assignment_id);
     return ["assignment_id", first ? first.assignment_id : null];
   },
+  // An override for every assignment belongs to the person on screen (R-79).
+  PersonPeriodWeightAll: () => ["person_id", S.selPers],
   /* A manual figure is shown in a panel that belongs to ONE thing, and which thing
      depends on the tab it was added from. Seeding ref_id alone is not enough here -
      'PRJ-004' and 'ASG-011' mean different things in the same column - so `scope` is
@@ -543,7 +558,7 @@ const PARENT_OF = {
 const REFS = {
   project_id: [["Milestone","project_id"],["ProjectPeriod","project_id"],
                ["Assignment","project_id"],["MonthlyEstimate","ref_id"]],
-  person_id:  [["Assignment","person_id"]],
+  person_id:  [["Assignment","person_id"],["PersonPeriodWeightAll","person_id"]],
   assignment_id: [["PersonPeriodWeight","assignment_id"],["MonthlyEstimate","ref_id"]],
 };
 

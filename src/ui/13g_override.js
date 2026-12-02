@@ -1,4 +1,4 @@
-/* ================================ one override for all of a person's assignments (R-72)
+/* ================================ one override for all of a person's assignments (R-72, R-79)
 
    ASKED FOR FROM THE FIELD: somebody going part-time for six months is one fact about
    one person, and the plan had to be told it once per assignment - a window typed on
@@ -6,23 +6,30 @@
    offers it in one step: the months, the weight, and why, for every assignment of the
    person at once.
 
-   WHAT IS WRITTEN is the rows the table would have held had each been typed by hand -
-   ordinary PersonPeriodWeight windows, one per assignment, provisional until Save - so
-   nothing downstream learns a new kind of row. Two choices of weight:
+   KEPT AS THE ONE ROW IT IS (R-79). R-72 wrote it out as a window on every assignment,
+   which did the arithmetic and lost the assumption: once written, nothing said those
+   windows were one decision, so it could not be changed or taken back except window by
+   window - and the windows it had shortened to make room were gone. Now Apply writes ONE
+   row on PersonPeriodWeightAll (schema 19) - who, which months, multiply or set, and
+   why - and the calculation applies it to every assignment of the person in those months,
+   on top of whatever weight each would otherwise have. The row stays in the section, where
+   Edit reopens this dialog on it and the cross takes it back; and an assignment added later
+   in those months is covered too, because the assumption is about the person.
+
+   Two choices of weight:
      - MULTIPLY each assignment's weight - 0.5 for half time - which is what part-time
        means: every project keeps its share of the person, at half the size. Where an
-       assignment ALREADY has a window in those months, its weight there is the one
+       assignment has a window of its own in those months, its weight there is the one
        multiplied, so a reduction somebody had already made is kept, and halved.
      - SET each assignment's weight to one figure.
-   A window already there is never left overlapping the new one (V-06 refuses that at
-   Save): the months inside the new window are taken over, and any part of the old one
-   outside it is kept - shortened, or split in two around it.
+   Nothing already there is changed: the assignment's own windows stay as they are, and
+   apply again the moment the override is taken back.
 
-   EVERYTHING IS SHOWN FIRST, assignment by assignment: the windows written, the weight
-   each comes from, the windows shortened, and the assignments left alone because the
-   person is not on them in those months. Apply writes exactly that; Cancel, nothing. */
+   EVERYTHING IS SHOWN FIRST, assignment by assignment: the weight each starts from and
+   the weight it gets, and the assignments left alone because the person is not on them
+   in those months. Apply writes exactly the one row; Cancel, nothing. */
 
-const PPW_ALL = {sid:null, plan:null};
+const PPW_ALL = {sid:null, plan:null, row:null};
 const DAY_MS = 86400000;
 
 /** 'YYYY-MM' or 'YYYY-MM-DD' - or 'YYYYMMDD', as every date cell takes it (R-75). A month
@@ -43,10 +50,20 @@ function ppwDate(s, end){
   }
   return undefined;
 }
+/** A date as the dialog shows it back: the month alone where it IS the whole month's
+ *  edge - which is how it was most likely typed - otherwise the day. */
+function ppwShow(d, end){
+  if (!(d instanceof Date)) return "";
+  const edge = end ? new Date(d.getTime() + DAY_MS).getUTCDate() === 1 : d.getUTCDate() === 1;
+  return edge ? ymd(d).slice(0, 7) : ymd(d);
+}
 const ppwRound = x => Math.round(x * 1e4) / 1e4;
 const ppwW = v => { const n = num(v); return n === null || n === undefined ? null : n; };
 
-/** What 'Apply' would write, worked out in full - and only that: nothing is changed. */
+/** What the override would do, assignment by assignment - and only that: nothing is
+ *  changed. The weight each starts from is its own window where one covers the months,
+ *  else its person_weight; an override for all assignments is never the base of another,
+ *  because two of one person may not cover the same month (V-06). */
 function overrideAllPlan(sid, F, T, mode, val){
   const M = S.model;
   const asg = (M.raw.Assignment || []).filter(a => a.person_id === sid && a.assignment_id);
@@ -56,7 +73,7 @@ function overrideAllPlan(sid, F, T, mode, val){
     const [as, ae] = proj ? assignmentWindow(M, proj, a) : [a.assign_start_date, a.assign_end_date];
     const r = {a, name: projectNameOf(a.project_id) || a.project_id || "", role: a.role_name || "",
                run: [as instanceof Date ? as : null, ae instanceof Date ? ae : null],
-               base: ppwW(a.person_weight), segs: [], trims: [], status: "write"};
+               base: ppwW(a.person_weight), segs: [], status: "write"};
     if ((r.run[1] && r.run[1] < F) || (r.run[0] && r.run[0] > T)){
       r.status = "out";
       rows.push(r);
@@ -66,7 +83,7 @@ function overrideAllPlan(sid, F, T, mode, val){
       .filter(w => w.assignment_id === a.assignment_id && w.period_start instanceof Date
                    && w.period_end instanceof Date)
       .sort((x, y) => x.period_start - y.period_start);
-    // The months of [F, T], cut where a window already there begins and ends.
+    // The months of [F, T], cut where a window of the assignment's own begins and ends.
     const pieces = [];
     let cur = F;
     for (const w of wins){
@@ -76,10 +93,6 @@ function overrideAllPlan(sid, F, T, mode, val){
       if (s > cur) pieces.push({start: cur, end: new Date(s.getTime() - DAY_MS), base: r.base, by: null});
       pieces.push({start: s, end: e, base: ppwW(w.weight_override), by: w});
       cur = new Date(e.getTime() + DAY_MS);
-      const keep = [];
-      if (w.period_start < F) keep.push([w.period_start, new Date(F.getTime() - DAY_MS)]);
-      if (w.period_end > T) keep.push([new Date(T.getTime() + DAY_MS), w.period_end]);
-      r.trims.push({w, keep});
     }
     if (cur <= T) pieces.push({start: cur, end: T, base: r.base, by: null});
     for (const pc of pieces){
@@ -92,33 +105,50 @@ function overrideAllPlan(sid, F, T, mode, val){
     if (r.segs.some(g => g.w === null)) r.status = "noweight";
     rows.push(r);
   }
-  return {sid, F, T, mode, val, rows, n: rows.filter(r => r.status === "write").length};
+  return {sid, F, T, mode, val, rows, n: rows.filter(r => r.status !== "out").length};
 }
 
-function openOverrideAll(sid){
+/** The rows of this person's that already cover any of [F, T] - other than the one being
+ *  changed. Two would make those months' weight depend on row order (V-06). */
+function overrideAllClash(sid, F, T, except){
+  const skip = except ? except.__row : null;
+  return (S.model.raw.PersonPeriodWeightAll || []).filter(w => w.__row !== skip
+    && w.person_id === sid && w.period_start instanceof Date && w.period_end instanceof Date
+    && w.period_start <= T && F <= w.period_end);
+}
+
+/** Open the dialog - on a new override, or on the row `rowNum` of PersonPeriodWeightAll to
+ *  change it. */
+function openOverrideAll(sid, rowNum){
   const M = S.model, pe = M && M.people[sid];
   if (!pe){
     showBanner("bad", `${sid || "This person"} has not been saved yet — Save the person first, `
       + `then set the override for their assignments.`);
     return;
   }
+  const row = rowNum === undefined || rowNum === null || rowNum === "" ? null
+    : (M.raw.PersonPeriodWeightAll || []).find(w => w.__row === +rowNum) || null;
   PPW_ALL.sid = sid;
   PPW_ALL.plan = null;
-  el("pwTitle").innerHTML = `Weight override for every assignment — ${esc(pe.person_name || sid)} `
-    + `<span class="tr">${esc(sid)}</span>`;
-  el("pwFrom").value = el("pwTo").value = el("pwWhy").value = "";
-  el("pwScale").value = "0.5";
-  el("pwSet").value = "";
-  document.querySelector("input[name='pwMode'][value='scale']").checked = true;
+  PPW_ALL.row = row;
+  el("pwTitle").innerHTML = `${row ? "Change the weight override" : "Weight override"} for every `
+    + `assignment — ${esc(pe.person_name || sid)} <span class="tr">${esc(sid)}</span>`;
+  const set = row && num(row.set_to) !== null && num(row.set_to) !== undefined;
+  el("pwFrom").value = row ? ppwShow(row.period_start, false) : "";
+  el("pwTo").value = row ? ppwShow(row.period_end, true) : "";
+  el("pwWhy").value = row ? (row.reason ?? "") : "";
+  el("pwScale").value = row ? (set ? "" : String(row.multiply_by ?? "")) : "0.5";
+  el("pwSet").value = set ? String(row.set_to) : "";
+  document.querySelector(`input[name='pwMode'][value='${set ? "set" : "scale"}']`).checked = true;
   overrideAllPreview();
   const dlg = el("ppwdlg");
   let done = false;
   const finish = ok => {
     if (done) return;
-    if (ok && !(PPW_ALL.plan && PPW_ALL.plan.n)) return;
+    if (ok && !PPW_ALL.plan) return;
     done = true;
     if (dlg.open) dlg.close();
-    if (ok) applyOverrideAll(PPW_ALL.plan, el("pwWhy").value.trim());
+    if (ok) applyOverrideAll(PPW_ALL.plan, el("pwWhy").value.trim(), PPW_ALL.row);
   };
   el("pwYes").onclick = () => finish(true);
   el("pwNo").onclick = () => finish(false);
@@ -143,102 +173,146 @@ function overrideAllPreview(){
   if (raw === "" || val === null || val === undefined || val < 0)
     ask.push(mode === "set" ? "the weight to set — a number, 0 or more"
                             : "what to multiply by — a number, 0 or more (0.5 is half)");
+  const clash = F && T && T >= F ? overrideAllClash(sid, F, T, PPW_ALL.row) : [];
+  for (const c of clash)
+    ask.push(`months that no other override of this person covers — ${ymd(c.period_start)} to `
+      + `${ymd(c.period_end)} already has one (${overrideAllWhat(c)}); change that one with its `
+      + `Edit button, or pick months around it`);
   const n = (M.raw.Assignment || []).filter(a => a.person_id === sid && a.assignment_id).length;
+  const verb = PPW_ALL.row ? "Change" : "Apply";
   if (ask.length){
     PPW_ALL.plan = null;
     el("pwYes").disabled = true;
-    el("pwYes").textContent = "Apply";
+    el("pwYes").textContent = verb;
     el("pwBody").innerHTML = `<p class="note">${n} assignment${n === 1 ? "" : "s"}. Still needed: `
       + `${ask.map(esc).join("; ")}.</p>`;
     return;
   }
   const plan = overrideAllPlan(sid, F, T, mode, val);
   PPW_ALL.plan = plan;
-  el("pwYes").disabled = !plan.n;
-  el("pwYes").textContent = plan.n ? `Apply to ${plan.n} assignment${plan.n === 1 ? "" : "s"}` : "Apply";
-  // The figure that will be written, to the last digit it has - 0.15 halved is 0.075,
-  // and a preview that showed 0.07 would be showing a number Apply does not write.
-  const w = v => {
-    if (v === null || v === undefined) return "—";
-    let t = String(ppwRound(num(v)));
-    if (!t.includes(".")) t += ".00"; else if (t.split(".")[1].length === 1) t += "0";
-    return t;
-  };
+  el("pwYes").disabled = false;
+  el("pwYes").textContent = plan.n
+    ? `${verb} — ${plan.n} assignment${plan.n === 1 ? "" : "s"}` : verb;
+  // The figure the calculation will use, to the last digit it has - 0.15 halved is 0.075,
+  // and a preview that showed 0.07 would be showing a number the plan does not use.
+  const w = v => v === null || v === undefined ? "—" : wfig(v);
   const run = r => `${r.run[0] ? ymd(r.run[0]) : "the project's start"} → `
     + `${r.run[1] ? ymd(r.run[1]) : "the project's end"}`;
-  const shortened = plan.rows.reduce((k, r) => k + (r.status === "write" ? r.trims.length : 0), 0);
   el("pwBody").innerHTML =
     `<p class="cap"><strong>${ymd(F)} to ${ymd(T)}</strong>: ${mode === "set"
         ? `each assignment's weight <strong>set to ${w(val)}</strong>`
         : `each assignment's weight <strong>multiplied by ${val}</strong>`} — on ${plan.n} of
-      ${plan.rows.length} assignment${plan.rows.length === 1 ? "" : "s"}.${shortened
-        ? ` ${shortened} window${shortened === 1 ? "" : "s"} already there ${shortened === 1 ? "is" : "are"}
-           taken over in those months, and kept outside them.` : ""}
-      Nothing is written until <strong>Apply</strong>, and then only as unsaved changes.</p>`
+      ${plan.rows.length} assignment${plan.rows.length === 1 ? "" : "s"} today, and on any added
+      later in those months. It is kept as <strong>one row</strong> under Weight overrides, where
+      it can be changed or taken back as one thing; each assignment's own windows stay as they
+      are. Nothing is written until <strong>${verb}</strong>, and then only as an unsaved change.</p>`
     + `<div class="scrollx"><table class="data-t pwt"><thead><tr><th>Project</th><th>Role</th>
-        <th>On the project</th><th class="num">Weight</th><th>Written</th><th>Already there</th>
+        <th>On the project</th><th class="num">Weight</th><th>Becomes</th>
       </tr></thead><tbody>${plan.rows.map(r => {
         const head = `<td><strong>${esc(r.name)}</strong> <span class="tr">${esc(r.a.assignment_id)}</span></td>`
           + `<td>${esc(r.role)}</td><td>${run(r)}</td><td class="num">${w(r.base)}</td>`;
         if (r.status === "out")
-          return `<tr class="pwout">${head}<td colspan="2" class="muted">Not on this project in those
+          return `<tr class="pwout">${head}<td class="muted">Not on this project in those
             months — left as it is.</td></tr>`;
         if (r.status === "noweight")
-          return `<tr class="pwout">${head}<td colspan="2" class="warn">No weight to multiply — this
-            assignment has no person_weight. Set one, or use 'Set each assignment's weight to'.</td></tr>`;
+          return `<tr class="pwout">${head}<td class="warn">No weight to multiply — this
+            assignment has no person_weight, so it stays at 0 in those months. Set one, or use
+            'Set each assignment's weight to'.</td></tr>`;
         const segs = r.segs.map(g => `<div class="pwseg"><span>${ymd(g.start)} → ${ymd(g.end)}</span>`
           + ` <b>${w(g.w)}</b>${mode === "scale" ? ` <span class="muted">= ${g.from.map(pc =>
-              `${w(pc.base)}${pc.by ? " (its window)" : ""}`).filter((x, i, a) => a.indexOf(x) === i)
+              `${w(pc.base)}${pc.by ? " (its own window)" : ""}`).filter((x, i, a) => a.indexOf(x) === i)
               .join(" / ")} × ${val}</span>` : ""}</div>`).join("");
-        const trims = r.trims.length ? r.trims.map(t => `<div class="pwseg">${ymd(t.w.period_start)} → `
-          + `${ymd(t.w.period_end)} <b>${w(t.w.weight_override)}</b> <span class="muted">${t.keep.length
-            ? `kept for ${t.keep.map(k => `${ymd(k[0])} → ${ymd(k[1])}`).join(" and ")}`
-            : "taken over"}</span></div>`).join("") : `<span class="muted">none</span>`;
-        return `<tr>${head}<td>${segs}</td><td>${trims}</td></tr>`;
+        return `<tr>${head}<td>${segs}</td></tr>`;
       }).join("")}</tbody></table></div>`;
   cueScrollers();
 }
 
-/** Write what the preview showed, as ordinary unsaved changes. */
-function applyOverrideAll(plan, why){
-  if (!plan || !plan.n) return;
-  const M = S.model, rows = M.raw.PersonPeriodWeight;
+/** What one override does, in words: '× 0.5' or '= 0.30'. */
+function overrideAllWhat(w){
+  const to = num(w.set_to), by = num(w.multiply_by);
+  return to !== null && to !== undefined ? `set to ${wfig(to)}`
+    : by !== null && by !== undefined ? `× ${by}` : "no weight given";
+}
+
+/** Write what the preview showed - ONE row, new or changed - as an ordinary unsaved
+ *  change. */
+function applyOverrideAll(plan, why, row){
+  if (!plan) return;
+  const M = S.model;
   beginEditSession();
-  const add = o => {
-    const r = newRow("PersonPeriodWeight", o);
-    delete r.__new;
-    S.pending.push({at:new Date(), sheet:"PersonPeriodWeight", row:r.__row, col:"(new row)",
-      from:null, to:`${o.assignment_id} ${ymd(o.period_start)}..${ymd(o.period_end)} = ${o.weight_override}`});
-  };
-  const set = (w, col, v) => {
-    S.pending.push({at:new Date(), sheet:"PersonPeriodWeight", row:w.__row, col, from:w[col], to:v});
-    w[col] = v;
-  };
-  for (const r of plan.rows){
-    if (r.status !== "write") continue;
-    for (const t of r.trims){
-      if (!t.keep.length){
-        rows.splice(rows.indexOf(t.w), 1);
-        S.pending.push({at:new Date(), sheet:"PersonPeriodWeight", row:t.w.__row, col:"(deleted row)",
-          from:`${t.w.assignment_id} ${ymd(t.w.period_start)}..${ymd(t.w.period_end)}`, to:null});
-        continue;
-      }
-      const [first, second] = t.keep;
-      const old = {s: t.w.period_start, e: t.w.period_end};
-      if (+first[0] !== +old.s) set(t.w, "period_start", first[0]);
-      if (+first[1] !== +old.e) set(t.w, "period_end", first[1]);
-      if (second) add({assignment_id: t.w.assignment_id, period_start: second[0], period_end: second[1],
-                       weight_override: t.w.weight_override, reason: t.w.reason ?? null});
+  const want = {person_id: plan.sid, period_start: plan.F, period_end: plan.T,
+                multiply_by: plan.mode === "set" ? null : plan.val,
+                set_to: plan.mode === "set" ? plan.val : null, reason: why || null};
+  const live = row && (M.raw.PersonPeriodWeightAll || []).find(w => w.__row === row.__row);
+  if (live){
+    for (const [col, v] of Object.entries(want)){
+      const was = live[col];
+      const same = was instanceof Date && v instanceof Date ? +was === +v
+        : (was ?? null) === (v ?? null);
+      if (same) continue;
+      S.pending.push({at:new Date(), sheet:"PersonPeriodWeightAll", row:live.__row, col,
+                      from: was instanceof Date ? ymd(was) : was ?? null,
+                      to: v instanceof Date ? ymd(v) : v});
+      S.editedCells.add(`PersonPeriodWeightAll|${live.__row}|${col}`);
+      live[col] = v;
     }
-    for (const g of r.segs)
-      add({assignment_id: r.a.assignment_id, period_start: g.start, period_end: g.end,
-           weight_override: g.w, reason: why || null});
+  } else {
+    const r = newRow("PersonPeriodWeightAll", want);
+    delete r.__new;
+    S.pending.push({at:new Date(), sheet:"PersonPeriodWeightAll", row:r.__row, col:"(new row)",
+      from:null, to:`${plan.sid} ${ymd(plan.F)}..${ymd(plan.T)} ${overrideAllWhat(want)}`});
   }
   rebuild(true);
   renderKeepingTab();
   const pe = M.people[plan.sid] || {};
-  showBanner("", `Weight override written to ${plan.n} of ${pe.person_name || plan.sid}'s `
-    + `assignments for ${ymd(plan.F)} to ${ymd(plan.T)} — `
+  showBanner("", `${live ? "Changed the" : "Added a"} weight override for all of `
+    + `${pe.person_name || plan.sid}'s assignments: ${ymd(plan.F)} to ${ymd(plan.T)}, `
     + (plan.mode === "set" ? `each set to ${plan.val}` : `each multiplied by ${plan.val}`)
-    + `. They are ordinary override windows: change any of them in the table, then Save.`);
+    + ` — ${plan.n} assignment${plan.n === 1 ? "" : "s"} in those months. It is kept as one row `
+    + `under Weight overrides: Edit changes it, the cross takes it back. Save to keep it.`);
+}
+
+/** The override rows of one person, as the section shows them: one line each, its cells
+ *  editable where they stand, with Edit to reopen the dialog on it and the cross to take
+ *  it back. */
+function overrideAllTable(sid){
+  const M = S.model;
+  const rows = (M.raw.PersonPeriodWeightAll || [])
+    .filter(w => w.person_id === sid || (w.__new && !w.person_id))
+    .slice().sort((a, b) => (a.period_start || 0) - (b.period_start || 0));
+  if (!rows.length)
+    return `<p class="note pwnone">None. <strong>All assignments&#8230;</strong> above adds one —
+      part-time for a stretch of months, a leave, a secondment.</p>`;
+  const live = (M.ppwAll || {})[sid] || [];
+  const covers = w => {
+    if (!live.includes(w)) return `<span class="warn">not applied — see Data issues</span>`;
+    const plan = overrideAllPlan(sid, w.period_start, w.period_end,
+      num(w.set_to) !== null && num(w.set_to) !== undefined ? "set" : "scale",
+      num(w.set_to) ?? num(w.multiply_by));
+    const on = plan.rows.filter(r => r.status !== "out");
+    const tip = on.length
+      ? on.map(r => `<b>${esc(r.name)}</b> ${esc(r.role)}: ${r.segs.map(g =>
+          `${wfig(g.from[0].base)}${g.from[0].by ? " (its own window)" : ""} → ${wfig(g.w)}`)
+          .filter((x, i, a) => a.indexOf(x) === i).join(", ")}`).join("<br>")
+      : "None of the person's assignments runs in these months yet.";
+    return `<span class="pwcov" data-tip="${att(tip)}">${on.length} assignment${on.length === 1 ? "" : "s"}</span>`;
+  };
+  return `<div class="ctwrap"><table class="ct cedit pwall"><thead><tr><th>From</th><th>To</th>
+      <th class="num" data-tip="${att(COLUMN_HELP.multiply_by)}">Multiply each weight by</th>
+      <th class="num" data-tip="${att(COLUMN_HELP.set_to)}">Set each weight to</th>
+      <th>Why</th><th>Covers</th><th></th><th></th></tr></thead>
+    <tbody>${rows.map(w => `<tr data-pwall="${w.__row}">`
+      + cardCell("PersonPeriodWeightAll", w, "period_start", "YYYY-MM-DD")
+      + cardCell("PersonPeriodWeightAll", w, "period_end", "YYYY-MM-DD")
+      + cardCell("PersonPeriodWeightAll", w, "multiply_by", "", "num")
+      + cardCell("PersonPeriodWeightAll", w, "set_to", "", "num")
+      + cardCell("PersonPeriodWeightAll", w, "reason", "")
+      + `<td>${covers(w)}</td>`
+      + `<td class="rowx"><button class="btn tiny" data-act="ppwalledit" data-sid="${att(sid)}" `
+      + `data-row="${w.__row}" data-tip="${att("<b>Change this override</b><br>Reopens it in the "
+        + "dialog, with what it does to each assignment shown before anything is written.")}">`
+      + `Edit&#8230;</button></td>`
+      + cardDel("PersonPeriodWeightAll", w, "override for all assignments — the assignments go "
+        + "back to their own weights")
+      + `</tr>`).join("")}</tbody></table></div>`;
 }

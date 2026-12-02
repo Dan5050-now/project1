@@ -152,13 +152,34 @@ function roleTerm(L){
  *  which source it took and what the other one said. */
 function weightTerm(L){
   const eff = num(L.person_weight) ?? 0;
-  if (L.person_weight_source !== "PersonPeriodWeight override")
-    return `person weight (${eff.toFixed(2)}, no override)`;
+  const win = L.person_weight_source === "PersonPeriodWeight override";
+  const A = L.person_weight_all;
+  /* R-79: an override for ALL of the person's assignments applies on top of the weight
+     the assignment would otherwise have - so the term names that weight, where it came
+     from, and what the override did to it. */
+  if (A){
+    const base = num(A.base) ?? 0;
+    const from = win ? `this assignment's override ${wfig(base)}` : `person weight ${wfig(base)}`;
+    return A.set_to !== null && A.set_to !== undefined
+      ? `weight for all assignments (${wfig(eff)} from ${A.from} to ${A.to}, replacing ${from})`
+      : `weight for all assignments (${from} × ${wfig(A.multiply_by)} = ${wfig(eff)}, `
+        + `${A.from} to ${A.to})`;
+  }
+  if (!win) return `person weight (${eff.toFixed(2)}, no override)`;
   const a = (S.model.raw.Assignment || []).find(x => x.assignment_id === L.assignment_id);
   const own = a ? num(a.person_weight) : null;
   return `weight override (${eff.toFixed(2)}`
     + (own === null || own === undefined ? "" : `, replacing person weight ${own.toFixed(2)}`)
     + ")";
+}
+/** A weight to the last digit it has, two at least - 0.15 halved is 0.075, and a term that
+ *  showed 0.07 would be showing a number the calculation does not use. */
+function wfig(v){
+  const n = num(v);
+  if (n === null || n === undefined) return "—";
+  let t = String(Math.round(n * 1e4) / 1e4);
+  if (!t.includes(".")) t += ".00"; else if (t.split(".")[1].length === 1) t += "0";
+  return t;
 }
 
 /** The whole derivation of one month, as one cell. */

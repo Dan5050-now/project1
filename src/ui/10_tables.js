@@ -219,7 +219,7 @@ function tableProjects(pids){
         + `it.">&#9702; ${fmt(utot)} unstaffed</span>` : "";
     body.push(`<tr class="parent" data-k="p-${esc(pid)}" tabindex="0" role="button" `
       + `aria-expanded="${open}"><th class="rh"><span class="exp">${open?"&#9662;":"&#9656;"}</span>`
-      + cardLink("project", pid, M.projects[pid].project_name, "nm")
+      + cardLink("project", pid, M.projects[pid].project_name, "nm") + statusPill(pid)
       + `${typePill(pid)}${phasePill(pid)}`
       + estimationPill(pid)
       + `<button class="btn tiny teambtn" data-team="${att(pid)}" data-tip="${att(
@@ -313,6 +313,7 @@ function tablePeople(sids){
       if (dt <= 0.004) continue;
       body.push(`<tr class="child"><th class="rh">&#8627; `
         + cardLink("project", a.project_id, (M.projects[a.project_id]||{}).project_name || a.project_id)
+        + statusPill(a.project_id)
         + `${typePill(a.project_id)}${phasePill(a.project_id)}`
         + `<span class="role">${esc(a.role_name)}</span></th>${dtds}<td>${fmt(dt)}</td></tr>`);
     }
@@ -476,6 +477,8 @@ const NEW_ROW = {
   Person:             {capacity_fte: 1.00},
   Assignment:         {person_weight: 1.00},
   PersonPeriodWeight: {weight_override: 1.00},
+  // 1.00 changes nothing until it is edited, as a new window's weight does (R-79).
+  PersonPeriodWeightAll: {multiply_by: 1.00},
   // The scope that goes with the ref_id PARENT_OF seeds. Not a default the user is meant
   // to reconsider: a row added from the project panel is a project figure, and one added
   // from the assignment panel is an assignment figure.

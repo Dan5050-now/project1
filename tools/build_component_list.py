@@ -30,7 +30,7 @@ rendering budget; so X-04 is now NOT BUILT AND NOT REQUIRED, with its figures. M
 
     python tools/build_component_list.py
 
-Output: docs/PRAP_UI_Component_List_v2.22.xlsx
+Output: docs/PRAP_UI_Component_List_v2.23.xlsx
 """
 
 from pathlib import Path
@@ -40,8 +40,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.22"
-DATE = "2026-11-30"
+VERSION = "2.23"
+DATE = "2026-12-02"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
 
@@ -381,8 +381,23 @@ C = [
      "with what each weight came from - and any window already there, kept outside the months "
      "or taken over; an assignment the person is not on in those months is left alone, and "
      "said so. 'Apply to N assignments' writes them as unsaved changes; Cancel writes nothing; "
-     "a window that ends before it starts is not offered.",
-     "REQ-PSN-08", A, "", "R-72."),
+     "a window that ends before it starts is not offered. [CHANGED v2.23, R-79] Apply writes "
+     "ONE row - PersonPeriodWeightAll - and no window: the preview shows each assignment's "
+     "weight and what it becomes, windows of its own included, and 'Apply - N assignments' "
+     "keeps the assumption, which is then listed in S-11. Opened from a row's Edit it is "
+     "'Change the weight override', filled in from the row, and 'Change - N assignments' "
+     "alters that row. Months another override of the person already covers are not offered, "
+     "and it is named.",
+     "REQ-PSN-08", A, "", "R-72, R-79."),
+    ("S-11", "Person tab", "[NEW v2.23] Weight overrides for all assignments (kept)",
+     "At the top of Weight overrides, under 'For all of <name>'s assignments' with the "
+     "'All assignments...' button: one line per override - From, To, Multiply each weight by, "
+     "Set each weight to, Why - each typed into in place, then Covers ('6 assignments', each "
+     "assignment's weight before and after on the pointer; 'not applied - see Data issues' for "
+     "a row V-42 leaves out), Edit (reopens S-10 on it) and the cross (takes it back - every "
+     "assignment returns to its own weight). 'None' with the way to add one when there is "
+     "none. The per-assignment windows follow under 'For one assignment'.",
+     "REQ-PSN-08", A, "", "R-79."),
     ("S-04", "Person tab", "Override sub-table", "PersonPeriodWeight windows for the selected assignment.",
      "REQ-PSN-05", K, "", "Unchanged except for gaining the insert control (X-06)."),
     ("S-05", "Person tab", "Export visible table", "Current table to .xlsx.",
@@ -612,8 +627,12 @@ C = [
      "not on the period list (V-15) is May keep, not Must fix, and its one-step fix is Open "
      "Value lists - not deriving the periods again, which would throw the new period away. "
      "[CHANGED v2.22, R-78] A manual figure's missing month (V-31) is May keep as well - "
-     "Save asks about it - and offers 'Fill missing month(s)' from the calculation.",
-     "REQ-DSH-29", A, "", "R-69, R-76, R-78."),
+     "Save asks about it - and offers 'Fill missing month(s)' from the calculation. "
+     "[CHANGED v2.23, R-79] Accept is offered for a must-fix too, and an accepted must-fix "
+     "stays listed and counted under Must fix - on the tab and in the band - marked "
+     "'Accepted ... - still to be fixed', so it is noticed until it is put right; Undo takes "
+     "the acceptance back. A may-keep, warning or note accepted leaves the count as before.",
+     "REQ-DSH-29", A, "", "R-69, R-76, R-78, R-79."),
     ("G-15", "Global", "[NEW v2.13] Version information",
      "The first section of General assumptions: the application's version, the controlled "
      "documents it was built against, and the loaded workbook's schema against the one it "
@@ -668,6 +687,14 @@ C = [
      "stands for. A place the type never has offers nothing. Rows & editing still lists the "
      "rows, with their notes and a delete for each.",
      "REQ-DSH-31", A, "", "R-69."),
+    ("O-19", "Overall / Person tab", "[NEW v2.23] The project's status beside its name",
+     "The project's status, as written on its row, beside its name: an outlined mark with a dot "
+     "in the colour of its kind - planned, active, on hold, completed, anything else - on the "
+     "Overall tab's Project timeline (O-10, after the name on the row label; the label column "
+     "is wider for it), in Resource by project (O-07) and in Resource by person under each "
+     "person (O-09b), and on the person's Project timeline (S-08). Its pointer says where it "
+     "comes from. Nothing is shown for a project with no status.",
+     "REQ-DSH-41", A, "", "R-79."),
     ("O-18", "Overall", "[NEW v2.17] Print / PDF of the Project timeline",
      "A button at the top right of the Project timeline, before Full screen. It opens the "
      "browser's print dialog - Save as PDF makes the file - with the projects the filters "

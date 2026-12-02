@@ -128,7 +128,7 @@
 <div class="wrap">
 
 <header>
-  <p class="kicker">PM_APP 1.50 · Windows</p>
+  <p class="kicker">PM_APP 1.51 · Windows</p>
   <h1>PM_APP 배포와 첫 실행</h1>
   <p class="dek">어느 PC에 어떤 폴더를 두고, 어떤 순서로 실행하는지. <strong>사용자 PC에는 아무것도 설치하지 않습니다</strong> — 파이썬이 없는 PC도 포함해서입니다.</p>
   <dl class="facts">
@@ -138,6 +138,12 @@
     <div><dt>사용자 1인 소요</dt><dd>2~3분</dd></div>
   </dl>
 </header>
+
+<div class="note"><span class="lbl">1.51에서 달라진 것</span>
+<p><strong>'All assignments…' 로 만든 재정의를 나중에 고치거나 되돌릴 수 있습니다.</strong> 1.50 까지는 한 사람의 모든 배정에 한 번에 준 가중치 재정의(예: 6개월 반일 근무 × 0.5)가 배정마다 따로 창(window)으로 적혀, 하나의 가정으로 다시 찾거나 바꾸거나 취소할 방법이 없었습니다. 이제는 그 가정이 <strong>한 줄로 보관</strong>됩니다(새 시트 <code>PersonPeriodWeightAll</code>, 스키마 19). Source data (person) 의 <strong>Weight overrides</strong> 맨 위 'For all of …'s assignments' 표에 기간 · 곱하기 / 정하기 · 이유와 함께 보이고, 칸에서 바로 고치거나 <strong>Edit…</strong> 로 창을 다시 열어 각 배정의 전후 가중치를 보며 바꿀 수 있으며, <strong>✕</strong> 로 지우면 모든 배정이 원래 가중치로 돌아갑니다. 계산은 각 배정의 원래 가중치(그 배정의 창이 있으면 그 값) 위에 적용되고, 그 기간에 나중에 추가한 배정에도 적용됩니다. 예전(1.50 까지)에 이 기능으로 만든 창들은 보통의 창으로 그대로 남습니다. 스키마 18 파일도 그대로 열립니다.</p>
+<p><strong>과제 이름 옆에 상태(Planned · Active · On hold · Completed)가 보입니다.</strong> Overall 탭의 Project timeline · Resource by project · Resource by person, 그리고 Source data (person) 의 Project timeline 에서 각 과제 이름 옆에 상태가 색으로 표시됩니다.</p>
+<p><strong>팀 계획에서 확정한 내용은 연결이 끊기기 전에 팀 계획에 저장됩니다.</strong> 팀 계획을 편집하다 오래 자리를 비우면 편집 권한(hold)이 풀릴 수 있는데, 1.50 까지는 <strong>Save changes</strong> 로 확정한 내용도 File → Save plan 을 하지 않았으면 팀 계획에 남지 않았습니다. 이제는 확정한 변경이 있으면 <strong>5분 동안 입력이 없을 때</strong>와 <strong>창이 가려질 때</strong>(노트북을 닫거나 화면을 잠글 때) 팀 계획에 저장되고, 알림이 뜹니다. 아직 확정하지 않은(pending) 변경은 저장하지 않습니다. My plans 의 개인 계획은 해당되지 않습니다.</p>
+<p><strong>Data issues 의 Must fix 도 Accept 할 수 있습니다.</strong> Accept 해도 Must fix 에 그대로 남고 개수에도 포함되며, '✓ Accepted … — still to be fixed' 로 표시되어 고칠 때까지 계속 눈에 띕니다. Undo 로 되돌릴 수 있습니다. May keep · Warning 을 Accept 하면 예전처럼 열린 개수에서 빠집니다.</p></div>
 
 <div class="note"><span class="lbl">1.50에서 달라진 것</span>
 <p><strong>팀 변경 창에서 값을 고친 직후 누른 단추가 무시되지 않습니다.</strong> 1.49 까지는 예를 들어 Weight 를 고치고 곧바로 다른 줄의 Remove 나 Add to team 을 누르면, 창이 먼저 다시 그려지면서 그 클릭이 사라졌습니다. 이제는 고친 값과 누른 단추가 모두 반영됩니다(Save changes · Close 도 직전의 변경을 포함). Add somebody 에 입력해 둔 내용도 다른 줄을 고칠 때 지워지지 않으며, 추가하면 비워집니다. 날짜 칸에서 Enter 를 누르면 값이 저장되고 칸을 벗어납니다.</p>
@@ -325,7 +331,7 @@
   <li><div>
     <b>런타임을 앱 폴더에 넣고 압축본 만들기</b>
     <pre><code>python tools\bundle_runtime.py python-3.13.15-embed-amd64.zip --zip</code></pre>
-    <p><code>dist\PM_APP_python_v1.50_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
+    <p><code>dist\PM_APP_python_v1.51_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
     <p><strong>파이썬 압축을 푸는 일은 여기서 끝납니다.</strong> 이 명령이 1번에서 받은 zip 을 앱 폴더 안 <code>runtime\</code> 으로 풀어 넣고, 그 상태를 통째로 다시 압축합니다. 사용자 PC에서는 파이썬을 다시 풀 일이 없습니다.</p>
     <div class="note stop"><span class="lbl">이 순서를 반드시 지키십시오</span>
     <p><code>build_python_app.py --zip</code> 으로 압축하지 마십시오. 그 명령은 <strong>먼저 다시 빌드</strong>하는데, 다시 빌드하면 앱 폴더가 비워지면서 <strong>런타임도 함께 지워집니다.</strong> 그렇게 만든 압축본에는 런타임이 없고, 아무 경고도 없습니다.</p>
@@ -360,7 +366,7 @@
 <ol class="steps">
   <li><div>
     <b>압축본을 내 PC로 복사</b>
-    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.50_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
+    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.51_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
   </div></li>
 
   <li><div>
@@ -392,7 +398,7 @@
   <li><div>
     <b>PM_APP.cmd 더블클릭</b>
     <p>검은 창이 뜨고 브라우저가 열립니다. 창에는 이렇게 나옵니다.</p>
-    <pre class="out"><code>  version      1.50
+    <pre class="out"><code>  version      1.51
   application  C:\Users\...\Documents\PM_APP
   your data    C:\Users\...\Documents\PM_APP\data\users\&lt;내계정&gt;
   chosen by    3 - writable data\ beside the application
@@ -525,7 +531,7 @@
 <p><strong>폴더를 지우면 끝입니다.</strong> 레지스트리에 남는 것도, PATH에 더해진 것도, 시작 프로그램에 등록된 것도 없습니다. 공유 폴더의 계획서는 그대로 남습니다.</p>
 
 <footer>
-  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.50 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
+  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.51 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
 </footer>
 
 </div>

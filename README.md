@@ -196,7 +196,13 @@ document through the manifest rather than by sorting filenames.
 
 ### Desktop application (second product line)
 
-- `docs/PRAP_NewApp_Development_Plan_v1.18.xlsx` — **current.** Web plan R-63: a plan in
+- `docs/PRAP_NewApp_Development_Plan_v1.19.xlsx` — **current.** Web plan R-79: **what you
+  confirmed is saved before a hold can lapse** — while a window holds a team plan, changes
+  confirmed with *Save changes* are saved into it after five minutes without input and when
+  the window is hidden, so a session that times out has not taken confirmed work out of
+  reach; changes still pending are never written this way, and a plan in My plans is not
+  touched (`NR-STO-22`).
+- `docs/PRAP_NewApp_Development_Plan_v1.18.xlsx` — superseded. Web plan R-63: a plan in
   **My plans** takes no editing hold, so it **never times out** (`NR-STO-20`); when a team
   plan's hold lapses and a colleague takes over, a **pop-up** says so and offers to keep
   your version (`NR-STO-21`); and the **file window** is redrawn — places down the side, a
@@ -208,7 +214,11 @@ document through the manifest rather than by sorting filenames.
 - `docs/PRAP_NewApp_Development_Plan_v1.16.xlsx` — superseded. Amends `NR-DEP-17`:
   a page that has gone quiet no longer stops the application — only the close message
   does (web plan R-58).
-- `docs/PRAP_NewApp_Specification_v1.10.xlsx` — **current specification.** Issued against
+- `docs/PRAP_NewApp_Specification_v1.11.xlsx` — **current specification.** Issued against
+  desktop plan v1.19: when `bridge.js` saves what was confirmed (`saveConfirmed`,
+  `idleCheck`, the hidden window) and what it saves — the state before the edits still
+  pending.
+- `docs/PRAP_NewApp_Specification_v1.10.xlsx` — superseded specification. Issued against
   desktop plan v1.18: which plans take no claim, the time-out pop-up, and the file window
   (`shell/python/filebrowser.js`) with what `fs/list` now returns.
 - `docs/PRAP_NewApp_Specification_v1.9.xlsx` — superseded specification. Issued against
@@ -320,8 +330,16 @@ document through the manifest rather than by sorting filenames.
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.87.xlsx` — **current.** 116 requirements, 42 live
-  validation rules, source schema version 18. The latest change is **R-78**: **a click
+- `docs/PRAP_Development_Plan_v2.88.xlsx` — **current.** 117 requirements, 43 live
+  validation rules, source schema version **19**. The latest change is **R-79**: **the
+  override for all of a person's assignments is kept, so it can be changed or taken back**
+  — one row on a new sheet, `PersonPeriodWeightAll` (person, months, `multiply_by` or
+  `set_to`, reason), applied on top of each assignment's own weight and shown in Weight
+  overrides with *Edit* and a cross (`REQ-PSN-08`, `V-42`); **each project's status beside
+  its name** on the Project timelines and in Resource by project / by person
+  (`REQ-DSH-41`); **a Must fix can be accepted and stays Must fix** (`REQ-DSH-29`); and, in
+  the desktop edition, what was confirmed is saved before a hold can lapse (`NR-STO-22`).
+  Before it, **R-78**: **a click
   straight after a change in the team dialog is no longer lost** — the change waits until
   the press is over, and every button applies it first (`REQ-DSH-23`); and **a Save that
   grows a project into a month a manual figure lacks now asks** — `V-31` is conditional,
@@ -531,7 +549,11 @@ document through the manifest rather than by sorting filenames.
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.56.xlsx` — **current specification.** Schema 18.
+- `docs/PRAP_Programming_Specification_v1.57.xlsx` — **current specification.** Schema 19.
+  Records `PersonPeriodWeightAll` and how `weightOf()` applies it, `V-42`, the rewritten
+  override dialog and table (`ui/13g_override.js`), the status mark, accepting a must-fix,
+  and the desktop edition's save of what was confirmed (R-79).
+- `docs/PRAP_Programming_Specification_v1.56.xlsx` — superseded specification. Schema 18.
   Records the team dialog's change queue (`TEAM_Q`, `teamFlush`), and `V-31` as
   conditional with its fill offered on Data issues (R-78).
 - `docs/PRAP_Programming_Specification_v1.55.xlsx` — superseded specification.
@@ -591,7 +613,10 @@ document through the manifest rather than by sorting filenames.
   and states the quantity it had been missing: the Overall tab's cost follows
   `projects + people` rows × horizon months, so 50 × 200 and 100 × 150 are the same
   rendering problem.
-- `docs/PRAP_UI_Component_List_v2.22.xlsx` — **current component list.** `O-15` and
+- `docs/PRAP_UI_Component_List_v2.23.xlsx` — **current component list.** `S-11` (the
+  overrides for all assignments, kept) and `O-19` (the status beside a project's name) are
+  new; `S-10` and `G-14` amended (R-79).
+- `docs/PRAP_UI_Component_List_v2.22.xlsx` — superseded component list. `O-15` and
   `G-14` amended: no lost click in the team dialog; `V-31` May keep with its fill (R-78).
 - `docs/PRAP_UI_Component_List_v2.21.xlsx` — superseded component list. `O-15` amended:
   the team dialog keeps the caret where it was going (R-77).

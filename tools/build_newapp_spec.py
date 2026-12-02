@@ -22,7 +22,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.10"
+DOC_VERSION = "1.11"
 # THE STATUS LINE HAD STOPPED MOVING. It still read "THIS ISSUE, v1.3 ... AWAITS APPROVAL"
 # while the issue on the cover was v1.6, so the cover named one version and the status
 # another - and a reader who trusted it would conclude the Python shell was being built on
@@ -41,7 +41,7 @@ DOC_STATUS = ("THIS ISSUE, v1.6, is APPROVED - the requester confirmed v1.3 to v
 # current version's date: the cover field is not "date of this issue", and changing it
 # here would silently re-date those four history rows as well.
 DOC_DATE = "2026-08-13"
-PLAN = "PRAP_NewApp_Development_Plan_v1.18.xlsx"
+PLAN = "PRAP_NewApp_Development_Plan_v1.19.xlsx"
 WEB_SPEC = "PRAP_Programming_Specification_v1.0.xlsx"
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_NewApp_Specification_v{DOC_VERSION}.xlsx"
@@ -184,7 +184,18 @@ r = lines(ws, r, [
 # ---- 01 Version history ---------------------------------------------------
 ws, r = sheet(wb, "01_Version_History", "Version history")
 r = table(ws, r, ["Version", "Date", "Author", "Reviewer", "Summary"],
-          [["1.10", "2026-10-10", "Claude Code", "Awaiting approval",
+          [["1.11", "2026-12-02", "Claude Code", "Awaiting approval",
+            "Against desktop plan v1.19 (web plan R-79). NR-STO-22: shell/python/bridge.js wraps "
+            "commitSave() so a Save changes sets confirmedUnsaved; saveConfirmed(why) - only when "
+            "confirmedUnsaved, a ref, not privatePlan, holds, not stale, caps.claims, and not "
+            "superseded() - calls ws/save with the CONFIRMED sheets: S.snapshot when changes are "
+            "pending (their state before this edit session), else the model, drafts left out; "
+            "then noteBase(), confirmedUnsaved = false, autoSavedAt, the banner. idleCheck() runs "
+            "every 30 s and saves after IDLE_SAVE_MS (5 min) without pointerdown, keydown, wheel, "
+            "touchstart or mousemove; visibilitychange to hidden saves at once. openPlan(), "
+            "saveMine() and savePlan() clear confirmedUnsaved. timedOut() says what was saved "
+            "and when. window.__pm gains saveConfirmed, idleCheck and idleFor(ms) for the tests."],
+           ["1.10", "2026-10-10", "Claude Code", "Awaiting approval",
             "Against desktop plan v1.18 (web plan R-63). NR-STO-20: server.py is_private(ref) - "
             "inside <data>/workspaces at any depth - and claim/take answers {ok, private} for "
             "such a plan without writing a marker or starting the heartbeat; ws/open returns "
@@ -650,6 +661,7 @@ mech = [
     ["Expires", "30 minutes after the last heartbeat.", "Q-N16. Separate from the heartbeat interval, deliberately.", "NR-STO-14"],
     ["Not taken", "For a workspace inside the person's own folder (My plans), at any depth: claim/take answers {ok:true, private:true}, writes no marker and starts no heartbeat.", "Nobody else can open it, so there is nobody to keep out - and nothing that can time out.", "NR-STO-20"],
     ["Lapsed", "The page asks claim/holds every 30 s and when the window becomes visible; a Save can also be refused with claim_lost. Either way a pop-up names the new holder and offers: keep my version in My plans, reload (discards), decide later.", "Once per lapse. The bar and the strip keep saying it after the pop-up is closed.", "NR-STO-21"],
+    ["Confirmed work kept", "While held: what was confirmed with Save changes is saved into the workspace after 5 minutes without input and when the window is hidden. Pending changes are not.", "So a hold that lapses never takes confirmed work out of reach - and nothing unconfirmed is written behind the user's back.", "NR-STO-22"],
     ["Reclaimed", "Immediately, if name and machine are this user's own.", "Being locked out of your own plan for half an hour because your application crashed is an obstruction, not a policy (N-24).", "NR-STO-19"],
     ["Released", "On Save-and-close, on Leave without change, and on application close.", "NOT on save alone - that would hand the plan to somebody else mid-task (N-22).", "NR-STO-15"],
     ["Re-checked", "Before every save.", "If anything above went wrong, the save stops rather than overwriting somebody's work.", "NR-STO-10"],
@@ -934,6 +946,7 @@ OVERRIDE = {
     "NR-SEC-04": "05a_Python_Shell", "NR-SEC-05": "05a_Python_Shell",
     "NR-SEC-06": "05a_Python_Shell", "NR-IMP-09": "05a_Python_Shell",
     "NR-IMP-10": "05a_Python_Shell", "NR-STO-20": "07_Sharing", "NR-STO-21": "07_Sharing",
+    "NR-STO-22": "07_Sharing",
     "NR-DEP-16": "05a_Python_Shell",
     "NR-DEP-17": "05a_Python_Shell",
 }

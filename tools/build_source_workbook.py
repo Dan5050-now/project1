@@ -39,10 +39,10 @@ from openpyxl.worksheet.protection import SheetProtection
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-SCHEMA_VERSION = 18
-TEMPLATE_VERSION = "1.23"
-DUMMY_VERSION = "1.25"
-DUMMY_SMALL_VERSION = "1.17"
+SCHEMA_VERSION = 19
+TEMPLATE_VERSION = "1.24"
+DUMMY_VERSION = "1.26"
+DUMMY_SMALL_VERSION = "1.18"
 OUTDIR = Path(__file__).resolve().parents[1] / "templates"
 
 FONT = "Arial"
@@ -409,6 +409,21 @@ SHEETS = {
         ("weight_override", "REPLACES person_weight for these months - it does not multiply it.", ""),
         ("reason", "Why the weight differs.", ""),
     ],
+    # Schema 19 (R-79): ONE override for ALL of a person's assignments over a stretch of
+    # months - part-time, a leave, a secondment - kept as the one row it is, so it can be
+    # changed or taken back as one thing. Applied on top of each assignment's weight.
+    "PersonPeriodWeightAll": [
+        ("person_id", "Foreign key to Person. Every assignment of this person is covered.", "key"),
+        ("period_start", "Inclusive. A month counts when its first day is inside the window.", ""),
+        ("period_end", "Inclusive. Rows of one person must not overlap.", ""),
+        ("multiply_by", "Each assignment's weight is MULTIPLIED by this in these months - "
+                        "0.5 is half time. The weight multiplied is the one the assignment "
+                        "would otherwise have: its own PersonPeriodWeight window, else its "
+                        "person_weight. Fill this OR set_to.", ""),
+        ("set_to", "Each assignment's weight is SET to this in these months, whatever it "
+                   "would otherwise be. Fill this OR multiply_by.", ""),
+        ("reason", "Why - e.g. part-time, parental leave, a secondment.", ""),
+    ],
     "MonthlyEstimate": [
         ("scope", "'project' or 'assignment' - which of the two this figure is for.", "key"),
         ("ref_id", "The project_id or assignment_id it belongs to, per scope.", ""),
@@ -451,6 +466,7 @@ DATE_COLS = {
     "Person": ["employment_start", "employment_end"],
     "Assignment": ["assign_start_date", "assign_end_date"],
     "PersonPeriodWeight": ["period_start", "period_end"],
+    "PersonPeriodWeightAll": ["period_start", "period_end"],
 }
 
 # Dropdown bindings: sheet -> {column: list_name}
@@ -1331,6 +1347,9 @@ def add_readme(wb, kind, facts=None):
         "   Person                one row per person.",
         "   Assignment            one row per person + project + role.",
         "   PersonPeriodWeight    optional windows where a person's weight differs.",
+        "   PersonPeriodWeightAll optional: ONE override for ALL of a person's assignments over a",
+        "                         stretch of months - multiply_by (0.5 = half time) or set_to -",
+        "                         applied on top of each assignment's own weight.",
         "   IssueReview           a manager's decision about a month that is short, over or not",
         "                         staffed: Confirmed - no issue, Accepted, or To be fixed, with",
         "                         the reason. The application shows a closed issue muted.",
@@ -1347,6 +1366,7 @@ def add_readme(wb, kind, facts=None):
         "      Person                note_1 .. note_5",
         "      Assignment            note_1 .. note_3",
         "      PersonPeriodWeight    reason",
+        "      PersonPeriodWeightAll reason",
         "      Lists                 note_1",
         "      Config                note",
         "   Nothing in a note column affects the calculation. They are carried through import and export",
@@ -1621,6 +1641,8 @@ def build(kind):
                            date(2025, 10, 1), date(2027, 6, 30), 0.45, "automatic",
                            "example row - delete before use", None, None],
             "PersonPeriodWeight": ["ASG-001", date(2026, 7, 1), date(2026, 9, 30), 0.20, "Part-time - parental leave"],
+            "PersonPeriodWeightAll": ["PSN-001", date(2026, 10, 1), date(2027, 3, 31), 0.50, None,
+                                      "Half time for six months - example row, delete before use"],
             "MonthlyEstimate": ["project", "PRJ-001", "2026-06", 3.50,
                                 "example row - delete before use"],
             "IssueReview": ["PRJ-001", "2026-06", "short", "Accepted", -0.40,
@@ -1640,6 +1662,7 @@ def build(kind):
     write_sheet(wb, "Person", person_rows, examples["Person"], list_ranges)
     write_sheet(wb, "Assignment", asg_rows, examples["Assignment"], list_ranges)
     write_sheet(wb, "PersonPeriodWeight", ppw_rows, examples["PersonPeriodWeight"], list_ranges)
+    write_sheet(wb, "PersonPeriodWeightAll", [], examples["PersonPeriodWeightAll"], list_ranges)
     write_sheet(wb, "MonthlyEstimate", est_rows, examples["MonthlyEstimate"], list_ranges)
     write_sheet(wb, "Lists", list_rows, None, None)
     write_sheet(wb, "Config", [list(c) for c in CONFIG], None, None)

@@ -35,9 +35,9 @@ CONTRACT_VERSION = "1.0"
 
 # The current issue of each controlled document. check_consistency.py verifies the
 # files exist and that the versions agree with the application's provenance strip.
-PLAN = "PRAP_Development_Plan_v2.87.xlsx"
-SPEC = "PRAP_Programming_Specification_v1.56.xlsx"
-UIL = "PRAP_UI_Component_List_v2.22.xlsx"   # v1.0 until R-47: never moved when v2.0 was issued
+PLAN = "PRAP_Development_Plan_v2.88.xlsx"
+SPEC = "PRAP_Programming_Specification_v1.57.xlsx"
+UIL = "PRAP_UI_Component_List_v2.23.xlsx"   # v1.0 until R-47: never moved when v2.0 was issued
 TEMPLATE = f"PRAP_SourceData_Template_v{B.TEMPLATE_VERSION}.xlsx"
 DUMMY = f"PRAP_SourceData_Dummy_v{B.DUMMY_VERSION}.xlsx"
 DUMMY_SMALL = f"PRAP_SourceData_Dummy_10x10_v{B.DUMMY_SMALL_VERSION}.xlsx"
@@ -181,6 +181,12 @@ SHEET_ROLE = {
     "Assignment": {"role": "child", "key": ["assignment_id"], "parent": "Person"},
     "PersonPeriodWeight": {"role": "child", "key": ["assignment_id", "period_start"],
                            "parent": "Assignment"},
+    # Schema 19 (R-79). ONE override for ALL of a person's assignments over a stretch of
+    # months, applied on top of each assignment's own weight - see person_weight() in
+    # tools/prap_io.py. Rows of one person must not overlap (V-06).
+    "PersonPeriodWeightAll": {"role": "child", "key": ["person_id", "period_start"],
+                              "fallback": "no row means each assignment keeps its own weight",
+                              "parent": "Person"},
     # Schema 9. The one sheet whose parent depends on a value IN the row: `scope` says
     # whether ref_id names a project or an assignment, so it is keyed on all three of
     # scope, ref_id and month and has no single parent sheet. A reading program must
@@ -198,6 +204,7 @@ FOREIGN_KEYS = [
     {"from": "Assignment.person_id", "to": "Person.person_id", "rule": "V-02"},
     {"from": "PersonPeriodWeight.assignment_id", "to": "Assignment.assignment_id",
      "rule": "V-24"},
+    {"from": "PersonPeriodWeightAll.person_id", "to": "Person.person_id", "rule": "V-42"},
 ]
 
 
@@ -385,7 +392,10 @@ CALCULATION = {
                    "anything.",
         "person_weight": "Assignment.person_weight, UNLESS a PersonPeriodWeight window "
                          "contains the first day of the month, in which case "
-                         "weight_override REPLACES it. It does not multiply it.",
+                         "weight_override REPLACES it. It does not multiply it. THEN, if a "
+                         "PersonPeriodWeightAll row of the person contains the first day of "
+                         "the month, it applies on top of that weight: set_to replaces it, "
+                         "multiply_by multiplies it (0.5 = half time).",
         "coverage": "the fraction of that calendar month's days the ASSIGNMENT "
                           "actually spans, inclusive of both end dates: "
                           "(min(month_end, assign_end) - max(month_start, assign_start) "
@@ -524,7 +534,10 @@ RECIPES = [
             "Set person_weight to the fraction of that person that goes to this project. "
             "Where the fraction changes for a stretch of months, add a PersonPeriodWeight "
             "window instead of a second assignment - the override REPLACES the weight for "
-            "those months, and windows on one assignment must not overlap (V-06, V-24).",
+            "those months, and windows on one assignment must not overlap (V-06, V-24). "
+            "Where the change is about the PERSON - part-time, a leave - add ONE "
+            "PersonPeriodWeightAll row (multiply_by or set_to) instead of a window on every "
+            "assignment (V-42).",
             "Check the draft: python tools/prap_io.py validate draft.prap.json",
             "Look at the load it produces: python tools/prap_io.py calculate draft.prap.json "
             "--by person. Keep every person-month between under_allocation_fte and "

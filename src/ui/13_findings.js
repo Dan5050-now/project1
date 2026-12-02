@@ -154,6 +154,7 @@ function renderReport(findings){
 const SECTION = {
   Project:"Projects", Milestone:"Milestones", ProjectPeriod:"Periods",
   Person:"People", Assignment:"Assignments", PersonPeriodWeight:"Weight overrides",
+  PersonPeriodWeightAll:"Weight overrides for all assignments",
   PeriodFTEStandard:"Standard period FTE for project types", RoleFactor:"Role factors",
   PeriodHighlight:"Period colours", PeriodRule:"Period derivation rules",
   Lists:"Value lists", Config:"Configuration",
@@ -164,6 +165,7 @@ const TAB_OF = {
   Project:"Source data (project)", Milestone:"Source data (project)",
   ProjectPeriod:"Source data (project)", Person:"Source data (person)",
   Assignment:"Source data (person)", PersonPeriodWeight:"Source data (person)",
+  PersonPeriodWeightAll:"Source data (person)",
   PeriodFTEStandard:"General assumptions", RoleFactor:"General assumptions",
   PeriodHighlight:"General assumptions", PeriodRule:"General assumptions",
   Lists:"General assumptions", Config:"General assumptions",

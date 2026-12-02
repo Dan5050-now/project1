@@ -6,11 +6,11 @@ This document is written for a language model or an agent, not for a person. It 
 
 |  |  |
 |---|---|
-| Application | `app/PRAP.html` v1.76 |
-| Source schema version | 18 |
+| Application | `app/PRAP.html` v1.77 |
+| Source schema version | 19 |
 | Contract version | 1.0 |
 | Guide version | 1.0 |
-| Generated | 2026-11-30 |
+| Generated | 2026-12-02 |
 
 ---
 
@@ -36,7 +36,7 @@ Seven rules that account for most mistakes:
 - **Never invent a value from a controlled list** — role names, period names, statuses, systems and phases all come from the `Lists` sheet (§4).
 - **Never write a derived column** (§3.3). It is recomputed on load and your value is discarded.
 - **One assignment per (person, project, role).** A changing workload is a `PersonPeriodWeight` window, not a second assignment (§5.3).
-- **A weight override replaces the person weight** for the months it covers. It does not multiply it.
+- **A weight override replaces the person weight** for the months it covers. It does not multiply it. A change about the PERSON - part-time, a leave - is ONE `PersonPeriodWeightAll` row, applied on top of every assignment's own weight.
 - **The allocation thresholds are absolute FTE**, not shares of a person's capacity (§5.4).
 - **Validate before you deliver**, and say what you changed in rows.
 
@@ -64,12 +64,12 @@ The repository keeps every issue of every document, so pick from `docs/PRAP_Mani
 
 | What | Path |
 |---|---|
-| Development plan | `docs/PRAP_Development_Plan_v2.87.xlsx` |
-| Programming specification | `docs/PRAP_Programming_Specification_v1.56.xlsx` |
-| UI component list | `docs/PRAP_UI_Component_List_v2.22.xlsx` |
-| Source data template | `templates/PRAP_SourceData_Template_v1.23.xlsx` |
-| Worked example (62 projects, 20 people) | `templates/PRAP_SourceData_Dummy_v1.25.xlsx` |
-| Worked example (10 projects, 10 people) | `templates/PRAP_SourceData_Dummy_10x10_v1.17.xlsx` |
+| Development plan | `docs/PRAP_Development_Plan_v2.88.xlsx` |
+| Programming specification | `docs/PRAP_Programming_Specification_v1.57.xlsx` |
+| UI component list | `docs/PRAP_UI_Component_List_v2.23.xlsx` |
+| Source data template | `templates/PRAP_SourceData_Template_v1.24.xlsx` |
+| Worked example (62 projects, 20 people) | `templates/PRAP_SourceData_Dummy_v1.26.xlsx` |
+| Worked example (10 projects, 10 people) | `templates/PRAP_SourceData_Dummy_10x10_v1.18.xlsx` |
 | This guide | `docs/PRAP_AI_Agent_Guide.md` |
 
 ## 2. The eight words you need
@@ -82,12 +82,13 @@ The repository keeps every issue of every document, so pick from `docs/PRAP_Mani
 | Person | Someone who can be assigned, with a `capacity_fte`. |
 | Assignment | One person on one project in one role, between two dates, at a `person_weight`. |
 | Weight override | A `PersonPeriodWeight` window that REPLACES `person_weight` for the months it covers. |
+| Override for all assignments | A `PersonPeriodWeightAll` row: for a stretch of months, every assignment of the person has its weight multiplied (`multiply_by`) or set (`set_to`), on top of its own weight. |
 | Role factor | What one person in a role costs a project per month, before their own weight. Keyed on type, phase, period and role. |
 | FTE | The unit of everything. 1.00 FTE = 160 hours per month. |
 
 ## 3. The data model
 
-Ten sheets, all required, in this order. A missing sheet is fatal (V-00).
+15 sheets, in this order. A missing sheet is fatal (V-00) - except one a later schema added, which an older file simply lacks and which is read as empty.
 
 | Sheet | Role | Parent | Key | Columns |
 |---|---|---|---|---|
@@ -101,6 +102,7 @@ Ten sheets, all required, in this order. A missing sheet is fatal (V-00).
 | `Person` | master | — | `person_id` | 12 |
 | `Assignment` | child | `Person` | `assignment_id` | 12 |
 | `PersonPeriodWeight` | child | `Assignment` | `assignment_id`, `period_start` | 5 |
+| `PersonPeriodWeightAll` | child | `Person` | `person_id`, `period_start` | 6 |
 | `MonthlyEstimate` | child | `Project\|Assignment` | `scope`, `ref_id`, `month` | 5 |
 | `IssueReview` | child | `Project` | `project_id`, `month`, `issue` | 8 |
 | `Lists` | vocabulary | — | `list_name`, `value` | 3 |
@@ -111,6 +113,7 @@ Project ──┬── Milestone
           ├── ProjectPeriod
           └── Assignment ── PersonPeriodWeight
 Person  ──────┘
+Person  ── PersonPeriodWeightAll       one override for all of a person's assignments
 
 PeriodFTEStandard, RoleFactor   reference tables, keyed on type/phase/period
 Lists, Config                      vocabulary and settings
@@ -262,6 +265,17 @@ Lists, Config                      vocabulary and settings
 | `weight_override` | text | REPLACES person_weight for these months - it does not multiply it. |
 | `reason` | text | Why the weight differs. |
 
+#### `PersonPeriodWeightAll`
+
+| Column | Type | Meaning |
+|---|---|---|
+| `person_id` | identifier | Foreign key to Person. Every assignment of this person is covered. |
+| `period_start` | date | Inclusive. A month counts when its first day is inside the window. |
+| `period_end` | date | Inclusive. Rows of one person must not overlap. |
+| `multiply_by` | text | Each assignment's weight is MULTIPLIED by this in these months - 0.5 is half time. The weight multiplied is the one the assignment would otherwise have: its own PersonPeriodWeight window, else its person_weight. Fill this OR set_to. |
+| `set_to` | text | Each assignment's weight is SET to this in these months, whatever it would otherwise be. Fill this OR multiply_by. |
+| `reason` | text | Why - e.g. part-time, parental leave, a secondment. |
+
 #### `MonthlyEstimate`
 
 | Column | Type | Meaning |
@@ -310,6 +324,7 @@ Lists, Config                      vocabulary and settings
 | `Assignment.project_id` | `Project.project_id` | V-01 |
 | `Assignment.person_id` | `Person.person_id` | V-02 |
 | `PersonPeriodWeight.assignment_id` | `Assignment.assignment_id` | V-24 |
+| `PersonPeriodWeightAll.person_id` | `Person.person_id` | V-42 |
 
 Editing an identifier inside the application rewrites every row that references it. Deleting a row is refused while anything still references it, and the refusal names what does — a delete is never cascaded (V-17).
 
@@ -385,7 +400,7 @@ Because the shares are normalised, a project-month equals the sum of its own peo
 | `month_run` | the part of the calendar month the PROJECT runs - the largest coverage among that project-month's assignments. It scales the demand, so a month the project only half occupies asks for half. |
 | `role_factor` | RoleFactor.role_factor for (project_type, clinical_phase, period_name, role_name). clinical_phase is null for 'Others' projects. It DIVIDES the month's demand between the roles actually staffed rather than adding to it. A missing factor is an error under V-23 - the calculation would otherwise silently use 1.00. |
 | `sharers` | how many people hold that role on that project in that month. The role's factor is divided among them, so two people in one role each claim half of it and the total is conserved; when one of them leaves, the other returns to a full share by themselves, with nobody editing anything. |
-| `person_weight` | Assignment.person_weight, UNLESS a PersonPeriodWeight window contains the first day of the month, in which case weight_override REPLACES it. It does not multiply it. |
+| `person_weight` | Assignment.person_weight, UNLESS a PersonPeriodWeight window contains the first day of the month, in which case weight_override REPLACES it. It does not multiply it. THEN, if a PersonPeriodWeightAll row of the person contains the first day of the month, it applies on top of that weight: set_to replaces it, multiply_by multiplies it (0.5 = half time). |
 | `coverage` | the fraction of that calendar month's days the ASSIGNMENT actually spans, inclusive of both end dates: (min(month_end, assign_end) - max(month_start, assign_start) + 1 days) / days_in_month. |
 
 **Assignment window** — assign_start_date .. assign_end_date. An empty assign_end_date means the project's end_date.
@@ -419,7 +434,7 @@ THE MONTH, DIVIDED BY THOSE CLAIMS
 
 Three things in that example are worth keeping hold of. **The two `Other staff` divide one role factor** — 0.42 between them, not 0.42 each — so the month does not grow because a second person was added. **The people sum to the project-month exactly**: the demand is rounded to whole cents once and those cents are handed out by largest remainder, which is why `PSN-006` is given 0.15 rather than the 0.14 a plain rounding of 0.1443 would produce. And **had you multiplied the four per-assignment factors** for `PSN-001` you would have reported 0.43 FTE where the application says 1.05.
 
-Reproduce it with `python tools/prap_io.py calculate templates/PRAP_SourceData_Dummy_10x10_v1.17.xlsx`.
+Reproduce it with `python tools/prap_io.py calculate templates/PRAP_SourceData_Dummy_10x10_v1.18.xlsx`.
 
 ### 5.3 Periods
 
@@ -450,7 +465,7 @@ over_allocation_fte and under_allocation_fte are ABSOLUTE FTE figures. They are 
 
 | Parameter | Default | Controls |
 |---|---|---|
-| `schema_version` | 18 | Structure version of this workbook. The application warns on a mismatch. |
+| `schema_version` | 19 | Structure version of this workbook. The application warns on a mismatch. |
 | `fte_hours_per_month` | 160 | Hours equal to 1.00 FTE: 8 h/day x 5 days/week x 20 days/month. |
 | `over_allocation_fte` | 1.5 | A person-month total above this is flagged as over-allocated. Absolute, not scaled by capacity (S2-01). |
 | `under_allocation_fte` | 0.6 | A person-month total below this counts toward an under-allocated run. Absolute, not scaled by capacity (S2-01). |
@@ -526,6 +541,7 @@ Severities: **fatal** nothing loads · **error** the figures would be wrong · *
 | **V-39** | warning | A PeriodHighlight row cannot be applied: its value names no colour, its period name is given twice, or no period list knows the name. |
 | **V-40** | information | An IssueReview row no longer describes its month: the issue it reviewed has gone, or the month's gap is not the gap that was reviewed. |
 | **V-41** | warning | A PeriodRule row cannot do what it says: given twice for a type and period, for a period the type does not have, for a type the plan does not list, counting from a milestone not in the milestone list, days with no milestone to count from, or a number of days that is not whole. From schema 18 (R-71), a type following another's rules where nothing is at the end of it: a circle of links (each type on it keeps only its own rules), the type itself, a type with no rules or not in the list, a type of the other kind, a second link for the same type, milestones or days on the link row, or same_as_type on a period's row. |
+| **V-42** | error/warning | A PersonPeriodWeightAll row cannot be applied as it stands: it names no person or one not in the plan, lacks a date, gives neither multiply_by nor set_to, or gives a weight below 0 - or it gives BOTH figures. |
 
 **Aim for zero errors and zero warnings you cannot explain.** A file that loads with errors still shows numbers, and those numbers are wrong in ways the user will not see.
 
@@ -587,7 +603,7 @@ A plain-text form of the source workbook, so a program or an AI agent that canno
 3. Add the Milestone rows. 'CTA submission' and a DB lock are what the period derivation hangs on (V-16); the other eight names are optional markers.
 4. Leave ProjectPeriod EMPTY for a clinical trial and let the application derive the seven periods. For an 'Others' project you must write Planning / Develop / Close yourself, with no gap and no overlap (V-06, V-12).
 5. Choose people from the Person sheet. For each, add ONE Assignment row per (person, project, role). role_name must exist in RoleFactor for that project_type (V-03); use nextKey-style ids - the smallest unused ASG-nnn.
-6. Set person_weight to the fraction of that person that goes to this project. Where the fraction changes for a stretch of months, add a PersonPeriodWeight window instead of a second assignment - the override REPLACES the weight for those months, and windows on one assignment must not overlap (V-06, V-24).
+6. Set person_weight to the fraction of that person that goes to this project. Where the fraction changes for a stretch of months, add a PersonPeriodWeight window instead of a second assignment - the override REPLACES the weight for those months, and windows on one assignment must not overlap (V-06, V-24). Where the change is about the PERSON - part-time, a leave - add ONE PersonPeriodWeightAll row (multiply_by or set_to) instead of a window on every assignment (V-42).
 7. Check the draft: python tools/prap_io.py validate draft.prap.json
 8. Look at the load it produces: python tools/prap_io.py calculate draft.prap.json --by person. Keep every person-month between under_allocation_fte and over_allocation_fte; those are absolute FTE, not shares of capacity.
 9. Convert back and hand the workbook over: python tools/prap_io.py to-xlsx draft.prap.json -o <file>_draft.xlsx. Say which rows you added and why.
@@ -683,4 +699,4 @@ A plain-text form of the source workbook, so a program or an AI agent that canno
 
 ---
 
-Generated by `tools/build_ai_reference.py` on 2026-11-30 from `app/PRAP.html` v1.76, `PRAP_Development_Plan_v2.87.xlsx` and `tools/build_source_workbook.py`. Do not edit by hand — rebuild it.
+Generated by `tools/build_ai_reference.py` on 2026-12-02 from `app/PRAP.html` v1.77, `PRAP_Development_Plan_v2.88.xlsx` and `tools/build_source_workbook.py`. Do not edit by hand — rebuild it.

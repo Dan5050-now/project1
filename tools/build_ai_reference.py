@@ -122,7 +122,8 @@ def guide_markdown(C):
         "**One assignment per (person, project, role).** A changing workload is a "
         "`PersonPeriodWeight` window, not a second assignment (§5.3).",
         "**A weight override replaces the person weight** for the months it covers. It "
-        "does not multiply it.",
+        "does not multiply it. A change about the PERSON - part-time, a leave - is ONE "
+        "`PersonPeriodWeightAll` row, applied on top of every assignment's own weight.",
         "**The allocation thresholds are absolute FTE**, not shares of a person's "
         "capacity (§5.4).",
         "**Validate before you deliver**, and say what you changed in rows.",
@@ -180,6 +181,10 @@ def guide_markdown(C):
                        "`person_weight`."],
         ["Weight override", "A `PersonPeriodWeight` window that REPLACES `person_weight` "
                             "for the months it covers."],
+        ["Override for all assignments", "A `PersonPeriodWeightAll` row: for a stretch of "
+                                         "months, every assignment of the person has its "
+                                         "weight multiplied (`multiply_by`) or set "
+                                         "(`set_to`), on top of its own weight."],
         ["Role factor", "What one person in a role costs a project per month, before "
                         "their own weight. Keyed on type, phase, period and role."],
         ["FTE", f"The unit of everything. 1.00 FTE = "
@@ -190,7 +195,8 @@ def guide_markdown(C):
     # ---- 3. the data ------------------------------------------------------
     w("## 3. The data model")
     w("")
-    w("Ten sheets, all required, in this order. A missing sheet is fatal (V-00).")
+    w(f"{len(C['sheets'])} sheets, in this order. A missing sheet is fatal (V-00) - except one "
+      "a later schema added, which an older file simply lacks and which is read as empty.")
     w("")
     w(md_table(["Sheet", "Role", "Parent", "Key", "Columns"],
                [[f"`{n}`", s["role"], f"`{s['parent_sheet']}`" if s["parent_sheet"] else "—",
@@ -202,6 +208,7 @@ def guide_markdown(C):
     w("          ├── ProjectPeriod")
     w("          └── Assignment ── PersonPeriodWeight")
     w("Person  ──────┘")
+    w("Person  ── PersonPeriodWeightAll       one override for all of a person's assignments")
     w("")
     w("PeriodFTEStandard, RoleFactor   reference tables, keyed on type/phase/period")
     w("Lists, Config                      vocabulary and settings")
@@ -336,7 +343,7 @@ def guide_markdown(C):
       "application says 1.05.")
     w("")
     w("Reproduce it with "
-      "`python tools/prap_io.py calculate templates/PRAP_SourceData_Dummy_10x10_v1.17.xlsx`.")
+      "`python tools/prap_io.py calculate templates/PRAP_SourceData_Dummy_10x10_v1.18.xlsx`.")
     w("")
     w("### 5.3 Periods")
     w("")

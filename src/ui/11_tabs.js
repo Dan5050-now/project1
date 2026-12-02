@@ -623,20 +623,35 @@ function overridesPanel(sid){
   const aid = selectedAssignment(asg);
   const ppw = M.raw.PersonPeriodWeight.filter(w =>
     (aid && w.assignment_id === aid) || (w.__new && !w.assignment_id));
+  const nAll = (M.raw.PersonPeriodWeightAll || []).filter(w => w.person_id === sid).length;
+  /* R-79: the override for ALL of the person's assignments is kept as the one row it is,
+     in a table of its own at the top of the section - so it can be seen, changed (in its
+     cells, or with Edit, which reopens the dialog on it) and taken back (the cross) as one
+     thing, long after it was made. See 13g_override.js. */
   return `<div class="panel" data-panel="pers-ppw">
       <div class="phead"><h2>Weight overrides — ${esc(pe.person_name)} (${esc(sid)})</h2>
+        <span class="scope k">${nAll} for all assignments &#183; ${ppw.length} window(s)</span></div>
+      <div class="pwsubh" data-sub="all"><h3>For all of ${esc(pe.person_name || sid)}'s assignments</h3>
         <button class="btn tiny primary" data-act="ppwall" data-sid="${att(sid)}"
           data-tip="${att(`<b>All of ${pe.person_name || sid}'s assignments at once</b><br>One `
-            + "override for a stretch of months — part-time, leave, a secondment — written to "
-            + "every assignment. Shown assignment by assignment before anything is written.")}"
-          >All assignments&#8230;</button>
-        <span class="scope k">${ppw.length} window(s)</span></div>
+            + "override for a stretch of months — part-time, leave, a secondment — for every "
+            + "assignment. Shown assignment by assignment before anything is written, and kept "
+            + "here as one row you can change or take back later.")}"
+          >All assignments&#8230;</button></div>
+      <p class="cap"><strong>For all assignments:</strong> one row per stretch of months, applied
+        <strong>on top of</strong> each assignment's own weight in those months —
+        <strong>multiplied</strong> (0.5 is half time) or <strong>set</strong> to one figure —
+        including assignments added later. Change a row in place or with <strong>Edit</strong>;
+        the <strong>&#10005;</strong> takes it back, and every assignment returns to its own
+        weight.</p>
+      ${overrideAllTable(sid)}
+      <div class="pwsubh pwsep" data-sub="one"><h3>For one assignment</h3></div>
       ${assignmentLine(aid)}
-      <p class="cap">Replaces <code>person_weight</code> for the window it covers, for
-        <strong>this assignment only</strong>. One assignment may carry several
-        non-overlapping windows. For a change that applies to the person rather than one
-        project — part-time for six months, a leave — <strong>All assignments</strong> writes
-        the window to every assignment in one step.</p>
+      <p class="cap"><strong>For one assignment:</strong> replaces <code>person_weight</code> for
+        the window it covers, for <strong>this assignment only</strong>. One assignment may carry
+        several non-overlapping windows. For a change that applies to the person rather than one
+        project — part-time for six months, a leave — use <strong>All assignments</strong>
+        above instead.</p>
       ${dataTable("PersonPeriodWeight", ppw,
         ["assignment_id","project_name","role_name","period_start","period_end",
          "weight_override","reason"], null, null,

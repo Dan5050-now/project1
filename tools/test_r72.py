@@ -20,11 +20,11 @@ What is checked, with the fault put back where a guard could pass without workin
   * Every section on every tab has its explanation at its foot, folded; nothing is lost
     on the way; one opened stays open through a redraw.
   * The override for every assignment: shown before it is written; Cancel writes
-    nothing; Apply writes a window to every assignment the person is on in those months
-    and leaves the rest; a window already there is taken over inside the months and kept
-    outside them - shortened, or split in two - with no overlap for V-06 to refuse; a
-    multiplied weight multiplies the weight that applied, including another window's;
-    'Set' sets; the calculation uses what was written.
+    nothing; Apply - since R-79 - keeps ONE row for the person, and the calculation gives
+    every assignment the person is on in those months the weight R-72 used to write as a
+    window (a multiplied weight multiplies the weight that applied, including another
+    window's), leaving the rest and every window already there untouched; two rows of one
+    person over the same months are refused (V-06); 'Set' sets.
 
     python tools/test_r72.py
 """
@@ -37,7 +37,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.17.xlsx"
+FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
 TABS = ["t-overall", "t-proj", "t-pers", "t-issues", "t-gen"]
 
 fails = []
@@ -220,10 +220,14 @@ with sync_playwright() as p:
 
     # ------------------------------------------------------------------ 5
     print("\n4. one override for all of a person's assignments")
+    # Since R-79 the override is KEPT as one row (PersonPeriodWeightAll) and applied by the
+    # calculation, rather than written out as a window on every assignment. The weights it
+    # gives are the same ones R-72's windows held - checked below month by month, in the
+    # same case as before - and the windows already there are now left exactly as they were.
     load(pg)
     sid = "PSN-009"
     # Windows already there: straddling the start, inside, straddling the end, and
-    # spanning the whole new window - each has to come out without an overlap.
+    # spanning the whole new window.
     pg.evaluate("""() => { const add = o => { const r = newRow('PersonPeriodWeight', o); delete r.__new; };
         const D = s => new Date(s + 'T00:00:00Z');
         add({assignment_id: 'ASG-015', period_start: D('2027-01-01'), period_end: D('2027-04-30'), weight_override: 0.4, reason: 'before'});
@@ -243,14 +247,16 @@ with sync_playwright() as p:
     pv = pg.evaluate("""() => ({yes: el('pwYes').textContent, dis: el('pwYes').disabled,
         out: [...document.querySelectorAll('#pwBody tr.pwout')].map(tr => tr.querySelector('.tr').textContent),
         rows: document.querySelectorAll('#pwBody tbody tr').length})""")
-    check(pv["yes"] == "Apply to 6 assignments" and not pv["dis"] and pv["rows"] == 8
+    check(pv["yes"] == "Apply — 6 assignments" and not pv["dis"] and pv["rows"] == 8
           and sorted(pv["out"]) == ["ASG-005", "ASG-029"],
-          "EVERY ASSIGNMENT IS SHOWN FIRST — six to write, and the two the person is not on in "
+          "EVERY ASSIGNMENT IS SHOWN FIRST — six covered, and the two the person is not on in "
           "those months left alone", f"{pv['yes']}; left: {', '.join(pv['out'])}")
     pg.click("#pwNo")
     pg.wait_for_timeout(400)
-    check(pg.evaluate(WINS, sid) == before and pg.evaluate("S.pending.length") == 0,
-          "Cancel writes nothing")
+    ALLROWS = """() => S.model.raw.PersonPeriodWeightAll.map(w => [w.person_id, ymd(w.period_start),
+        ymd(w.period_end), w.multiply_by ?? null, w.set_to ?? null, w.reason ?? null])"""
+    check(pg.evaluate(WINS, sid) == before and pg.evaluate(ALLROWS) == []
+          and pg.evaluate("S.pending.length") == 0, "Cancel writes nothing")
     pg.click("#t-pers [data-act='ppwall']")
     pg.wait_for_timeout(400)
     pg.fill("#pwFrom", "2027-03")
@@ -259,49 +265,50 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     pg.click("#pwYes")
     pg.wait_for_timeout(1200)
-    got = pg.evaluate(WINS, sid)
-    by = {}
-    for w in got:
-        by.setdefault(w[0], []).append(w[1:4])
-    check(by["ASG-010"] == [["2027-03-01", "2027-08-31", 0.085]]
-          and by["ASG-034"] == [["2027-03-01", "2027-08-31", 0.07]],
-          "APPLY WRITES ONE WINDOW TO EACH ASSIGNMENT — the weight multiplied by 0.5",
-          f"ASG-010 {by['ASG-010']}")
-    check(by["ASG-015"] == [["2027-01-01", "2027-02-28", 0.4], ["2027-03-01", "2027-04-30", 0.2],
-                            ["2027-05-01", "2027-08-31", 0.075]],
-          "a window straddling the start is shortened to end before it — and its months "
-          "inside are ITS weight halved, not the assignment's", str(by["ASG-015"]))
-    check(by["ASG-024"] == [["2027-03-01", "2027-04-30", 0.09], ["2027-05-01", "2027-06-30", 0.15],
-                            ["2027-07-01", "2027-08-31", 0.09]],
-          "a window inside is taken over", str(by["ASG-024"]))
-    check(by["ASG-039"] == [["2027-03-01", "2027-07-31", 0.065], ["2027-08-01", "2027-08-31", 0.125],
-                            ["2027-09-01", "2027-12-31", 0.25]],
-          "one straddling the end now starts after it", str(by["ASG-039"]))
-    check(by["ASG-020"] == [["2027-01-01", "2027-02-28", 0.5], ["2027-03-01", "2027-08-31", 0.25],
-                            ["2027-09-01", "2027-12-31", 0.5]],
-          "and one spanning the whole window is split in two around it", str(by["ASG-020"]))
-    check("ASG-005" not in by and "ASG-029" not in by, "the two outside the months are untouched")
+    check(pg.evaluate(ALLROWS) == [["PSN-009", "2027-03-01", "2027-08-31", 0.5, None, "Part-time"]]
+          and pg.evaluate(WINS, sid) == before,
+          "APPLY KEEPS ONE ROW (R-79) — and every window already there is left as it was",
+          str(pg.evaluate(ALLROWS)))
+    # The weight each assignment has in each month: what R-72 wrote as windows, to the digit.
+    W = pg.evaluate("""() => { const o = {};
+        for (const l of S.calc.lines) if (l.person_id === 'PSN-009')
+          o[l.assignment_id + '|' + ymd(new Date(Date.UTC(Math.floor(l.month / 12), l.month % 12, 1))).slice(0, 7)]
+            = l.person_weight;
+        return o; }""")
+    want = {"ASG-010": {"2027-03": 0.085, "2027-08": 0.085},
+            "ASG-034": {"2027-03": 0.07, "2027-08": 0.07},
+            "ASG-015": {"2027-02": 0.4, "2027-03": 0.2, "2027-04": 0.2, "2027-05": 0.075,
+                        "2027-08": 0.075},
+            "ASG-024": {"2027-03": 0.09, "2027-04": 0.09, "2027-05": 0.15, "2027-06": 0.15,
+                        "2027-07": 0.09, "2027-08": 0.09},
+            "ASG-039": {"2027-03": 0.065, "2027-07": 0.065, "2027-08": 0.125, "2027-09": 0.25},
+            "ASG-020": {"2027-02": 0.5, "2027-03": 0.25, "2027-08": 0.25, "2027-09": 0.5}}
+    off = [f"{a} {m}: {W.get(a + '|' + m)} not {v}" for a, ms in want.items() for m, v in ms.items()
+           if W.get(a + "|" + m) is None or abs(W[a + "|" + m] - v) > 1e-12]
+    check(not off, "THE CALCULATION GIVES EACH ASSIGNMENT THE WEIGHT R-72'S WINDOWS HELD — the "
+          "weight multiplied by 0.5, and where an assignment has a window of its own in those "
+          "months, ITS weight halved; outside the months, untouched", "; ".join(off[:3]))
+    check("ASG-005|2027-03" not in W and "ASG-029|2027-03" not in W,
+          "the two the person is not on in those months have no figure there to change")
     st = pg.evaluate("""() => ({err: S.model.findings.filter(f => f.sev === 'error').map(f => f.rule),
-        pend: S.pending.length,
-        line: (S.calc.lines.find(l => l.assignment_id === 'ASG-015' && l.month === 2027 * 12 + 3) || {}),
-        why: S.model.raw.PersonPeriodWeight.filter(w => w.reason === 'Part-time').length})""")
-    check(len(st["err"]) == base_err and st["why"] == 10,
-          "WITH NO OVERLAP FOR V-06 TO REFUSE — every new window carries the reason",
-          f"{st['pend']} pending change(s)")
+        line: (S.calc.lines.find(l => l.assignment_id === 'ASG-015' && l.month === 2027 * 12 + 3) || {})})""")
+    check(len(st["err"]) == base_err, "no new error")
     check(st["line"].get("person_weight") == 0.2
-          and st["line"].get("person_weight_source") == "PersonPeriodWeight override",
-          "and the calculation uses what was written — ASG-015 in April 2027 at 0.2",
-          str(st["line"].get("person_weight")))
-    v06 = pg.evaluate("""() => { const r = newRow('PersonPeriodWeight', {assignment_id: 'ASG-015',
-          period_start: new Date('2027-04-01T00:00:00Z'), period_end: new Date('2027-05-31T00:00:00Z'),
-          weight_override: 0.1}); delete r.__new;
-        const n = rebuild().findings.filter(f => f.rule === 'V-06').length;
-        S.model.raw.PersonPeriodWeight.splice(S.model.raw.PersonPeriodWeight.indexOf(r), 1); rebuild(true);
+          and st["line"].get("person_weight_source") == "PersonPeriodWeight override"
+          and (st["line"].get("person_weight_all") or {}).get("base") == 0.4,
+          "and the line says where the weight came from — ASG-015 in April 2027: its own "
+          "window 0.4, halved to 0.2", str(st["line"].get("person_weight_all")))
+    v06 = pg.evaluate("""() => { const r = newRow('PersonPeriodWeightAll', {person_id: 'PSN-009',
+          period_start: new Date('2027-08-01T00:00:00Z'), period_end: new Date('2027-10-31T00:00:00Z'),
+          multiply_by: 0.8}); delete r.__new;
+        const n = rebuild().findings.filter(f => f.rule === 'V-06' && f.sheet === 'PersonPeriodWeightAll').length;
+        S.model.raw.PersonPeriodWeightAll.splice(S.model.raw.PersonPeriodWeightAll.indexOf(r), 1); rebuild(true);
         return n; }""")
-    check(v06 > 0, "   (an overlapping window is refused by V-06, so the check above can fail)")
+    check(v06 > 0, "   (two overrides of one person over the same months are refused by V-06)")
     pg.evaluate("discardEdits()")
     pg.wait_for_timeout(800)
-    check(pg.evaluate(WINS, sid) == before, "Leave without change puts every window back")
+    check(pg.evaluate(WINS, sid) == before and pg.evaluate(ALLROWS) == [],
+          "Leave without change takes the override back out")
 
     pg.click("#t-pers [data-act='ppwall']")
     pg.wait_for_timeout(400)
@@ -312,10 +319,12 @@ with sync_playwright() as p:
     mode = pg.evaluate("document.querySelector(\"input[name='pwMode']:checked\").value")
     pg.click("#pwYes")
     pg.wait_for_timeout(1000)
-    got = [w for w in pg.evaluate(WINS, sid) if w[1] == "2028-01-01"]
-    check(mode == "set" and got and all(w[2] == "2028-03-31" and w[3] == 0.1 for w in got),
+    got = pg.evaluate("""() => S.calc.lines.filter(l => l.person_id === 'PSN-009'
+        && l.month === 2028 * 12).map(l => l.person_weight)""")
+    check(mode == "set" and pg.evaluate(ALLROWS) == [["PSN-009", "2028-01-01", "2028-03-31", None, 0.1, None]]
+          and got and all(w == 0.1 for w in got),
           "'SET' SETS — typing in its box chooses it, and every assignment then has 0.10",
-          f"{len(got)} windows")
+          f"{len(got)} lines")
     pg.evaluate("discardEdits()")
     pg.wait_for_timeout(600)
 

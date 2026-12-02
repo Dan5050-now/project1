@@ -4,7 +4,7 @@
  "generated_by": "tools/build_ai_reference.py",
  "application": {
   "file": "app/PRAP.html",
-  "version": "1.76",
+  "version": "1.77",
   "kind": "single-file offline HTML application, no network access, no install",
   "reads": [
    "Excel .xlsx source workbook",
@@ -22,14 +22,14 @@
    "both_end_the_same": "A plan started blank exports to the same .xlsx and the same .prap.json as any other, so nothing downstream needs to know which way it began."
   }
  },
- "schema_version": 18,
+ "schema_version": 19,
  "documents": {
-  "development_plan": "docs/PRAP_Development_Plan_v2.87.xlsx",
-  "programming_specification": "docs/PRAP_Programming_Specification_v1.56.xlsx",
-  "ui_component_list": "docs/PRAP_UI_Component_List_v2.22.xlsx",
-  "source_data_template": "templates/PRAP_SourceData_Template_v1.23.xlsx",
-  "worked_example_large": "templates/PRAP_SourceData_Dummy_v1.25.xlsx",
-  "worked_example_small": "templates/PRAP_SourceData_Dummy_10x10_v1.17.xlsx",
+  "development_plan": "docs/PRAP_Development_Plan_v2.88.xlsx",
+  "programming_specification": "docs/PRAP_Programming_Specification_v1.57.xlsx",
+  "ui_component_list": "docs/PRAP_UI_Component_List_v2.23.xlsx",
+  "source_data_template": "templates/PRAP_SourceData_Template_v1.24.xlsx",
+  "worked_example_large": "templates/PRAP_SourceData_Dummy_v1.26.xlsx",
+  "worked_example_small": "templates/PRAP_SourceData_Dummy_10x10_v1.18.xlsx",
   "agent_guide": "docs/PRAP_AI_Agent_Guide.md"
  },
  "sheets": {
@@ -778,6 +778,58 @@
     }
    ]
   },
+  "PersonPeriodWeightAll": {
+   "role": "child",
+   "parent_sheet": "Person",
+   "key": [
+    "person_id",
+    "period_start"
+   ],
+   "identifier_column": "person_id",
+   "derived_columns": [],
+   "date_columns": [
+    "period_end",
+    "period_start"
+   ],
+   "columns": [
+    {
+     "name": "person_id",
+     "type": "identifier",
+     "editable": true,
+     "note": "Foreign key to Person. Every assignment of this person is covered."
+    },
+    {
+     "name": "period_start",
+     "type": "date",
+     "editable": true,
+     "note": "Inclusive. A month counts when its first day is inside the window."
+    },
+    {
+     "name": "period_end",
+     "type": "date",
+     "editable": true,
+     "note": "Inclusive. Rows of one person must not overlap."
+    },
+    {
+     "name": "multiply_by",
+     "type": "text",
+     "editable": true,
+     "note": "Each assignment's weight is MULTIPLIED by this in these months - 0.5 is half time. The weight multiplied is the one the assignment would otherwise have: its own PersonPeriodWeight window, else its person_weight. Fill this OR set_to."
+    },
+    {
+     "name": "set_to",
+     "type": "text",
+     "editable": true,
+     "note": "Each assignment's weight is SET to this in these months, whatever it would otherwise be. Fill this OR multiply_by."
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "editable": true,
+     "note": "Why - e.g. part-time, parental leave, a secondment."
+    }
+   ]
+  },
   "MonthlyEstimate": {
    "role": "child",
    "parent_sheet": "Project|Assignment",
@@ -959,6 +1011,7 @@
   "Person",
   "Assignment",
   "PersonPeriodWeight",
+  "PersonPeriodWeightAll",
   "MonthlyEstimate",
   "IssueReview",
   "Lists",
@@ -989,6 +1042,11 @@
    "from": "PersonPeriodWeight.assignment_id",
    "to": "Assignment.assignment_id",
    "rule": "V-24"
+  },
+  {
+   "from": "PersonPeriodWeightAll.person_id",
+   "to": "Person.person_id",
+   "rule": "V-42"
   }
  ],
  "value_lists": {
@@ -1115,7 +1173,7 @@
  },
  "config": {
   "schema_version": {
-   "default": 18,
+   "default": 19,
    "meaning": "Structure version of this workbook. The application warns on a mismatch."
   },
   "fte_hours_per_month": {
@@ -1193,7 +1251,7 @@
    "month_run": "the part of the calendar month the PROJECT runs - the largest coverage among that project-month's assignments. It scales the demand, so a month the project only half occupies asks for half.",
    "role_factor": "RoleFactor.role_factor for (project_type, clinical_phase, period_name, role_name). clinical_phase is null for 'Others' projects. It DIVIDES the month's demand between the roles actually staffed rather than adding to it. A missing factor is an error under V-23 - the calculation would otherwise silently use 1.00.",
    "sharers": "how many people hold that role on that project in that month. The role's factor is divided among them, so two people in one role each claim half of it and the total is conserved; when one of them leaves, the other returns to a full share by themselves, with nobody editing anything.",
-   "person_weight": "Assignment.person_weight, UNLESS a PersonPeriodWeight window contains the first day of the month, in which case weight_override REPLACES it. It does not multiply it.",
+   "person_weight": "Assignment.person_weight, UNLESS a PersonPeriodWeight window contains the first day of the month, in which case weight_override REPLACES it. It does not multiply it. THEN, if a PersonPeriodWeightAll row of the person contains the first day of the month, it applies on top of that weight: set_to replaces it, multiply_by multiplies it (0.5 = half time).",
    "coverage": "the fraction of that calendar month's days the ASSIGNMENT actually spans, inclusive of both end dates: (min(month_end, assign_end) - max(month_start, assign_start) + 1 days) / days_in_month."
   },
   "assignment_window": "assign_start_date .. assign_end_date. An empty assign_end_date means the project's end_date.",
@@ -1557,6 +1615,15 @@
     "warning"
    ],
    "enforced_by_application": true
+  },
+  "V-42": {
+   "statement": "A PersonPeriodWeightAll row cannot be applied as it stands: it names no person or one not in the plan, lacks a date, gives neither multiply_by nor set_to, or gives a weight below 0 - or it gives BOTH figures.",
+   "effect": "Error for a row that cannot be applied - it is left out of the calculation, so it refuses rather than sit in the plan looking as if it were in force; reported under Must fix. Warning where both figures are given: set_to is used, and typing the other figure first and then clearing the first is how a row is switched in its cells, so the half-way step is not refused. Overlapping rows of one person are V-06; one ending before it starts, V-05.",
+   "severity_reported_by_app": [
+    "error",
+    "warning"
+   ],
+   "enforced_by_application": true
   }
  },
  "date_handling": {
@@ -1634,7 +1701,7 @@
     "Add the Milestone rows. 'CTA submission' and a DB lock are what the period derivation hangs on (V-16); the other eight names are optional markers.",
     "Leave ProjectPeriod EMPTY for a clinical trial and let the application derive the seven periods. For an 'Others' project you must write Planning / Develop / Close yourself, with no gap and no overlap (V-06, V-12).",
     "Choose people from the Person sheet. For each, add ONE Assignment row per (person, project, role). role_name must exist in RoleFactor for that project_type (V-03); use nextKey-style ids - the smallest unused ASG-nnn.",
-    "Set person_weight to the fraction of that person that goes to this project. Where the fraction changes for a stretch of months, add a PersonPeriodWeight window instead of a second assignment - the override REPLACES the weight for those months, and windows on one assignment must not overlap (V-06, V-24).",
+    "Set person_weight to the fraction of that person that goes to this project. Where the fraction changes for a stretch of months, add a PersonPeriodWeight window instead of a second assignment - the override REPLACES the weight for those months, and windows on one assignment must not overlap (V-06, V-24). Where the change is about the PERSON - part-time, a leave - add ONE PersonPeriodWeightAll row (multiply_by or set_to) instead of a window on every assignment (V-42).",
     "Check the draft: python tools/prap_io.py validate draft.prap.json",
     "Look at the load it produces: python tools/prap_io.py calculate draft.prap.json --by person. Keep every person-month between under_allocation_fte and over_allocation_fte; those are absolute FTE, not shares of capacity.",
     "Convert back and hand the workbook over: python tools/prap_io.py to-xlsx draft.prap.json -o <file>_draft.xlsx. Say which rows you added and why."

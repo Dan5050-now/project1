@@ -193,6 +193,9 @@
   let privatePlan = false;
   // The time-out pop-up is said once per lapse, not every thirty seconds after it.
   let timeoutShown = false;
+  // R-79: changes confirmed with Save changes that have not reached the plan file yet,
+  // and when they were last written to it without being asked (saveConfirmed below).
+  let confirmedUnsaved = false, autoSavedAt = null;
   const hushedShare = new Set();      // plans whose "not now" was meant
 
   function showFile() {
@@ -485,6 +488,10 @@
           half an hour - usually the computer slept or was locked - so the plan stopped
           counting as yours${who ? ", and <b data-who></b> started editing it"
             + (t(h.since) ? " at " + t(h.since) : "") : ""}.</p>
+        ${autoSavedAt ? `<p class="pm-alert-ok"><b>What you had confirmed was saved to the team's
+          plan</b> at ${autoSavedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })},
+          before the hold lapsed${confirmedUnsaved ? " — what you confirmed after that was not" : ""}.</p>`
+          : ""}
         <p class="pm-alert-ok"><b>Nothing on screen is lost.</b> ${n
           ? `Your ${n} unsaved change(s) are still here, but`
           : "What is on screen is still here, but"} it can no longer be saved into this
@@ -610,6 +617,7 @@
       const w = await call("ws/open", { ref: p });
       ref = w.ref; holds = false; stale = false; blockedBy = null;
       privatePlan = Boolean(w.private); timeoutShown = false;
+      confirmedUnsaved = false; autoSavedAt = null;
       keepBar(false);
       adopt(w.sheets, ref.split(/[\\/]/).pop());
       showFile();
@@ -686,6 +694,7 @@
       const was = ref;
       ref = out.ref;
       await noteBase(out.savedAt);
+      confirmedUnsaved = false;
       stale = false; holds = false; blockedBy = null;
       privatePlan = true;                       // My plans: no hold, no time-out (R-63)
       showOwn();
@@ -729,6 +738,7 @@
         out = await call("ws/save", { ref, sheets: sheetsNow(), baseSaved });
       }
       await noteBase(out.savedAt);        // our own write is not somebody else's
+      confirmedUnsaved = false;
       stale = false;
       showFile();
       showBanner("", `Saved to ${out.ref}.`);
@@ -743,6 +753,74 @@
       if (e.kind === "claim_lost") { holds = false; timedOut(); }
     }
   }
+
+  /* ---- R-79: WHAT WAS CONFIRMED REACHES THE TEAM'S PLAN BEFORE THE HOLD CAN LAPSE ----
+     A hold on a team plan lapses when this window has not been heard from for half an
+     hour - in practice the computer slept or was locked - and from then on nothing on
+     screen can be saved into the plan without replacing a colleague's work (timedOut()).
+     What hurt was the work already CONFIRMED with Save changes: finished, and living only
+     in this window until somebody remembered File → Save plan. Asked for from the field:
+     that work goes to the team's plan before the disconnection, saved or not by hand.
+
+     So while the hold is still this window's, the confirmed state is written to the plan
+     on its own as soon as the person stops using the window - five minutes without a key
+     or a click, or the window hidden (switched away from, minimised, the screen locked) -
+     which is before any sleep can begin the half hour. ONLY WHAT WAS CONFIRMED: changes
+     still waiting for Save changes stay on screen and in the journal, as before, and are
+     not put in a file anybody else reads. Nothing is written to a plan in My plans (it
+     has no hold to lose), to one this window does not hold, or to one somebody else has
+     saved since (STALE) - the same three refusals File → Save plan makes. */
+  const IDLE_SAVE_MS = 5 * 60_000;
+  let lastInput = Date.now(), autoSaving = false;
+  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"])
+    addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+  addEventListener("mousemove", () => { lastInput = Date.now(); }, { passive: true });
+  // Save changes is the moment something is confirmed. Wrapped, as beginEditSession() is
+  // above: its callers name it when they call it, so the wrapper is the one they reach.
+  const origCommit = window.commitSave;
+  if (typeof origCommit === "function") {
+    window.commitSave = function (...a) {
+      const out = origCommit.apply(this, a);
+      confirmedUnsaved = true;
+      return out;
+    };
+  }
+  /** The plan as of the last Save changes: the snapshot taken before the edits still
+   *  waiting, or, with none waiting, the data as it is. */
+  function confirmedSheets() {
+    const src = S.pending.length && S.snapshot ? S.snapshot : S.model.raw;
+    const sheets = {};
+    for (const s of REQUIRED_SHEETS) sheets[s] = rawToRows(s, (src[s] || []).filter(r => !r.__new));
+    return sheets;
+  }
+  async function saveConfirmed(why) {
+    if (autoSaving || !confirmedUnsaved || !ref || privatePlan || !holds || stale
+        || !caps.claims || typeof S === "undefined" || !S.model) return false;
+    autoSaving = true;
+    try {
+      if (await superseded()) return false;
+      const out = await call("ws/save", { ref, sheets: confirmedSheets(), baseSaved });
+      await noteBase(out.savedAt);
+      confirmedUnsaved = false;
+      autoSavedAt = new Date();
+      showFile();
+      const t = autoSavedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const n = S.pending.length;
+      showBanner("", `Your confirmed changes were saved to the team's plan at ${t}, because this `
+        + `window was ${why === "hidden" ? "put aside" : "left idle"} — they are safe there even if `
+        + `your hold on the plan lapses while you are away.`
+        + (n ? ` ${n} change(s) not yet confirmed with Save changes are still only on screen.` : ""));
+      return true;
+    } catch (e) {
+      // Not said now: nobody is looking. File → Save plan says what is wrong when asked.
+      return false;
+    } finally {
+      autoSaving = false;
+    }
+  }
+  const idleCheck = () => Date.now() - lastInput >= IDLE_SAVE_MS ? saveConfirmed("idle") : false;
+  setInterval(idleCheck, 30000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) saveConfirmed("hidden"); });
 
   /* ---- exporting --------------------------------------------------------- */
   // The browser's own download is left exactly as it was. A download is not an
@@ -1138,7 +1216,9 @@ Account        ${where.account}</pre>
                   offerIfFreed,
                   superseded, importSource, adoptBytes, browseFor,
                   takeClaimOnEdit, checkHold, timedOut, notePrivacy, saveMine,
+                  saveConfirmed, idleCheck,
+                  idleFor: ms => { lastInput = Date.now() - ms; },
                   pageId: PAGE_ID,
                   state: () => ({ ref, holds, stale, baseSaved, blockedBy, me, caps, where,
-                                  privatePlan }) };
+                                  privatePlan, confirmedUnsaved, autoSavedAt }) };
 })();

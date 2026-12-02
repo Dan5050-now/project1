@@ -35,7 +35,7 @@ from pypdf import PdfReader
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.25.xlsx"
+DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.26.xlsx"
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="prap_r73_"))
 
 fails = []

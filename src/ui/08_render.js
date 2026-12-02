@@ -39,6 +39,19 @@ function typePill(pid){
       + `entered by hand, with hand-entered weights.`;
   return `<span class="ty ${k}" data-tip="${att(tip)}">${esc(t)}</span>`;
 }
+/* A PROJECT'S STATUS BESIDE ITS NAME (R-79) - Planned, Active, On hold, Completed - on
+   the timelines and the two Resource tables, so which of the projects there are still to
+   come, under way, paused or done is read off the list rather than out of each record.
+   A status outside the four is shown as it is, in the neutral colour; none, nothing. */
+const STATUS_KIND = {"planned":"pl", "active":"ac", "on hold":"oh", "completed":"co"};
+const statusKind = s => STATUS_KIND[String(s ?? "").trim().toLowerCase()] || "ot";
+function statusPill(pid){
+  const st = String(((S.model.projects[pid] || {}).status) ?? "").trim();
+  if (!st) return "";
+  return `<span class="pst ${statusKind(st)}" data-tip="${att(`<b>Status: ${esc(st)}</b><br>`
+    + `The project's status, from its row on Source data (project).`)}">${esc(st)}</span>`;
+}
+
 function phasePill(pid){
   const p = S.model.projects[pid];
   if (!CLINICAL_TYPES.has(p.project_type) || !p.clinical_phase) return "";

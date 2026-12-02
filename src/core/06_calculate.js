@@ -109,14 +109,30 @@ function calculate(M){
     }
     return null;
   };
-  const personWeight = (a, y, m) => {
+  /* The weight an assignment has in a month, and where it came from.
+     Its own override window, if one covers the month, REPLACES person_weight (REQ-PSN-05).
+     Then an override for ALL of the person's assignments (R-79), if one covers the month,
+     applies ON TOP of whichever of those two it is: set_to replaces it, multiply_by
+     scales it - so a reduction somebody had already made on one project is kept, and
+     halved, when the person goes half time. Read by the first of the month, as windows
+     always have been. Validation (V-42) has already left out a row that could not apply. */
+  const weightOf = (a, y, m) => {
     const first = Date.UTC(y, m, 1);
-    for (const w of (M.ppw[a.assignment_id] || [])){
-      if (!w.period_start || !w.period_end) continue;   // an incomplete row has no window
-      if (w.period_start.getTime() <= first && first <= w.period_end.getTime())
-        return num(w.weight_override) ?? 0;
+    let w = null, win = null;
+    for (const x of (M.ppw[a.assignment_id] || [])){
+      if (!x.period_start || !x.period_end) continue;   // an incomplete row has no window
+      if (x.period_start.getTime() <= first && first <= x.period_end.getTime()){
+        w = num(x.weight_override) ?? 0; win = x;
+        break;
+      }
     }
-    return num(a.person_weight) ?? 0;
+    const own = num(a.person_weight) ?? 0;
+    if (!win) w = own;
+    const all = ((M.ppwAll || {})[a.person_id] || []).find(x =>
+      x.period_start.getTime() <= first && first <= x.period_end.getTime()) || null;
+    if (!all) return {w, win, all:null, base:w};
+    const to = num(all.set_to), by = num(all.multiply_by);
+    return {w: to !== null && to !== undefined ? to : w * by, win, all, base:w};
   };
 
   /* ---------------------------------------------- who shares a role, and when
@@ -269,14 +285,11 @@ function calculate(M){
          everybody else's happens once the whole project-month is known, in the second
          pass below - a share cannot be worked out from one line, because it is a
          proportion of the others. */
-      const claim = (rf / share) * personWeight(a, y, m) * cov;
+      const wt = weightOf(a, y, m);
+      const claim = (rf / share) * wt.w * cov;
       lo = Math.min(lo, k); hi = Math.max(hi, k);
 
       const own = seg ? stdFactor(M, proj, seg.period_name, a.role_name) : undefined;
-      const ppw = (M.ppw[a.assignment_id] || []).find(w =>
-        w.period_start && w.period_end
-        && w.period_start.getTime() <= Date.UTC(y, m, 1)
-        && Date.UTC(y, m, 1) <= w.period_end.getTime());
       lines.push({
         month:k, project_id:a.project_id, person_id:a.person_id,
         assignment_id:a.assignment_id, role_name:a.role_name,
@@ -289,8 +302,15 @@ function calculate(M){
               .filter(r => !staffed(a.project_id, r, k))
           : [],
         sharers: share,
-        person_weight: personWeight(a, y, m),
-        person_weight_source: ppw ? "PersonPeriodWeight override" : "Assignment",
+        person_weight: wt.w,
+        person_weight_source: wt.win ? "PersonPeriodWeight override" : "Assignment",
+        // R-79: an override for all of the person's assignments, applied on top of the
+        // weight above - which is then the weight it started from.
+        person_weight_all: wt.all
+          ? {set_to: num(wt.all.set_to) ?? null, multiply_by: num(wt.all.multiply_by) ?? null,
+             base: wt.base, from: ymd(wt.all.period_start), to: ymd(wt.all.period_end),
+             reason: wt.all.reason ?? null}
+          : null,
         coverage: cov, fte: 0, auto: 0, source: "automatic",
       });
     }

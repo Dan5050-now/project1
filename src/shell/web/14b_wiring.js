@@ -454,6 +454,7 @@ document.addEventListener("click", e => {
     }
     if (act.dataset.act === "prulestd") layOutStandardRules(act.dataset.type);
     if (act.dataset.act === "ppwall") openOverrideAll(act.dataset.sid);   // R-72
+    if (act.dataset.act === "ppwalledit") openOverrideAll(act.dataset.sid, act.dataset.row); // R-79
     if (act.dataset.act === "printtl") printTimeline();                    // R-73
     /* R-71: a period given a rule of this type's own, in place of the one it follows -
        started from that one, with the caret in its first day count. */

@@ -43,7 +43,7 @@ import prap_io                                                          # noqa: 
 
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.17.xlsx"
+FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
 OLD = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.16.xlsx"      # schema 17
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="prap_r71_"))
 H, P, N = "Biosimilar CT (Healthy)", "Biosimilar CT (Patient)", "NewDrug CT"

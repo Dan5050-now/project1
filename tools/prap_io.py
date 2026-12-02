@@ -69,6 +69,7 @@ NUM_COLS = {
     "Person": {"capacity_fte"},
     "Assignment": {"person_weight"},
     "PersonPeriodWeight": {"weight_override"},
+    "PersonPeriodWeightAll": {"multiply_by", "set_to"},
     "MonthlyEstimate": {"fte"},
     "PeriodHighlight": set(),
     "PeriodRule": {"start_offset_days", "end_offset_days"},
@@ -78,7 +79,7 @@ NUM_COLS = {
 # Sheets a later schema added; a file written before one has none of what it holds,
 # which is a complete plan. Mirrors LATER_SHEETS in src/core/03_parse.js.
 LATER_SHEETS = {"MonthlyEstimate": 9, "PeriodHighlight": 15, "IssueReview": 16,
-                "PeriodRule": 17}
+                "PeriodRule": 17, "PersonPeriodWeightAll": 19}
 class _ClinicalTypes:
     """Which project types are clinical trials.
 
@@ -765,6 +766,7 @@ class Model:
         self.ppw = defaultdict(list)
         for w in sheets["PersonPeriodWeight"]:
             self.ppw[w.get("assignment_id")].append(w)
+        self.ppw_all = defaultdict(list)      # filled by validate() with the rows that apply
         self.assignments = []
         validate(self)
         recompute_derived(self)
@@ -1153,6 +1155,54 @@ def validate(M):
                 M.add("error", "V-05", "PersonPeriodWeight", "",
                       f"{aid}: override window ends before it starts.")
 
+    # V-42 + V-05 + V-06 on overrides for ALL of a person's assignments (schema 19, R-79).
+    # A row the calculation could not apply is left out of M.ppw_all, and refuses - as in
+    # core/05_model.js, whose wording these follow.
+    M.ppw_all = defaultdict(list)
+    for w in M.raw.get("PersonPeriodWeightAll", []) or []:
+        row = w.get("__row", "")
+        ps, pe = w.get("period_start"), w.get("period_end")
+        who = f"{w.get('person_id') or '(no person)'}: the override for all assignments"
+        if ps or pe:
+            who += f" {ps.isoformat() if ps else '?'}..{pe.isoformat() if pe else '?'}"
+        by, to = _as_num(w.get("multiply_by")), _as_num(w.get("set_to"))
+        ok = True
+        if not w.get("person_id") or w["person_id"] not in M.people:
+            M.add("error", "V-42", "PersonPeriodWeightAll", row,
+                  f"{who} names {w['person_id']}, who is not a person in this plan - it applies "
+                  f"to nobody." if w.get("person_id") else
+                  f"{who} names no person - it applies to nobody.")
+            ok = False
+        if not ps or not pe:
+            M.add("error", "V-42", "PersonPeriodWeightAll", row,
+                  f"{who} needs both a first and a last date - without them it covers no month.")
+            ok = False
+        elif pe < ps:
+            M.add("error", "V-05", "PersonPeriodWeightAll", row, f"{who} ends before it starts.")
+            ok = False
+        if by is None and to is None:
+            M.add("error", "V-42", "PersonPeriodWeightAll", row,
+                  f"{who} says neither multiply_by nor set_to, so it changes nothing.")
+            ok = False
+        elif by is not None and to is not None:
+            M.add("warning", "V-42", "PersonPeriodWeightAll", row,
+                  f"{who} gives both multiply_by ({by}) and set_to ({to}) - only one can apply, "
+                  f"and set_to is used.")
+        if (by is not None and by < 0) or (to is not None and to < 0):
+            M.add("error", "V-42", "PersonPeriodWeightAll", row,
+                  f"{who}: a weight cannot be below 0, so it is not applied.")
+            ok = False
+        if ok:
+            M.ppw_all[w["person_id"]].append(w)
+    for sid, wins in M.ppw_all.items():
+        wins.sort(key=lambda w: w["period_start"])
+        for a1, a2 in zip(wins, wins[1:]):
+            if a2["period_start"] <= a1["period_end"]:
+                M.add("error", "V-06", "PersonPeriodWeightAll", a2.get("__row", ""),
+                      f"{sid}: two overrides for all assignments overlap - "
+                      f"{a1['period_start']}..{a1['period_end']} and "
+                      f"{a2['period_start']}..{a2['period_end']}.")
+
     # V-35: capacity_fte is how much of ONE PERSON there is, so 0.00 to 1.00 and no
     # further. An ERROR, and so it refuses - unlike every other figure in this
     # application, which is a judgement somebody is entitled to make. 1.5 people is not
@@ -1230,12 +1280,23 @@ def calculate(M):
         return None
 
     def person_weight(a, y, m):
+        # The assignment's own window REPLACES person_weight (REQ-PSN-05); an override for
+        # ALL of the person's assignments (R-79) then applies on top of whichever it is -
+        # set_to replaces it, multiply_by scales it. As weightOf() in core/06_calculate.js.
         first = date(y, m, 1)
-        for w in M.ppw.get(a.get("assignment_id"), []):
-            if w.get("period_start") and w.get("period_end") \
-                    and w["period_start"] <= first <= w["period_end"]:
-                return _as_num(w.get("weight_override")) or 0.0
-        return _as_num(a.get("person_weight")) or 0.0
+        w = None
+        for x in M.ppw.get(a.get("assignment_id"), []):
+            if x.get("period_start") and x.get("period_end") \
+                    and x["period_start"] <= first <= x["period_end"]:
+                w = _as_num(x.get("weight_override")) or 0.0
+                break
+        if w is None:
+            w = _as_num(a.get("person_weight")) or 0.0
+        for x in M.ppw_all.get(a.get("person_id"), []):
+            if x["period_start"] <= first <= x["period_end"]:
+                to = _as_num(x.get("set_to"))
+                return to if to is not None else w * _as_num(x.get("multiply_by"))
+        return w
 
     # Who shares a role, and when. The role factor is what the ROLE costs the project
     # in a period, not what each person holding it costs - so two data managers on one

@@ -29,8 +29,9 @@
    open count: in this session at once, and into the change log with the next Save, as
    kept_by_user, which is the line an audit trail exists for. It is a decision about
    THESE figures: the issue comes back if what it says changes, and when the plan is
-   opened again. A must-fix cannot be accepted - the application refuses it, and so
-   would the file.
+   opened again. A MUST-FIX CAN BE ACCEPTED TOO (R-79) - the decision is the user's to
+   record - but it is not put away: it stays under Must fix, and in its count, marked as
+   accepted, so it is still in front of everybody until it is corrected (issueOpen).
 
    NOT NARROWED BY THE FILTERS. They choose what the page shows; an issue is in the file
    whatever the page is showing, and a list of problems that quietly left some out would
@@ -70,7 +71,7 @@ const ISSUE_GROUPS = [["level", "Level"], ["cat", "Category"], ["rec", "Record"]
 
 const ISSUE_SHEET_CAT = {
   Project:"proj", Milestone:"proj", ProjectPeriod:"proj",
-  Person:"pers", Assignment:"pers", PersonPeriodWeight:"pers",
+  Person:"pers", Assignment:"pers", PersonPeriodWeight:"pers", PersonPeriodWeightAll:"pers",
   MonthlyEstimate:"fig",
   PeriodFTEStandard:"asm", RoleFactor:"asm", Lists:"asm", Config:"asm", PeriodHighlight:"asm",
   PeriodRule:"asm",
@@ -87,6 +88,7 @@ const ISSUE_FOCUS = {
   "V-18":["period_name", "period_seq"], "V-19":["clinical_phase"], "V-26":["project_type"],
   "V-22":["capacity_fte"], "V-35":["capacity_fte"],
   "V-37":["milestone_highlight"], "V-38":["period_highlight"],
+  "V-42":["multiply_by", "set_to"],
 };
 /* Which columns say WHICH row it is, kept beside the focus columns in a wide sheet. */
 const ISSUE_IDENT = {
@@ -315,7 +317,7 @@ function issueCount(){
   if (!b) return;
   if (!S.model || !S.calc){ b.hidden = true; return; }
   const ln = el("openIssuesN");
-  const open = issues().filter(it => !it.acc);
+  const open = issues().filter(issueOpen);
   const must = open.filter(it => it.lv === "must").length;
   const n = open.filter(it => it.lv === "must" || it.lv === "keep" || it.lv === "warn").length;
   b.hidden = !n;
@@ -361,7 +363,12 @@ function tabCounts(){
   }
 }
 
-const issueAcceptable = it => it.lv !== "must";
+/* Every issue can be accepted (R-79). An accepted must-fix is still OPEN - listed under
+   Must fix and counted there, with the acceptance shown on it - because the point of a
+   must-fix is that it is noticed until it is put right; only what may be kept leaves the
+   open count when it is accepted. */
+const issueAcceptable = () => true;
+const issueOpen = it => !it.acc || it.lv === "must";
 
 function issueSorter(){
   const V = S.issueView, d = V.dir;
@@ -385,7 +392,7 @@ function renderIssuesTab(){
   const box = el("t-issues");
   if (!box) return;
   if (!S.model){ box.innerHTML = ""; return; }
-  const V = S.issueView, all = issues(), open = all.filter(it => !it.acc);
+  const V = S.issueView, all = issues(), open = all.filter(issueOpen);
   const nLv = id => open.filter(it => it.lv === id).length;
   const nCat = id => open.filter(it => it.cat === id).length;
   const narrowed = V.lv.size || V.cat.size || V.q.trim();
@@ -409,9 +416,11 @@ function renderIssuesTab(){
         <span class="scope k">${open.length} open${acc ? ` &#183; ${acc} accepted` : ""}</span></div>
       <p class="cap">Everything the plan's checks have found, as a list to work down. Open one to read
         all of it and to put it right where it stands — the row it is about is editable right there,
-        through the same checks and the same <strong>Save</strong> as everywhere else. A warning or a
-        note that is deliberate can be <strong>accepted</strong>: it leaves the open count for this
-        session, and the decision is written to the change log with the next Save.</p>
+        through the same checks and the same <strong>Save</strong> as everywhere else. An issue that is
+        deliberate can be <strong>accepted</strong>, and the decision is written to the change log with
+        the next Save. An accepted warning, may-keep or note leaves the open count for this session;
+        an accepted <strong>must-fix stays where it is</strong> — under Must fix and in its count,
+        marked as accepted — so it is still noticed until it is corrected.</p>
       <div class="ichips" role="group" aria-label="Show issues of this level">${lvChips}</div>
       <div class="itools">
         <span class="ilabel">Group by</span>
@@ -457,7 +466,7 @@ function issueListHTML(){
     return done + `<div class="iempty"><div>No issue matches what is chosen above. `
       + `<button type="button" class="btn tiny" data-iss-clear>Show all</button></div></div>`;
   const sort = issueSorter();
-  const open = shown.filter(it => !it.acc).sort(sort), acc = shown.filter(it => it.acc).sort(sort);
+  const open = shown.filter(issueOpen).sort(sort), acc = shown.filter(it => !issueOpen(it)).sort(sort);
   const groups = [];
   if (V.group === "none") groups.push([null, open]);
   else {
@@ -536,9 +545,10 @@ function issueRecordHTML(it){
 function issueRowHTML(it){
   const V = S.issueView, open = V.open === it.id, L = ISSUE_LV[it.lv];
   const fixable = issueFixable(it);
-  const acc = it.acc ? `<span class="iacc">&#10003; Accepted${it.acc.who ? ` by ${esc(it.acc.who)}` : ""}`
+  const acc = it.acc ? `<span class="iacc${it.lv === "must" ? " must" : ""}">&#10003; Accepted`
+    + `${it.acc.who ? ` by ${esc(it.acc.who)}` : ""}`
     + ` at ${String(it.acc.at.getHours()).padStart(2, "0")}:${String(it.acc.at.getMinutes()).padStart(2, "0")}`
-    + `</span>` : "";
+    + (it.lv === "must" ? ` — still to be fixed` : "") + `</span>` : "";
   return `<tr class="iss lv-${it.lv}${it.acc ? " acc" : ""}${open ? " open" : ""}" data-iss="${it.id}">`
     + `<td class="ilv"><span class="lvpill lv-${it.lv}" data-tip="${att(`<b>${L.label}</b><br>${L.help}`)}">`
     + `${L.label}</span></td>`
@@ -551,13 +561,18 @@ function issueRowHTML(it){
     + `${open ? "&#9652;" : "&#9662;"}</span></button>`
     + (issueAcceptable(it)
         ? it.acc ? `<button type="button" class="btn tiny" data-iss-unacc="${it.id}" data-tip="${att(
-            "<b>Undo</b><br>Put it back among the open issues.")}">Undo</button>`
+            it.lv === "must" ? "<b>Undo</b><br>Take the acceptance back."
+                             : "<b>Undo</b><br>Put it back among the open issues.")}">Undo</button>`
           : `<button type="button" class="btn tiny" data-iss-acc="${it.id}" data-tip="${att(
-            "<b>Accept</b><br>Keep it as it is. It leaves the open count for this session, and the "
-            + "decision goes into the change log with the next Save. It comes back if what it says "
-            + "changes, and when the plan is opened again.")}">Accept</button>`
-        : `<span class="inoacc" data-tip="${att("<b>Must be fixed</b><br>The application refuses this, "
-            + "so it cannot be accepted — correct it.")}">&#8212;</span>`)
+            it.lv === "must"
+              ? "<b>Accept</b><br>Record that you have seen this and are keeping it for now. The "
+                + "decision goes into the change log with the next Save. It STAYS under Must fix, "
+                + "and in its count, marked as accepted, so it is still noticed until it is "
+                + "corrected - an edit that would cause another is still refused."
+              : "<b>Accept</b><br>Keep it as it is. It leaves the open count for this session, and the "
+                + "decision goes into the change log with the next Save. It comes back if what it says "
+                + "changes, and when the plan is opened again.")}">Accept</button>`
+        : "")
     + `</td></tr>`
     + (open ? `<tr class="issx lv-${it.lv}"><td colspan="6">${issueFixHTML(it)}</td></tr>` : "");
 }
