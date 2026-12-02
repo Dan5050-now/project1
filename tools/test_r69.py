@@ -411,7 +411,9 @@ with sync_playwright() as p:
           acc: it ? !!document.querySelector(`#t-issues [data-iss-acc="${it.id}"]`) : null, id: it && it.id}; }""", brk)
     check(st["it"] and st["lv"] == "must" and st["red"] and "lv-must" in st["first"],
           "A MUST-FIX GOES TO THE TOP, AND THE TAB'S COUNT TURNS RED", str(st))
-    check(st["acc"] is False, "it cannot be accepted — only put right")
+    # R-79: a must-fix can be accepted too - and stays a must-fix, listed and counted as
+    # one until it is put right (tools/test_r79.py checks that half).
+    check(st["acc"] is True, "it can be accepted (since R-79) — and stays a must-fix")
     pg.click(f"#t-issues [data-iss-open='{st['id']}']")
     pg.wait_for_timeout(600)
     ed = pg.evaluate("""() => { const x = document.querySelector('#t-issues tr.issx');

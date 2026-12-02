@@ -233,6 +233,36 @@ with sync_playwright() as pw:
           "A PROJECT WITH NO STATUS IS STILL REACHABLE — '(no status)', last, lists exactly it",
           f"{opts} -> {got}")
 
+    # R-79: clear of the years at the turn of the year too, whatever today is. Within a
+    # fortnight or so of New Year today's line is closer to the year's line than half its
+    # label is wide, and a tag starting at the line lands on the number however it faces -
+    # which is how this test came to fail on 2 December. Today is set either side of New
+    # Year with the page's clock, and where the tag WOULD have gone, starting at the line,
+    # is measured too - so the check can fail.
+    pg.click("#fReset")
+    pg.wait_for_timeout(1000)
+    TURN = """s => { const t = document.querySelector(s + ' .gaxis .gnow'),
+          ln = document.querySelector(s + ' svg line.nowln');
+        if (!t || !ln) return null;
+        const r = t.getBoundingClientRect(), lx = ln.getBoundingClientRect().left;
+        const ys = [...document.querySelectorAll(s + ' .gaxis .gy')].map(e => [e.textContent, e.getBoundingClientRect()]);
+        const over = (a, b) => ys.filter(([, q]) => q.left < b && q.right > a).map(([y]) => y);
+        const left = t.classList.contains('l');
+        return {hit: over(r.left, r.right),
+                was: left ? over(lx - r.width, lx) : over(lx, lx + r.width),
+                off: Math.round(left ? lx - r.right : r.left - lx)}; }"""
+    turn = []
+    for when in ("2026-12-24T09:00:00", "2026-12-31T09:00:00", "2027-01-05T09:00:00"):
+        pg.clock.set_fixed_time(when)
+        pg.evaluate("() => renderTab('t-overall')")
+        pg.wait_for_timeout(500)
+        turn.append((when[:10], pg.evaluate(TURN, TL)))
+    check(all(g and not g["hit"] and g["off"] <= 30 for _, g in turn),
+          "AT THE TURN OF THE YEAR TODAY'S TAG STILL CLEARS THE YEAR'S NUMBER — set off from it, "
+          "a few pixels out from its line", "; ".join(f"{d}: {g and g['off']}px out" for d, g in turn))
+    check(all(g and g["was"] for _, g in turn),
+          "   (starting at the line, as it did, it would have covered the number each time)")
+
     check(not errors, "no uncaught errors in the page", "; ".join(errors[:2]))
     b.close()
 

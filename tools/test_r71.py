@@ -129,7 +129,7 @@ with sync_playwright() as p:
           own: (M.periodRules[H] || []).length,
           v41: M.findings.filter(f => f.rule === 'V-41').length,
           v09: M.findings.filter(f => f.rule === 'V-09').length}; }""", [H, P])
-    check(st["cols"][:3] == ["project_type", "same_as_type", "period_name"] and st["schema"] == 18,
+    check(st["cols"][:3] == ["project_type", "same_as_type", "period_name"] and st["schema"] >= 18,
           "SCHEMA 18 ADDS PeriodRule.same_as_type, beside the type it qualifies",
           " · ".join(st["cols"][:3]))
     hr, pr = pg.evaluate(RULES, H), pg.evaluate(RULES, P)

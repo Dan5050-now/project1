@@ -14,15 +14,15 @@
    "what": "development_plan",
    "path": "docs/PRAP_Development_Plan_v2.88.xlsx",
    "exists": true,
-   "bytes": 185737,
-   "sha256": "f1f2fce4cb08f1420fe12f3fc8b563d32035c25d5262c01970c7c9dc1e935f3b"
+   "bytes": 185894,
+   "sha256": "f0e65109d1aba5d7087a5d9aed41e4064e472ec251a686993a156c1ed3cc4b17"
   },
   {
    "what": "programming_specification",
    "path": "docs/PRAP_Programming_Specification_v1.57.xlsx",
    "exists": true,
-   "bytes": 96084,
-   "sha256": "c477f65f5b3c1bc48236d501ad99b4adeaaf1204a13eec4c1d6559448ae43282"
+   "bytes": 96153,
+   "sha256": "bb6f7b6beec1d6549359b7548b6d01464e8917c1242c70861d2938bd03f945e9"
   },
   {
    "what": "ui_component_list",
@@ -63,8 +63,8 @@
    "what": "application",
    "path": "app/PRAP.html",
    "exists": true,
-   "bytes": 1061675,
-   "sha256": "640d3ca88315c439ee22cf84450efb24258c2cd0f1d68f82ebc48acd279a2936"
+   "bytes": 1062151,
+   "sha256": "5405c780e3e983b93547fcd8ca8f4721b9829987db4b6a8b0521089620f41c17"
   },
   {
    "what": "machine_readable_contract",
@@ -84,8 +84,8 @@
    "what": "agent_guide_workbook",
    "path": "docs/PRAP_AI_Agent_Guide_v1.0.xlsx",
    "exists": true,
-   "bytes": 40661,
-   "sha256": "3f934984739d765d426d0c3cd21a836812a2a41b1231807fc804add60279adca"
+   "bytes": 40660,
+   "sha256": "8d7ccc259dbea76029301252096eb0e9728ddf6055b93533f75814923ca62c78"
   }
  ]
 }

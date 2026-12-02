@@ -425,7 +425,11 @@ rows = [
      "until it is put right; a may-keep, warning or note accepted leaves the open count as "
      "before. V-42 is new. tools/test_r79.py (44 checks) and test_r79_desktop.py (12) are "
      "new, each guard proved by putting the fault back; test_r72.py checks the override "
-     "against the weights its windows used to hold. Python edition 1.51.",
+     "against the weights its windows used to hold. ALSO PUT RIGHT, found by the suite on 2 "
+     "December: in the weeks either side of New Year the Today tag in the timeline's year bar "
+     "(R-68) covered the coming or the past year's number - today's line is then closer to "
+     "the year's line than half the label is wide, so the tag is now set off from the label "
+     "instead; test_r68.py checks it at three dates either side of New Year. Python edition 1.51.",
      "Issued for review"],
     [f"{MARK_NEW}2.87", "2026-11-30", "Claude Code", "Pending",
      "R-78, FROM THE FIELD: put right the two faults found finishing R-77. (1) THE TEAM "

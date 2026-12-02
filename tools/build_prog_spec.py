@@ -217,6 +217,8 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "ISSUE_SHEET_CAT / ISSUE_FOCUS, 10_tables.js NEW_ROW (multiply_by 1.00). "
          "ui/08_render.js statusPill(pid) / statusKind(); ui/09_charts.js chartGantt() rowlab "
          "tspan.pstx (padL 290); ui/10_tables.js tableProjects() and tablePeople() child rows. "
+         "chartGantt(): the .gaxis Today tag starts CLEAR (19 drawing units) from the nearest "
+         "year's line when today's line is closer to it than that, on the side it faces. "
          "ui/13f_issues.js: issueAcceptable() is true for every level; issueOpen(it) = !it.acc || "
          "it.lv === 'must', used by issueCount(), the band and the list. "
          "shell/python/bridge.js: commitSave wrapped to set confirmedUnsaved; saveConfirmed() "

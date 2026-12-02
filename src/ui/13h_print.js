@@ -136,8 +136,7 @@ function timelinePrintHTML(pids){
       }
     if (nowOn) g.push(`<line class="pb-now" x1="${f(x(tNow))}" y1="0" x2="${f(x(tNow))}" y2="${H}"/>`);
     g.push(`</svg>`);
-    // The status beside the rest, as on the screen's timeline (R-79).
-    const sub = [p, pr.project_type, pr.clinical_phase, pr.status].filter(Boolean).join(" · ");
+    const sub = [p, pr.project_type, pr.clinical_phase].filter(Boolean).join(" · ");
     return `<tr><td class="ptl-name"><div class="pn">${esc(pr.project_name || p)}</div>`
       + `<div class="ps">${esc(sub)}</div><div class="ps">${ymd(pr.start_date)} → ${ymd(pr.end_date)}`
       + `${months ? ` · ${months} mo` : ""}</div></td><td class="ptl-bars">${g.join("")}</td></tr>`;

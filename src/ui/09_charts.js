@@ -321,10 +321,17 @@ function chartGantt(pids, opts){
   const near = years.reduce((b, [, xx]) => b === null || Math.abs(xx - xNow) < Math.abs(b - xNow)
     ? xx : b, null);
   const side = near !== null && near >= xNow ? "l" : "r";
+  /* ...and CLEAR OF THAT YEAR'S NUMBER. In the weeks either side of New Year today's line
+     is closer to the year's line than half the year's label is wide, so a tag starting at
+     the line lands on the number whichever way it faces. Then it starts that far from the
+     year's line instead: still 'Today', a few pixels out from its line. */
+  const CLEAR = 19;          // half a year's label and a little air, in the drawing's units
+  const at = near === null || Math.abs(near - xNow) >= CLEAR ? xNow
+    : side === "l" ? near - CLEAR : near + CLEAR;
   const bar = `<div class="gaxis" style="min-width:${W0}px" aria-hidden="true">`
     + `<span class="gcol">Project</span>`
     + years.map(([y, xx]) => `<span class="gy" style="left:${pct(xx)}">${y}</span>`).join("")
-    + (nowOn ? `<span class="gnow ${side}" style="left:${pct(xNow)}">Today</span>` : "")
+    + (nowOn ? `<span class="gnow ${side}" style="left:${pct(at)}">Today</span>` : "")
     + `</div>`;
   return bar + o.join("") + leg.join("");
 }
