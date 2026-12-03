@@ -87,9 +87,10 @@ and needs no argument.
 ## Repository layout
 
 ```
-docs/         Plan and specification workbooks (.xlsx deliverables), and the
-              AI-agent reference: PRAP_AI_Agent_Guide.md, prap_contract.json,
-              PRAP_Manifest.json
+docs/         Plan and specification workbooks (.xlsx deliverables) - the current
+              issue and the three before it (R-80) - the version history of every
+              release and issue (PRAP_Version_History.xlsx), and the AI-agent
+              reference: PRAP_AI_Agent_Guide.md, prap_contract.json, PRAP_Manifest.json
 docs/review/  Reviewer mark-ups, archived as received
 tools/        Generator scripts - the reviewable source for the .xlsx documents
 app/          The application HTML file            (from Step 4)
@@ -194,6 +195,18 @@ document through the manifest rather than by sorting filenames.
 
 ## Documents
 
+**Only the issues needed for rollback are kept here (R-80, `REQ-VC-05`).** Each document
+and source-workbook family keeps its current issue, the three issues before it, and the
+latest issue a gate approved where that is older; every older issue has left the working
+tree and is still in git. **`docs/PRAP_Version_History.xlsx`** is the record of all of
+them: one row per application release (1.0 onwards) saying what it **changed**, what it is
+**limited** to and what was **considered**, with the Python edition, schema and plan that
+came with it; and one row per issue of every document and workbook, with what it changed
+and — for an issue no longer here — the one command that brings it back
+(`git checkout <commit> -- <path>`). It is regenerated at every release by
+`tools/build_version_history.py`; `tools/version_retention.py` applies the rule, and
+`tools/check_consistency.py` holds the working tree and the history to it.
+
 ### Desktop application (second product line)
 
 - `docs/PRAP_NewApp_Development_Plan_v1.19.xlsx` — **current.** Web plan R-79: **what you
@@ -226,48 +239,10 @@ document through the manifest rather than by sorting filenames.
 - `docs/PRAP_NewApp_Specification_v1.8.xlsx` — superseded specification. Issued against
   desktop plan v1.16: the shutdown rule, and what a window says and offers once the
   application behind it has stopped.
-- `docs/PRAP_NewApp_Development_Plan_v1.14.xlsx` — superseded. Amends assumption
-  `A-N01` to cite the web plan's `REQ-NFR-03` **by reference instead of restating it**:
-  the row used to read "up to about 100 projects and 1,000 people", which became a false
-  claim about another document the moment that requirement was amended at `R-47`. The
-  desktop line sets no volume of its own — it renders the same tables from the same
-  `core/`. Also **back-fills v1.13**, which was issued with no version-history row at all
-  (`REQ-VC-04`), from the change that made it. `tools/check_consistency.py` now requires
-  every controlled document to carry a history row for the version on its own cover.
 - `docs/PRAP_NewApp_Specification_v1.6.xlsx` — superseded specification. Re-pinned to
   desktop plan v1.14 (sheet 11's traceability matrix is *read* from the plan, so it must
   name the current baseline), and **back-fills v1.5**, which had the same missing
   history row. No `NR-id` changes and no behaviour changes.
-- `docs/PRAP_NewApp_Development_Plan_v1.13.xlsx` — superseded. **NR-DEP-17:** closing
-  the browser now closes the console window too. The console window *is* the
-  application; it used to outlive the page that is its window and then sit holding the
-  port, the write claim and the data folder. The specification's value is in the four
-  cases where it must *not* shut down — before any page has connected, on a reload, while
-  another tab is open, and while somebody is still typing their name at sign-in.
-- `docs/PRAP_NewApp_Development_Plan_v1.12.xlsx` — superseded. Records task **N4.5, the
-  import difference report** — the last unbuilt piece of the approved specification.
-  Also: **Gate N4a is closed:** the
-  Python package arrived by e-mail, ran on the company PC, and imported and exported a
-  workbook — reported from the machine that carries the controls. `R-N21`'s impact falls
-  to Low (the control is still there; the tool no longer goes near it), and `R-N01` /
-  `R-N09` fall away for this route because there is no executable to judge. Also records
-  that **delivery is solved**: the Python package went through company e-mail without complaint, and the
-  refusal that started this line was caused by the **executable inside** the earlier zip,
-  not by the zip. `R-N20` narrows from HIGH/HIGH to Low/HIGH — it still bars an Electron
-  package, and no longer bars anything anybody is building. Also adds **change C-N02, the
-  Python shell**: `NR-SEC-01` amended (a loopback listener is permitted; an outbound
-  connection is still forbidden) with `NR-SEC-04..06` around it, `NR-IMP-09` (the page
-  carries no browser file interface), `NR-DEP-16` (Python 3.9+, standard library only),
-  risk `R-N22`, and Step N4a on the WBS. Sheet `10a_Delivery` carries the four measured
-  results and rules route C out. 75 requirements.
-- `docs/PRAP_NewApp_Specification_v1.3.xlsx` — superseded. New sheet
-  `05a_Python_Shell`: why there are two shells, the import path step by step, the six
-  controls around the socket, and every difference from the Electron shell with whether
-  a user can see it. Awaiting approval; nothing already approved is withdrawn.
-- `docs/PRAP_NewApp_Development_Plan_v1.6.xlsx` — superseded. Records Step N4 progress,
-  and the launch probe: an unsigned executable **ran on the requester's own machine**
-  on 2026-08-15, so `A-N09` is evidence rather than assumption and `R-N01` falls from
-  Medium/HIGH to Low/HIGH. Evidence at `docs/review/PM_APP_probe_result_2026-08-15.txt`.
 - `docs/PRAP_NewApp_Development_Plan_v1.4.xlsx` — Baseline v1.0 plus
   **change C-N01, approved** 2026-08-13: `NR-IMP-08` (export is a supported way to edit a
   plan outside the application, and the round trip loses nothing) and assumption `A-N13`
@@ -283,55 +258,26 @@ document through the manifest rather than by sorting filenames.
 - `docs/PRAP_NewApp_Component_List_v1.0.xlsx` — **APPROVED** 2026-08-13, closing Gate N3
   and authorising Step N4. 21 components, the 9-entry divergence register `NR-PAR-04` requires, all 18
   user-visible strings in one place, and 6 points settled.
-- `docs/PRAP_NewApp_Development_Plan_v1.0.xlsx` — **THE APPROVED BASELINE** (2026-08-13),
-  closing Gate N1 and authorising Step N2. The application is **Project Management APP**
-  (`PM_APP`). 14 sheets: 69 requirements
-  (NR-ids), the one-engine/two-shells architecture, the workspace persistence model and
-  its write protocol, the sharing model on its own sheet, 32 engineering decisions
-  (N-01…N-32, all confirmed by the approval), 19 risks, a five-gate work breakdown, and
-  all 18 questions answered across six review rounds. Generated by
-  `tools/build_newapp_plan.py`. It does not supersede or amend anything below.
-  The constraints it fixes:
-  - **Windows 10/11 only.**
-  - **Non-installed** — a folder copied and run in place, writing nothing outside itself
-    and no registry entry of any kind.
-  - **Shareable** — one copy on a network folder may serve several people, so the data
-    location is resolved by a fixed, visible rule.
-  - **Single writer, many readers** — while one session is editing, no other may update.
-    The claim is taken at the *first edit*, not at open, so reading is never blocked;
-    it is kept alive by a 30-second heartbeat and expires after 30 minutes of silence,
-    so a crashed session frees the plan by itself; and a reader whose figures have been
-    superseded is told, rather than quoting stale ones.
-  - **Named users** — the application asks who you are at launch (name and department,
-    nothing else), so a colleague who cannot edit is shown who is holding the plan,
-    which department to ask, and when it frees. The department comes from the same
-    vocabulary as `Person.department` in the source schema rather than being typed
-    afresh. Declared, not authenticated: it answers "who is editing this", and no more.
 
   Two items were resolved by the approval rather than by a seventh round: the reading
   taken of the Q-N04 answer is adopted, and the documents keep the `PRAP_NewApp_` prefix.
   Both remain correctable — say so and they change under a v1.1.
-- `docs/PRAP_NewApp_Specification_v1.2.xlsx` — **APPROVED** 2026-08-13. v1.0 closed Gate
-  N2; change C-N01 added five clarifications from the Gate N3 review. This issue governs
-  Steps N4 and N5.
-  13 sheets: the storage interface and its capability flags, the workspace file format,
-  the desktop shell and its launch sequence, the save protocol and recovery, the write
-  claim with its state table and every message a user will read, user identity, the
-  import difference report, packaging and the folder. All **69 requirements traced**,
-  none unspecified — and the NR-ids are read out of the approved plan when the workbook
-  is generated, so a requirement cannot be dropped between the two documents.
 
   It deliberately does **not** restate the data schema, the validation rules or the
   calculation. Those are specified once in `PRAP_Programming_Specification_v1.0.xlsx`
   and both applications are built from the same `src/core/`.
 - `docs/review/` — your mark-ups, archived as received: the plan at v0.6 and the
   specification at v0.1.
-- `docs/PRAP_NewApp_Development_Plan_v0.7.xlsx` … `_v0.1.xlsx` — superseded drafts.
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.88.xlsx` — **current.** 117 requirements, 43 live
-  validation rules, source schema version **19**. The latest change is **R-79**: **the
+- `docs/PRAP_Development_Plan_v2.89.xlsx` — **current.** 118 requirements, 43 live
+  validation rules, source schema version **19**. The latest change is **R-80**: **only the
+  issues needed for rollback stay in the working tree** — each family's current issue, the
+  three before it and the approved baseline — and **`docs/PRAP_Version_History.xlsx`
+  records every release and every issue** instead: what changed, what it is limited to,
+  what was considered, and how to bring back an issue that has left (`REQ-VC-05`). No
+  feature changes. Before it, **R-79**: **the
   override for all of a person's assignments is kept, so it can be changed or taken back**
   — one row on a new sheet, `PersonPeriodWeightAll` (person, months, `multiply_by` or
   `set_to`, reason), applied on top of each assignment's own weight and shown in Weight
@@ -549,7 +495,10 @@ document through the manifest rather than by sorting filenames.
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.57.xlsx` — **current specification.** Schema 19.
+- `docs/PRAP_Programming_Specification_v1.58.xlsx` — **current specification.** Schema 19.
+  Records the retention rule (`tools/version_retention.py`) and how
+  `tools/build_version_history.py` reads the releases and issues from git (R-80).
+- `docs/PRAP_Programming_Specification_v1.57.xlsx` — superseded specification. Schema 19.
   Records `PersonPeriodWeightAll` and how `weightOf()` applies it, `V-42`, the rewritten
   override dialog and table (`ui/13g_override.js`), the status mark, accepting a must-fix,
   and the desktop edition's save of what was confirmed (R-79).
@@ -559,60 +508,6 @@ document through the manifest rather than by sorting filenames.
 - `docs/PRAP_Programming_Specification_v1.55.xlsx` — superseded specification.
   Records how the team dialog notes where the focus was going and gives it back after the
   redraw, and `V-36` in the Python reference's class register (R-77).
-- `docs/PRAP_Programming_Specification_v1.54.xlsx` — superseded specification.
-  Records `V-15` as conditional, read against `periodOrder()`, with `V-19` for listed
-  names only, and its Data issues fix the period list (R-76).
-- `docs/PRAP_Programming_Specification_v1.53.xlsx` — superseded specification.
-  Records picks made on the click (`SUGG`, `CAL`), the card's backdrop rule, the calendar's
-  six weeks and kept side, the team dialog's date boxes (`data-caldate`), a panel closing
-  when its field is redrawn away, and `basicDate` — yyyymmdd as text or as an integer (R-75).
-- `docs/PRAP_Programming_Specification_v1.52.xlsx` — superseded specification.
-  Records the print as a document of its own (`timelinePrintDocument`, `PTL_CSS`,
-  `iframe#ptlframe`), with nothing on the page to put back (R-74).
-  Records the printed timeline (`ui/13h_print.js`: `printTimeline`, `preparePrintTimeline`,
-  `timelinePrintHTML`, `ptlCleanup`; `#printroot`, the `@page` set for the print only)
-  (R-73).
-  Records the folded band (`bandState`, `flashBanner`, `#bandmini`), the tab counts
-  (`tabCounts`), the explanations at each section's foot (`foldAbout`, `details.about`)
-  and the override for every assignment (`ui/13g_override.js`: `overrideAllPlan`,
-  `applyOverrideAll`, dialog `#ppwdlg`) (R-72).
-  Records `PeriodRule.same_as_type` and how a type's rules are resolved through it
-  (`rulesFor`, `ruleSource`, `M.periodRuleLink`), the Rules choice and Override
-  (`setRuleSource`, `overridePeriodRule`), V-41's link cases, and the column a file that
-  predates it is given on Save and Export (R-71).
-  Records the PeriodRule sheet and the derivation by rule (`deriveByRule`, `derivationPlan`,
-  the preview `#derivedlg`) and V-41 (R-70).
-  Records the card's cells (`cardCell`, `cardFields`, `cardAdd`), the matrices' cells and
-  `matrixCreate`, and the Data issues tab (`ui/13f_issues.js`: `issues()`, `loadIssues()`,
-  `S.issueView`, `S.issueAck`) (R-69).
-  Records the timeline's year bar (`div.gaxis`) and the status filter (`statusOf`,
-  `NO_STATUS`) (R-68).
-  Records how a chart is drawn to the room it has (`CHART_ROOM`, `fitW`, `withRoom`), the
-  card (`ui/13e_card.js`), the name cell and its rename path, and why the pop-up moves
-  into an open dialog (R-67).
-  Records the Team dialog (`ui/13d_team.js`) and how its changes go through the ordinary
-  edit path (R-66).
-  Records where today is drawn and how (`monthAxis`, `markNow`), and the person's own
-  Project timeline (R-65).
-  Records the thirteen-colour palette, how a colour word is read, and what the chooser
-  offers a workbook whose Lists predate it (R-64).
-  Sheet 03 carries the `IssueReview` sheet and sheet 07 gains `V-40` (R-62): when a review
-  closes a month, how the click reaches it, and the run a review covers.
-  Sheet 06 records the name-labelled filters, the sticky selection of a new row and the
-  Resource by project controls (R-56).
-  Sheet 08's results workbook carries each project-month's demand, staffed figure and gap,
-  and the project flags beside the person ones (R-55).
-  Sheet 06 records what the Standard vs staffed controls may narrow and what they may not
-  (R-53), which columns a source-data table may freeze (R-53), where that list opens from
-  and what its control must say (R-52). Its `Global` section carries the full-screen rule (R-51), where it belongs
-  because it applies to every panel on every tab rather than to one of them.
-  Sheet 03 carries `Milestone.milestone_highlight` and sheet 07 gains `V-37` (R-50);
-  before them, sheet 07 gained `V-36` (R-48) and sheet 06's Table A the unallocated
-  figure (R-49).
-  Its `Rendering at the target volume` section is now measurements rather than estimates,
-  and states the quantity it had been missing: the Overall tab's cost follows
-  `projects + people` rows × horizon months, so 50 × 200 and 100 × 150 are the same
-  rendering problem.
 - `docs/PRAP_UI_Component_List_v2.23.xlsx` — **current component list.** `S-11` (the
   overrides for all assignments, kept) and `O-19` (the status beside a project's name) are
   new; `S-10` and `G-14` amended (R-79).
@@ -622,78 +517,6 @@ document through the manifest rather than by sorting filenames.
   the team dialog keeps the caret where it was going (R-77).
 - `docs/PRAP_UI_Component_List_v2.20.xlsx` — superseded component list. `G-14` amended:
   a period name not on the list is May keep, and its fix is the period list (R-76).
-- `docs/PRAP_UI_Component_List_v2.19.xlsx` — superseded component list. `E-07` amended:
-  a pick leaves the card open; `E-04` amended: the calendar is one size in one place, and
-  takes YYYYMMDD; `O-15` amended: the team dialog's dates use it (R-75).
-- `docs/PRAP_UI_Component_List_v2.18.xlsx` — superseded component list. `O-18` amended:
-  the print is a document of its own (R-74).
-- `docs/PRAP_UI_Component_List_v2.17.xlsx` — superseded component list. Adds `O-18`,
-  Print / PDF of the Project timeline (R-73).
-- `docs/PRAP_UI_Component_List_v2.16.xlsx` — superseded component list. Adds `G-17`,
-  the band folded; `G-18`, the tabs in order and counted; `G-19`, About this section; and
-  `S-10`, the weight override for every assignment; `G-14` and `G-16` amended (R-72).
-- `docs/PRAP_UI_Component_List_v2.15.xlsx` — superseded component list. Adds `A-08`, a
-  type's Rules choice and the other type's lines with Override; `A-07` and `P-11` amended
-  (R-71).
-- `docs/PRAP_UI_Component_List_v2.14.xlsx` — superseded component list. Adds `A-07`, Period
-  derivation rules, and `P-11`, the Auto derivation dialog (R-70).
-- `docs/PRAP_UI_Component_List_v2.13.xlsx` — superseded component list. Adds `G-14`, the
-  Data issues tab; `G-15`, Version information; `G-16`, one band for the findings and the
-  save bar; `E-07`, the card is where the record is changed; `A-06`, the matrices are typed
-  into; and `O-17`, names open their cards (R-69).
-- `docs/PRAP_UI_Component_List_v2.12.xlsx` — superseded component list. Adds `O-16`, the
-  Project status filter, and `X-19`, the timeline's years stay on screen (R-68).
-- `docs/PRAP_UI_Component_List_v2.11.xlsx` — superseded component list. Adds `P-09`, the
-  name link; `P-10` and `S-09`, the project and person cards; `X-17`, the page is the
-  window; and `X-18`, one visual system (R-67).
-- `docs/PRAP_UI_Component_List_v2.10.xlsx` — superseded component list. Adds `O-15`, the
-  Team dialog (R-66).
-- `docs/PRAP_UI_Component_List_v2.9.xlsx` — superseded component list. Adds `X-16`, Today
-  on every chart and month table, and `S-08`, the person's own Project timeline (R-65).
-- `docs/PRAP_UI_Component_List_v2.8.xlsx` — superseded component list. Adds `O-14`, the
-  Manager review in the month dialog (R-62).
-- `docs/PRAP_UI_Component_List_v2.7.xlsx` — superseded component list. Adds `A-05`, Period
-  colours on the General assumptions tab (R-60).
-- `docs/PRAP_UI_Component_List_v2.6.xlsx` — superseded component list. O-10's colour rule
-  is superseded at R-59: a period is drawn in the colour chosen for it, gray otherwise.
-- `docs/PRAP_UI_Component_List_v2.5.xlsx` — superseded component list. 70 components;
-  `X-15` is new — a row's identity stays put while its table scrolls sideways (R-53) —
-  `X-14` takes a section full screen (R-51), and `O-12` moved onto Resource by project
-  (R-52) and gained its filter (R-53). Closes `X-04`, the one item v2.0 left open: row virtualisation is not built and, at the
-  volume `REQ-NFR-03` now names, not required — recorded as a decision with its figures
-  rather than as a defect.
-- `docs/PRAP_Development_Plan_v2.40.xlsx` — superseded. 81 requirements, 31 live
-  validation rules (V-25 and V-28 retired), source schema version 10. Carries changes
-  **R-32 — a project-month IS its standard, and the people on it divide it**,
-  **R-31 — the standard monthly FTE is where a figure gets its size** (`REQ-CAL-19`,
-  schema 10),
-  **R-30 — a figure can be stated instead of calculated** (`REQ-CAL-18`, schema 9),
-  **R-29 — the application exports its answers as well as its questions**,
-  **R-28 — an import says which settings it brought**, **R-26 / R-27 — the
-  `capacity_unit` note and the fixed Config row set** (all below),
-  **R-21 to R-25 — the five review points** (the calendar, the period generator, the
-  drawn scrollbars, the sticky band and the rule classes), **R-20 — the periods are the
-  project** (`REQ-CAL-17`), **R-19 — the role/factor check reports without refusing**,
-  **R-18 — V-28 retired** (all below) and **R-17 — an
-  empty post still costs the project** (`REQ-CAL-16`: a role that carries a factor and
-  that nobody holds in a month has that factor added to whoever covers for it, named by
-  `RoleFactor.absorbed_by`) and the cross-checks between the assumptions and the data
-  (`V-27` error; `V-29` information). It also carries **R-13 — a shared role is a shared
-  cost** (`REQ-CAL-14`: where several people hold the same role on one project in one
-  month, the role factor is divided between them) and **R-14 — the delivered default
-  assumptions** (`PeriodWeightStandard` and `RoleFactor` arrive filled in, and the
-  application's blank start seeds the identical figures). It also records change
-  **R-12 — the work scope, and the biosimilar split** (2026-08-20):
-  `work_scope_type` joins `PeriodWeightStandard`, `RoleFactor` and `Project`, so both
-  standards keys become `project_type + clinical_phase + work_scope_type + period_name`
-  (plus `role_name` on `RoleFactor`); `Biosimilar CT` becomes `Biosimilar CT (Healthy)`
-  and `Biosimilar CT (Patient)`; `V-25` and `V-26` are added.
-- `docs/PRAP_Programming_Specification_v1.14.xlsx` — superseded. Schema 10
-  (the load formula, `standard_fte`; the `MonthlyEstimate` sheet, `estimation_type`,
-  `V-31` and `V-32`; the two-step
-  lookup, the new keys, `absorbed_by`), the absorption arithmetic worked
-  through, the cross-data rules, the shared-role division with its worked
-  reasoning, and where the delivered defaults come from.
 - `docs/PRAP_Development_Plan_v2.0.xlsx` — **THE APPROVED BASELINE** (Dan, 2026-08-02),
   superseding v1.3. It carries the nine changes made across the review rounds:
   R-05 (`project_type` splits into `NewDrug CT` and `Biosimilar CT`, schema version 3),
@@ -706,10 +529,6 @@ document through the manifest rather than by sorting filenames.
   `project_id + period_name`; schema 4 → 5), R-12 (two `PersonPeriodWeight` rules
   that were specified but never implemented, now closed; V-24 added) and R-13 (the DB
   lock milestones emphasised, and a project utilisation graph added as REQ-DSH-12).
-- `docs/PRAP_Development_Plan_v1.3.xlsx` — **the approved baseline** (Dan, 2026-08-01);
-  65 requirements, 21 validation rules, 11 engineering decisions.
-- `docs/PRAP_Development_Plan_v2.25.xlsx`, `_v2.24.xlsx`, `_v2.23.xlsx`, `_v2.22.xlsx`, `_v2.21.xlsx`, `_v2.20.xlsx`, `_v2.19.xlsx`, `_v2.18.xlsx`, `_v2.17.xlsx`, `_v2.16.xlsx`, `_v2.15.xlsx`, `_v2.14.xlsx`, `_v2.13.xlsx`, `_v2.12.xlsx`, `_v2.11.xlsx`, `_v2.10.xlsx`, `_v2.9.xlsx`, `_v2.8.xlsx`, `_v2.7.xlsx`, `_v2.6.xlsx`, `_v1.9.xlsx`, `_v1.8.xlsx`, `_v1.7.xlsx`, `_v1.6.xlsx`, `_v1.5.xlsx`, `_v1.4.xlsx`, `_v1.2.xlsx`, `_v1.1.xlsx`, `_v1.0.xlsx` — superseded.
-- `docs/PRAP_Development_Plan_v0.4.xlsx` … `_v0.1.xlsx` — superseded drafts.
 - `docs/review/` — reviewer mark-ups, kept unedited so the review trail is auditable.
 - `docs/STEP2_OPEN_POINTS.md` — points raised while building the template, for the
   specification to settle.
@@ -1165,17 +984,7 @@ document through the manifest rather than by sorting filenames.
 
 ### Step 2 deliverables (for review)
 
-- `docs/PRAP_Programming_Specification_v1.0.xlsx` — **approved.** 11 sheets: parse contract,
-  all 24 validation rules with their exact messages, calculation pseudocode,
-  UI behaviour for four tabs, editing and IO, versioning, and a traceability matrix
-  covering all 70 requirements. Sheet 10 records the six open points from the v0.3
-  review, the answers given, and what each one changed. None open.
 
-- `templates/PRAP_SourceData_Template_v1.13.xlsx` — blank workbook: 11 sheets, headers,
-  value lists, dropdowns, one example row per sheet, colour-coded README. Every sheet
-  carries at least one free-text note column (schema version 10). `PeriodWeightStandard`
-  and `RoleFactor` arrive **filled in** with the same delivered defaults the application
-  starts from, so a blank plan and a fresh template agree from the first figure.
 
   **Derived columns are locked.** Three columns are computed rather than entered —
   `Project.total_period_months`, `Milestone.project_name`, `Assignment.person_name`. Their
@@ -1185,21 +994,6 @@ document through the manifest rather than by sorting filenames.
   inserting, deleting and sorting rows all still work. Only adding or removing *columns*
   is blocked, because the column set is the schema. The application's export writes the
   same locks, so the guard rail survives a round trip.
-- `templates/PRAP_SourceData_Dummy_v1.15.xlsx` — the same structure populated with
-  **16 NewDrug CT + 17 Biosimilar CT (Healthy) + 17 Biosimilar CT (Patient) + 12
-  `Others` projects and 20 people** (277 assignments, 372 milestones, 308 periods
-  across 73 months). It carries **252 `PeriodWeightStandard` rows and
-  849 `RoleFactor` rows** — a baseline set with `work_scope_type` empty, plus
-  scope-specific rows for two of the three scopes, so the fallback is exercised by the
-  fixture and not only by a unit test.
-- `templates/PRAP_SourceData_Dummy_10x10_v1.7.xlsx` — the same again at **10 projects
-  and 10 people** (8 clinical trials + 2 `Others`, 48 assignments, 60 milestones,
-  50 periods across 50 months): small enough to read every row on screen and check the
-  arithmetic by hand. It is not a lighter test — it carries both clinical types, all
-  four phases, trials with and without an interim DB lock, inspections that open the
-  seventh period, hand-entered `Others` periods, two part-timers, multi-window weight
-  overrides, and both allocation thresholds crossed. Its load distribution tracks the
-  large set's (median 0.80 against 0.87 FTE).
 
 Both come from one generator driven by size profiles, so neither can drift from the
 schema the other follows. The data is seeded: every sheet rebuilds byte-for-byte. The
@@ -1209,7 +1003,7 @@ schema the other follows. The data is seeded: every sheet rebuilds byte-for-byte
 Validate any of them with:
 
 ```bash
-python tools/verify_source_workbook.py templates/PRAP_SourceData_Dummy_10x10_v1.7.xlsx
+python tools/verify_source_workbook.py templates/PRAP_SourceData_Dummy_10x10_v1.18.xlsx
 ```
 
 And check the application against the reference implementation:
@@ -1786,30 +1580,8 @@ Requires `openpyxl`.
 
 ## Next action
 
-Open `app/PRAP_Prototype_v0.4.html` in a browser, then work down
-`docs/PRAP_UI_Component_List_v0.4.xlsx`:
-
-1. **Sheet 01** — all nine components you marked Change are applied. Mark the yellow
-   column **OK** or **Rework** for each.
-2. **Sheet 02** — one item needs your eye: you accepted **D-06** (the timeline shades
-   bands by weight) and separately asked in **O-10** for the timeline to be coloured by
-   period name. Those cannot both hold. O-10 wins as the more specific instruction, so
-   D-06 is superseded and weight now rides as a lightness step inside each period's hue.
-   Overturn that if it reads backwards.
-3. **Sheet 04** — what round 2 moved outside the component list: two new requirements,
-   two reworded.
-4. **Sheet 05** — round 3: the role-factor key, the scroll regions, and the insert-button
-   fault you reported. **D-19** on sheet 02 is the one to read: keying the role factor on
-   phase and period makes it overlap `PeriodWeightStandard`, and the two multiply.
-5. **Sheet 06** — round 4: naming the conduct stretches apart. This supersedes **D-15**
-   and retires the display numbering that REQ-DSH-10 introduced.
-6. **Sheet 07** — round 5: why `PersonPeriodWeight` keeps a two-column key, and the two
-   validation rules that question exposed.
-7. **Sheet 08** — round 6: the DB lock emphasis and the project utilisation graph. Each
-   carries a **judgement call** I made rather than guessed at silently — whether the
-   `...cut-off` milestones should also be red, and whether the portfolio average should
-   cover active project-months only. Both are one line to change.
-
-Per the plan, code generation starts only after the component list is approved.
-
-Gate 4 is the remaining review: run the application against real data and say what needs to change.
+Gate 4 is the remaining review: run the application against real data and say what needs
+to change. What each release changed, what it is limited to and what was considered —
+release by release, from the first build — is in `docs/PRAP_Version_History.xlsx`
+(sheet `01_Releases`); the review instructions this section used to carry, for the design
+prototype and component list v0.4, are recorded there with those issues.

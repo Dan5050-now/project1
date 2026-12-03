@@ -30,6 +30,8 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import version_retention as VR                                        # noqa: E402
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
@@ -323,7 +325,8 @@ def main():
               "neither period list knows, a value naming no colour", f"{len(bad)} finding(s)")
 
         # An older workbook - schema 14, no PeriodHighlight sheet - still opens.
-        older = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.12.xlsx"
+        # From git when it has left the working tree (R-80) - never skipped for want of it.
+        older = VR.recall("templates/PRAP_SourceData_Dummy_10x10_v1.12.xlsx")
         if older.exists():
             load(pg, older)
             st = pg.evaluate("""() => ({rows: S.model.raw.PeriodHighlight.length,
@@ -374,7 +377,7 @@ def main():
         check(py == js, "and the Python reference reads every one of them the same way")
 
         # A workbook from before the palette grew still offers every colour.
-        old = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.14.xlsx"
+        old = VR.recall("templates/PRAP_SourceData_Dummy_10x10_v1.14.xlsx")
         load(pg, old)
         own = pg.evaluate("(S.model.lists.period_highlight || []).length")
         offer = pg.evaluate("suggestionsFor('ProjectPeriod', 'period_highlight', null)")

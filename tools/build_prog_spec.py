@@ -5,7 +5,7 @@ cannot be dropped silently between the two documents.
 
     python tools/build_prog_spec.py
 
-Output: docs/PRAP_Programming_Specification_v0.1.xlsx
+Output: docs/PRAP_Programming_Specification_v<DOC_VERSION>.xlsx
 """
 
 from pathlib import Path
@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.57"
+DOC_VERSION = "1.58"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.88.xlsx"
+PLAN = "PRAP_Development_Plan_v2.89.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,20 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.58", "2026-12-03", "Claude Code", "Dan",
+         "R-80: REQ-VC-05 new, traced to 08_Versioning. No schema change and no change to how "
+         "the application behaves; its version is 1.78. tools/version_retention.py: FAMILIES "
+         "(directory, stem, extension, latest approved issue) and plan() - the current issue, the "
+         "KEEP_PREVIOUS = 3 before it and the approved issue where older; --apply removes the rest "
+         "with git rm. tools/build_version_history.py writes docs/PRAP_Version_History.xlsx: "
+         "releases() reads APP_VERSION, SCHEMA_EXPECTED, the pinned plan and the Python edition's "
+         "VERSION at every commit where APP_VERSION changed, plus the working tree; issues() reads "
+         "every add and delete under docs/, templates/ and app/ from git, each document's own "
+         "01_Version_History, and ISSUE_NOTES, and names for a removed issue the last commit that "
+         "held it. tools/version_history_notes.py holds RELEASES (change, changed, limited, "
+         "considered) per version. check_consistency section 14 holds the working tree to the rule "
+         "and the history to the application version and the kept issues. 08_Versioning: the "
+         "expected schema is 19, not 10.", "Draft"],
         ["1.57", "2026-12-02", "Claude Code", "Dan",
          "R-79: REQ-PSN-08 and REQ-DSH-29 amended, REQ-DSH-41 and V-42 new; desktop NR-STO-22. "
          "SOURCE SCHEMA STEPS 18 TO 19: a new sheet PersonPeriodWeightAll (person_id, "
@@ -2065,12 +2079,14 @@ r = table(ws, r, ["Behaviour", "Reason"], exp, [76, 56], wrap_cols=(1, 2))
 ws, r = sheet(wb, "08_Versioning", "Versioning and compatibility")
 ver = [
     ["Application version", "Constant in the HTML, shown in the header and footer.", "REQ-VC-02"],
-    ["Expected schema version", "Constant in the HTML. Currently 10.", "REQ-VC-02"],
+    ["Expected schema version", "SCHEMA_EXPECTED in core/00_meta.js. Currently 19.", "REQ-VC-02"],
     ["Check on load", "Compare Config.schema_version with the expected value.", "REQ-VC-03"],
     ["Equal", "Proceed silently.", "REQ-VC-03"],
     ["File older", "Proceed; warn that columns added since may be missing.", "REQ-VC-03"],
     ["File newer", "Proceed; warn that columns may be ignored, and suggest updating the application.", "REQ-VC-03"],
     ["Missing", "Treat as version 1 and warn.", "REQ-VC-03"],
+    ["Issues kept at hand", "In the working tree, each document and workbook family keeps its current issue, the three before it and the latest approved issue where older (tools/version_retention.py); the rest leave with git rm and stay in the history.", "REQ-VC-05"],
+    ["Version history", "docs/PRAP_Version_History.xlsx, regenerated at every release by tools/build_version_history.py: a row per application version (changed, limitations, considerations; Python edition, schema, plan and commit from git) and per issue (what it changed; the git command that restores one no longer in the working tree).", "REQ-VC-05"],
 ]
 r = table(ws, r, ["Item", "Behaviour", "REQ-ID"], ver, [26, 88, 18], wrap_cols=(2,))
 r = note(ws, r, "The check never blocks a load. A planner with a slightly stale file still needs an answer today; "

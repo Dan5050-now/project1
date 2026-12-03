@@ -20,6 +20,13 @@ from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.8.xlsx"
+# The Step 3 prototype is a record of the design stage, built from the example workbook of
+# its day. That issue has left the working tree (R-80 keeps the current example and the
+# three before it); git still has it. Say how to get it rather than fail on a bare path.
+if not DUMMY.exists():
+    raise SystemExit(f"{DUMMY.relative_to(ROOT)} is no longer in the working tree (R-80). "
+                     f"Bring it back with the command docs/PRAP_Version_History.xlsx gives on "
+                     f"sheet 02_Document_Issues, then run this again.")
 OUT = ROOT / "app" / "PRAP_Prototype_v0.8.html"
 
 APP_VERSION = "prototype v0.8"

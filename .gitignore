@@ -15,6 +15,8 @@ desktop.ini
 
 # Scratch files written by the browser test suites on every run
 output/test_rows_export.xlsx
+# Old issues fetched from git by tools/version_retention.py recall() (R-80)
+output/recalled/
 
 # The desktop application's dependencies. ~250 MB of Electron, restored by
 # `npm install` - and the one thing in this repository that is not source.

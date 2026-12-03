@@ -7,6 +7,9 @@
  * February 2027, the project total beside them, the absorption example. They are
  * transcribed here rather than computed, so if the arithmetic ever changes this file
  * is stale: re-trace before re-issuing rather than editing a number in place.
+ * That workbook has left the working tree (R-80 keeps the last four issues); to
+ * re-trace, bring it back from git with the command docs/PRAP_Version_History.xlsx
+ * gives for it.
  *
  * Requires pptxgenjs. The deck is checked with the pptx skill's validate.py; this
  * sandbox has no working LibreOffice, so slides cannot be rasterised here and the

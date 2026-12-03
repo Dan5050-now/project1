@@ -37,7 +37,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
-OLDER = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.13.xlsx"
+sys.path.insert(0, str(ROOT / "tools"))
+import version_retention as VR                                        # noqa: E402
+# A schema-15 workbook, from git once it has left the working tree (R-80).
+OLDER = VR.recall("templates/PRAP_SourceData_Dummy_10x10_v1.13.xlsx")
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="prap_review_"))
 P = '#t-overall .panel[data-panel="table-proj"]'
 

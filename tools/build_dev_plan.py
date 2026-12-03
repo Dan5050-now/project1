@@ -5,9 +5,11 @@ so the plan stays diffable under version control.
 
     python tools/build_dev_plan.py
 
-Output: docs/PRAP_Development_Plan_v0.2.xlsx
+Output: docs/PRAP_Development_Plan_v<DOC_VERSION>.xlsx
 
-v0.1 is rebuildable from commit 45412d1.
+The working tree keeps the current issue, the three before it and the approved baseline
+v2.0 (REQ-VC-05, R-80); docs/PRAP_Version_History.xlsx says what every earlier issue
+changed and the git command that brings it back.
 """
 
 from pathlib import Path
@@ -17,8 +19,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-DOC_VERSION = "2.88"
-DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.77, source schema 19 - Gate 4 "
+DOC_VERSION = "2.89"
+DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.78, source schema 19 - Gate 4 "
               "refinements, the work scope and the biosimilar split, the shared-role division, "
               "the delivered default assumptions, milestone and period highlighting, and the "
               "manager's review of issues.")
@@ -398,6 +400,28 @@ rows = [
      "from 731 to 4,334 FTE-months, which is the demand it always described and never "
      "showed.",
      "Superseded by v2.41"],
+    [f"{MARK_NEW}2.89", "2026-12-03", "Claude Code", "Pending",
+     "R-80, FROM THE FIELD: 'for version tracking it is okay that only the previous three "
+     "versions can be rolled back, not all versions - instead, include a version history "
+     "file for what was changed, limited and considered'. REQ-VC-05 IS NEW. The working tree "
+     "kept every issue ever made - 93 development plans, 55 specifications, 32 component "
+     "lists, 49 source workbooks, 7 prototypes. Each family now keeps its CURRENT issue, the "
+     "THREE before it, and the latest issue a gate APPROVED where that is older (plan v2.0, "
+     "component list v1.0, desktop plan v1.4, desktop specification v1.6); 232 issues left the "
+     "working tree with git rm, so every one is still in the history. "
+     "docs/PRAP_Version_History.xlsx (tools/build_version_history.py) is the version history "
+     "asked for: one row per application release, 1.0 to 1.78, saying what it CHANGED, what it "
+     "is LIMITED to and what was CONSIDERED, beside the date, Python edition, schema and plan "
+     "read from git; and every issue of every document and workbook - 338, kept or not - with "
+     "what it changed and, for one that has left the working tree, the git command that brings "
+     "it back. The words are kept in tools/version_history_notes.py, the rule in "
+     "tools/version_retention.py; check_consistency refuses a working tree holding more than the "
+     "rule allows and a release with no entry. 09_Version_Control states the rule. The README "
+     "lists the issues still in the working tree and points to the history for the rest. The "
+     "desktop application's own previous versions of a plan are untouched - it keeps one "
+     "(Q-N07). No feature changes; no figure moves. tools/test_r80.py is new: 19 checks, three "
+     "proved by putting the fault back. Python edition 1.52.",
+     "Issued for review"],
     [f"{MARK_NEW}2.88", "2026-12-02", "Claude Code", "Pending",
      "R-79, FOUR REQUESTS FROM THE FIELD. (1) REQ-PSN-08 AMENDED - THE OVERRIDE FOR ALL OF A "
      "PERSON'S ASSIGNMENTS IS KEPT, SO IT CAN BE CHANGED OR TAKEN BACK: R-72 wrote it out as "
@@ -430,7 +454,7 @@ rows = [
      "(R-68) covered the coming or the past year's number - today's line is then closer to "
      "the year's line than half the label is wide, so the tag is now set off from the label "
      "instead; test_r68.py checks it at three dates either side of New Year. Python edition 1.51.",
-     "Issued for review"],
+     "Superseded by v2.89"],
     [f"{MARK_NEW}2.87", "2026-11-30", "Claude Code", "Pending",
      "R-78, FROM THE FIELD: put right the two faults found finishing R-77. (1) THE TEAM "
      "DIALOG LOST A CLICK: a change there redraws the dialog, and it was applied the moment "
@@ -2934,6 +2958,7 @@ reqs = [
     ["REQ-VC-02", "Version control", "The application displays its own version, and the version of the source data schema it expects.", "Must", "Requester", "4"],
     ["REQ-VC-03", "Version control", "Loading a source file whose schema version is newer or older than the application expects produces a clear warning.", "Should", "Derived", "4"],
     ["REQ-VC-04", "Version control", "Every document re-issue adds a version-history row stating what changed and why.", "Must", "Requester", "1-5"],
+    [f"{MARK_NEW}REQ-VC-05", "Version control", "ONLY THE ISSUES NEEDED FOR ROLLBACK ARE KEPT AT HAND, AND ONE FILE RECORDS THEM ALL. In the working tree each document and source-workbook family keeps its current issue, the three issues before it and the latest gate-approved issue where that is older; every older issue leaves the working tree but stays in the repository's history. docs/PRAP_Version_History.xlsx records every application release - what it changed, what it is limited to, what was considered, and the Python edition, schema and plan that came with it - and every issue of every family, with what it changed and, for one no longer in the working tree, the command that brings it back. A release cannot be built without its entry.", "Must", "R-80", "1-5"],
 
     ["REQ-NFR-01", "Non-functional", "The application is built so later requirements can be added without restructuring: parsing, calculation and presentation are separated.", "Must", "Requester", "4"],
     ["REQ-NFR-02", "Non-functional", "Works in Microsoft Edge and Google Chrome on Windows 10/11, offline.", "Must", "Q-05", "4"],
@@ -3653,6 +3678,20 @@ vc = [
 r = table(ws, r, ["Artifact", "Naming convention", "Folder", "Where its version is recorded"],
           vc, [28, 56, 16, 44], wrap_cols=(2, 4), mark_col=1)
 
+r = section(ws, r, "What the working tree keeps   (REQ-VC-05, R-80)")
+keep = [
+    [f"{MARK_NEW}The current issue", "The one in force - the one the application's provenance strip and the manifest name."],
+    [f"{MARK_NEW}The three issues before it", "How far back anything is rolled back from the working tree, without going to git."],
+    [f"{MARK_NEW}The latest approved issue, where older", "The baseline the documents name as approved: plan v2.0, component list v1.0, desktop plan v1.4, desktop specification v1.6."],
+    [f"{MARK_NEW}Everything older", "Leaves the working tree (git rm) and stays in the history. docs/PRAP_Version_History.xlsx says what each issue changed and gives the command that brings it back: git checkout <commit> -- <path>."],
+]
+r = table(ws, r, ["Kept", "Why"], keep, [40, 100], wrap_cols=(2,), mark_col=1)
+r = note(ws, r, "tools/version_retention.py applies the rule; tools/build_version_history.py writes the history, "
+                "one row per application release (what changed, what it is limited to, what was considered) "
+                "and one per issue. check_consistency refuses a working tree holding more than the rule allows, "
+                "and a release with no history entry. Reviewer mark-ups in docs/review are records of a review, "
+                "not issues, and are kept.")
+
 r = section(ws, r, "Version numbering")
 num = [
     ["0.x", "Draft, under review. Content may change substantially.", "0.1 -> 0.2 on each re-issue during review."],
@@ -3839,6 +3878,7 @@ r = note(ws, r, "Raised after Gate 1, so these are handled as a numbered change 
                 "file-reselection nuisance. Renumbering either now would invalidate the approval signatures "
                 "and cross-references already given against these IDs.")
 chg = [
+    ["R-80", "Version control", "For version tracking, it is okay that only the previous three versions can be rolled back, not all versions. Instead, include a version history information file for what was changed, limited and considered.", "Applied. Each family keeps its current issue, the three before it and the latest approved baseline; 232 older issues left the working tree (still in git). docs/PRAP_Version_History.xlsx records every release - changed, limitations, considerations - and every issue with the command that restores it (REQ-VC-05). No feature change.", "Applied"],
     ["R-79", "Person data, Dashboard, Python edition, Data issues", "(1) The 'All assignments' weight override in Weight overrides (Source data (person)) cannot be revoked or adjusted: keep the assumption in the section so it can be changed later. (2) Show each project's status on its name in Overall's Project timeline, Resource by project and Resource by person, and in Source data (person)'s Project timeline. (3) When a session is disconnected after idling, save the data the user already confirmed to the team workplace, even if the plan was not saved with File > Save plan. (4) Allow Accept for 'Must fix', but keep it 'Must fix' even once accepted, so it is still noticed.", "Applied. (1) The override is kept as one row, PersonPeriodWeightAll (schema 19), applied on top of each assignment's weight; changed in its cells or with Edit, taken back with the cross (REQ-PSN-08, V-42). (2) REQ-DSH-41. (3) Desktop edition NR-STO-22: confirmed changes are saved to the team's plan after five minutes idle and when the window is hidden, while the hold is held. (4) REQ-DSH-29 amended.", "Applied"],
     ["R-78", "Dashboard", "Fix the two existing problems too: in the team dialog, a button pressed straight after a change could lose its click; a Save that extends a project's end into a month a manual figure lacks (V-31, Must fix) was not stopped and the issue showed only afterwards on Data issues.", "Applied. A change in the team dialog waits until the press or the Tab is over, and every button applies it first (REQ-DSH-23). V-31 is conditional - Save names it and asks, Data issues has it under May keep and offers to fill the month from the calculation; refusing could not work, as the month may exist only once the Save has made it. No schema change.", "Applied"],
     ["R-77", "Dashboard", "If anything in the previous work was left unfinished, carry on and finish it.", "Applied. The team dialog keeps the caret where it was going after a change - Tab, Shift+Tab, a click into a field, a choice from a list - where the redraw had been losing it since its dates became typed boxes at R-75 (REQ-DSH-23). The Python reference classes V-36 as the application does. No schema change.", "Applied"],

@@ -34,7 +34,11 @@ from datetime import datetime
 from openpyxl import Workbook, load_workbook
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TPL = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.10.xlsx"
+sys.path.insert(0, str(ROOT / "tools"))
+import version_retention as VR                                        # noqa: E402
+# The worked examples in the FTE document are figures from this issue of the small example;
+# it is read from git once it has left the working tree (R-80).
+TPL = VR.recall("templates/PRAP_SourceData_Dummy_10x10_v1.10.xlsx")
 OUT = ROOT / "output" / "deck"
 TMP = ROOT / "output" / "deck" / "_fte"
 

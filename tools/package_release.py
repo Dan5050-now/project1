@@ -70,6 +70,7 @@ SKIP_FILES = {"src/shell/desktop/index.html"}
 # Documents that are not versioned in a filename and so cannot be read out of the
 # manifest's version list, plus the two decks and the PDF.
 EXTRA_DOCS = [
+    "docs/PRAP_Version_History.xlsx",          # R-80: every release and every issue
     "docs/PRAP_AI_Agent_Guide.md",
     "docs/PRAP_AI_Agent_Guide_v1.0.xlsx",
     "docs/PRAP_AI_Analysis_Guide.md",
@@ -189,6 +190,12 @@ program      {ver}
                  프로그래밍 명세서. 시트/열/계산 규칙.
   {name['ui_component_list']}
                  화면 구성 목록.
+  PRAP_Version_History.xlsx
+                 버전 이력. 애플리케이션의 판마다 무엇이 바뀌었는지(Changed),
+                 무엇이 제한되는지(Limitations), 무엇을 고려했는지(Considerations),
+                 그리고 모든 문서 · 엑셀 판의 이력과 — 저장소에서 빠진 판은 —
+                 되살리는 git 명령. 저장소에는 각 문서의 현재 판과 그 앞 3개 판만
+                 둡니다 (R-80).
   PRAP_NewApp_*  2단계(서버 구성) 계획과 명세. 아직 구현 전 문서입니다.
   PRAP_FTE_계산설명서.pdf
                  FTE 가 어떻게 계산되는지 — 수식, 입력 정보, 그리고 인원이

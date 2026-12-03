@@ -19,8 +19,8 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAN = ROOT / "docs" / "PRAP_Development_Plan_v2.88.xlsx"
-SPEC = ROOT / "docs" / "PRAP_Programming_Specification_v1.57.xlsx"
+PLAN = ROOT / "docs" / "PRAP_Development_Plan_v2.89.xlsx"
+SPEC = ROOT / "docs" / "PRAP_Programming_Specification_v1.58.xlsx"
 TEMPLATE = ROOT / "templates" / "PRAP_SourceData_Template_v1.24.xlsx"
 DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.26.xlsx"
 DUMMY_SMALL = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
@@ -764,6 +764,48 @@ else:
         notes.append(f"STALE: committed {_ps.COMMITTED.name} is not what src/ and tools/ "
                      f"would produce today - {how}. Run python tools/package_source.py "
                      f"before handing it out")
+
+# ---- 14. what the working tree keeps, and the file that records the rest (R-80) ----
+#
+# ASKED FOR FROM THE FIELD: only the current issue and the three before it need to be at
+# hand for rollback - "instead, include a version history file for what is changed,
+# limited, considered". Both halves are held here, because each one alone goes wrong
+# quietly: a working tree nobody prunes grows back to a hundred issues of every document,
+# and a history nobody regenerates stops at the release before last while looking whole.
+import version_retention as _vr                                     # noqa: E402
+for _f in _vr.plan():
+    if _f["go"]:
+        problems.append(
+            f"{_f['family']}: {len(_f['go'])} issue(s) beyond the current, the "
+            f"{_vr.KEEP_PREVIOUS} before it and the approved baseline are in the working "
+            f"tree (v{', v'.join(_f['go'][:3])}{' ...' if len(_f['go']) > 3 else ''}) - run "
+            f"python tools/version_retention.py --apply (R-80)")
+HISTORY = ROOT / "docs" / "PRAP_Version_History.xlsx"
+if not HISTORY.exists():
+    problems.append(f"{HISTORY.relative_to(ROOT)} is missing - run python "
+                    f"tools/build_version_history.py (R-80)")
+else:
+    _wbh = load_workbook(HISTORY, read_only=True)
+    _app = re.search(r'const APP_VERSION = "([\d.]+)"',
+                     (ROOT / "src" / "core" / "00_meta.js").read_text()).group(1)
+    _isv = lambda x: bool(re.fullmatch(r"\d+(\.\d+)*", str(x or "")))
+    _rel = {str(r[0]) for r in _wbh["01_Releases"].iter_rows(values_only=True) if r and _isv(r[0])}
+    if _app not in _rel:
+        problems.append(f"{HISTORY.name} has no row for application v{_app} - say what it "
+                        f"changed, is limited to and considered in "
+                        f"tools/version_history_notes.py, and run "
+                        f"python tools/build_version_history.py (R-80)")
+    _named = {(str(r[0]), str(r[1])) for r in _wbh["02_Document_Issues"].iter_rows(values_only=True)
+              if r and len(r) > 1 and _isv(r[1])}
+    _kept = [(f["family"], v) for f in _vr.plan() for v in f["keep"]]
+    _absent = [f"{fam} v{v}" for fam, v in _kept if (fam, v) not in _named]
+    if _absent:
+        problems.append(f"{HISTORY.name} does not list {', '.join(_absent[:4])}"
+                        f"{' ...' if len(_absent) > 4 else ''} - run "
+                        f"python tools/build_version_history.py (R-80)")
+    notes.append(f"version history: {len(_rel)} releases, {len(_named)} issues "
+                 f"recorded; the working tree keeps {len(_kept)} - the current issue of each "
+                 f"family, the {_vr.KEEP_PREVIOUS} before it and the approved baselines")
 
 # ---- report ---------------------------------------------------------------
 print(f"plan       {PLAN.name}")

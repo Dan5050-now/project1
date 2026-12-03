@@ -9,7 +9,7 @@ The two plans are siblings, not successors: neither supersedes the other.
 
     python tools/build_newapp_plan.py
 
-Output: docs/PRAP_NewApp_Development_Plan_v0.1.xlsx
+Output: docs/PRAP_NewApp_Development_Plan_v<DOC_VERSION>.xlsx
 """
 
 from pathlib import Path

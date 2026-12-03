@@ -4,7 +4,10 @@ Implements enough of the calculation engine to prove the data is coherent and th
 the dummy file demonstrates what its README claims. Doubles as a reference
 implementation for the Step 4 calculation layer.
 
-    python tools/verify_source_workbook.py templates/PRAP_SourceData_Dummy_v1.3.xlsx
+    python tools/verify_source_workbook.py [workbook]
+
+With no workbook named, the current example data (templates/PRAP_SourceData_Dummy_v*.xlsx,
+the issue pinned as DUMMY_VERSION) is checked.
 """
 
 import calendar
@@ -564,5 +567,8 @@ def main(path):
 
 
 if __name__ == "__main__":
+    # The current example workbook by default - an older issue may have left the working
+    # tree (R-80); name one explicitly to check it.
+    from build_source_workbook import DUMMY_VERSION
     sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else
-                  "templates/PRAP_SourceData_Dummy_v1.8.xlsx"))
+                  f"templates/PRAP_SourceData_Dummy_v{DUMMY_VERSION}.xlsx"))

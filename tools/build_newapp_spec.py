@@ -7,13 +7,14 @@ cannot be dropped silently between the two documents - the same guarantee the we
 application's specification has.
 
 What this document does NOT restate: the data schema, the validation rules and the
-calculation. Those are specified once, in PRAP_Programming_Specification_v1.0.xlsx, and
-both applications are built from the same core/ - so restating them here would create a
-second description able to disagree with the first.
+calculation. Those are specified once, in the web application's programming specification
+(PRAP_Programming_Specification_v*.xlsx), and both applications are built from the same
+core/ - so restating them here would create a second description able to disagree with
+the first.
 
     python tools/build_newapp_spec.py
 
-Output: docs/PRAP_NewApp_Specification_v1.0.xlsx
+Output: docs/PRAP_NewApp_Specification_v<DOC_VERSION>.xlsx
 """
 
 from pathlib import Path
