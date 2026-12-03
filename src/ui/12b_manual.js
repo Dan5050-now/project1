@@ -391,8 +391,8 @@ function manualPanel(scope, id, opt){
      Switch and Fill still act on every month, since they change the plan, not the view. */
   const H = !!(opt && opt.horizon);
   const inV = mm => !H || inHorizon(mm);
-  const rowsAll = estRows(scope, id);
-  const rows = rowsAll.filter(r => r.__new || inV(r.month));
+  const rowsAll = estRows(scope, id), T = touchedRows();
+  const rows = rowsAll.filter(r => stickyRow("MonthlyEstimate", r, T) || inV(r.month));
   const mine = rowsAll.filter(r => r.scope === scope);
   const missing = [...now.keys()].filter(mm => !mine.some(r => r.month === mm));
   const stray = mine.filter(r => r.month && !now.has(r.month));

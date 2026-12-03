@@ -467,28 +467,36 @@ function cardProjectSub(pid){
 
 function cardProject(pid){
   const M = S.model, C = S.calc, pr = M.projects[pid], G = grid(), U = unitLabel();
+  /* EVERYTHING ON THE CARD IS IN VIEW (R-82), as on the person's card: the figures and the
+     chart are the project's work the filters keep, the team the assignments in view, the
+     milestones and periods the ones in the horizon, the timeline drawn over it. The issues
+     are the project's as a whole - an alarm is not narrowed (R-53). */
+  const V = workView(), T = touchedRows();
   let tot = 0, peak = 0, peakK = null, active = 0;
   for (const k of G){
-    const v = C.projMonth.get(pid + "|" + k) || 0;
+    const v = V.projMonth.get(pid + "|" + k) || 0;
     tot += v;
     if (v > 0.004) active++;
     if (v > peak){ peak = v; peakK = k; }
   }
-  const nk = nowKey(), nowV = C.projMonth.get(pid + "|" + nk) || 0;
+  const nk = nowKey(), nowIn = inHorizon(nk);
+  const nowV = nowIn ? (V.projMonth.get(pid + "|" + nk) || 0) : 0;
   const per = periodOf(pid, nk);
-  const team = M.assignments.filter(a => a.project_id === pid);
+  const team = M.assignments.filter(a => a.project_id === pid && asgInView(a));
   const people = [...new Set(team.map(a => a.person_id))];
   const issues = gapRows([pid]), open = issues.filter(r => !(r.rev && r.rev.closed));
   const n = d => open.filter(r => r.dir === d).length;
   const planned = num(pr.planned_member_count);
 
   const kpis = `<div class="kpis">`
-    + cardKpi("Team", people.length, `${team.length} assignment(s)`
+    + cardKpi("Team in view", people.length, `${team.length} assignment(s)`
         + (planned !== null && planned !== undefined ? ` &#183; planned ${planned}` : ""), "",
-        "<b>Team</b><br>The distinct people with an assignment on this project, and how many "
-        + "assignments they hold between them.")
-    + cardKpi("This month", nowV > 0.004 ? fmt(nowV) : "—",
-        `${keyToLabel(nk)}${per ? ` &#183; ${esc(per.name)}` : ""}`, "now",
+        "<b>Team in view</b><br>The distinct people with an assignment on this project that the "
+        + "filters keep and that reaches into the horizon, and how many assignments they hold "
+        + "between them.")
+    + cardKpi("This month", nowIn && nowV > 0.004 ? fmt(nowV) : "—",
+        `${keyToLabel(nk)}${nowIn ? (per ? ` &#183; ${esc(per.name)}` : "") : " &#183; outside the horizon"}`,
+        nowIn ? "now" : "",
         `<b>${keyToLabel(nk)}</b><br>What the project draws in the current month, and the period `
         + `it is in.`)
     + cardKpi("Average a month", active ? fmt(tot / active) : "—",
@@ -506,12 +514,15 @@ function cardProject(pid){
         + "given (V-34), still open. Each one is listed under Issues below.")
     + `</div>`;
 
-  const util = chartProjectUtil(pid);
+  const util = chartProjectUtil(pid, V);
   const raw = (M.raw.Project || []).find(x => x.project_id === pid);
   const nowT = today().getTime(), span = d => d instanceof Date ? d.getTime() : Infinity;
 
-  /* Milestones as rows to change, in date order, undated ones last; the next one marked. */
-  const msRows = (M.raw.Milestone || []).filter(m => m.project_id === pid)
+  /* Milestones as rows to change, in date order, undated ones last; the next one marked.
+     Those dated inside the horizon (R-82), and any being entered or changed this session. */
+  const msAll = (M.raw.Milestone || []).filter(m => m.project_id === pid);
+  const msRows = msAll.filter(m => stickyRow("Milestone", m, T)
+      || !(m.milestone_date instanceof Date) || spanInHorizon(m.milestone_date, m.milestone_date))
     .sort((a, b) => span(a.milestone_date) - span(b.milestone_date) || a.__row - b.__row);
   const nextMs = msRows.find(m => m.milestone_date instanceof Date && m.milestone_date.getTime() >= nowT);
   const msTable = msRows.length ? `<div class="ctwrap"><table class="ct cedit"><thead><tr><th></th>
@@ -526,14 +537,19 @@ function cardProject(pid){
         + cardCell("Milestone", m, "milestone_name") + cardCell("Milestone", m, "milestone_date")
         + cardCell("Milestone", m, "milestone_highlight") + cardDel("Milestone", m, "milestone")
         + `</tr>`;
-    }).join("") + `</tbody></table></div>` : `<p class="note">No milestones yet.</p>`;
+    }).join("") + `</tbody></table></div>` : msAll.length ? "" : `<p class="note">No milestones yet.</p>`;
 
   /* Periods: the project's own rows, to change - or, where none are entered and the
      milestones derive them, the derived ones read-only, with the way to change them. */
-  const perRaw = (M.raw.ProjectPeriod || []).filter(r => r.project_id === pid)
+  const perAllRaw = (M.raw.ProjectPeriod || []).filter(r => r.project_id === pid);
+  const perRaw = perAllRaw.filter(r => stickyRow("ProjectPeriod", r, T)
+      || spanInHorizon(r.period_start, r.period_end))
     .sort((a, b) => span(a.period_start) - span(b.period_start) || a.__row - b.__row);
-  const per2 = (M.periods[pid] || []).slice().sort((a, b) => span(a.period_start) - span(b.period_start));
-  const derived = !perRaw.length && per2.some(x => x.__derived);
+  const per2all = (M.periods[pid] || []).slice().sort((a, b) => span(a.period_start) - span(b.period_start));
+  const derived = !perAllRaw.length && per2all.some(x => x.__derived);
+  // The derived ones, read-only, cut to the horizon like the rows typed (R-82).
+  const per2 = per2all.filter(x => spanInHorizon(x.period_start, x.period_end));
+  const perOut = (derived ? per2all.length - per2.length : perAllRaw.length - perRaw.length);
   const stdCell = (name, w) => {
     const std = num(stdWeight(M, pr, name)), ww = num(w);
     return `<td class="num">${std === null || std === undefined ? `<span class="muted">none</span>`
@@ -548,7 +564,7 @@ function cardProject(pid){
         + cardCell("ProjectPeriod", x, "period_end") + cardCell("ProjectPeriod", x, "weight", "", "num")
         + cardCell("ProjectPeriod", x, "period_highlight") + stdCell(x.period_name, x.weight)
         + cardDel("ProjectPeriod", x, "period") + `</tr>`).join("") + `</tbody></table></div>`
-    : derived
+    : derived && per2.length
     ? `<div class="ctwrap"><table class="ct"><thead><tr><th>Period</th><th>Dates</th>
         <th class="num">Weight</th><th class="num">Standard<span class="sub">a month</span></th></tr></thead>
         <tbody>${per2.map(x => `<tr${per && per.name === x.period_name ? ' class="on"' : ""}>`
@@ -558,16 +574,20 @@ function cardProject(pid){
         </tbody></table></div>
         <p class="note">Derived from the milestones — change a milestone date and these follow. Adding a
           period starts a hand-entered set, which is then used as given.</p>`
-    : `<p class="note">No periods yet.</p>`;
+    : perOut ? "" : `<p class="note">No periods yet.</p>`;
 
   /* The team, with what can be changed in place - role, window, weight - as cells, and
      the person as the way to their own card. Swapping a person, adding and removing are
      the Team dialog's. */
   const ks = teamMonths(pid);
-  const team2 = (M.raw.Assignment || []).filter(a => a.project_id === pid).sort((a, b) =>
+  // The assignments in view (R-82) - the people, roles and departments kept, reaching into
+  // the horizon - and any being entered or changed this session; the rest are counted.
+  const teamAll = (M.raw.Assignment || []).filter(a => a.project_id === pid);
+  const team2 = teamAll.filter(a => stickyRow("Assignment", a, T) || asgInView(a)).sort((a, b) =>
       String(a.role_name || "").localeCompare(String(b.role_name || ""))
       || String((M.people[a.person_id] || {}).person_name || "").localeCompare(
          String((M.people[b.person_id] || {}).person_name || "")));
+  const teamOut = teamAll.length - team2.length;
   const teamRows = team2.map(a => {
       const pe = M.people[a.person_id] || {}, L = teamLoad(a.person_id, ks);
       const here = ks.reduce((t, k) => t + (C.cell.get([pid, a.person_id, a.role_name, k].join("|")) || 0), 0)
@@ -608,21 +628,25 @@ function cardProject(pid){
         <th>Their whole load<span class="sub">over this project's months</span></th></tr></thead>
         <tbody>${teamRows}</tbody></table></div>
         <p class="note">Role, dates and weight change here; <strong>Change team</strong> swaps, adds or
-          takes people off.</p>`
+          takes people off.</p>${outOfViewNote(teamOut, "assignment", "assignments")}`
+      : teamOut ? outOfViewNote(teamOut, "assignment", "assignments")
       : `<p class="note">Nobody is on this project yet. <strong>Change team</strong> adds somebody.</p>`, "editable")}
     <div class="csplit">
       ${cardSec("Milestones", `${ms} dated &#183; <button class="btn tiny" data-act="blankms" `
           + `data-pid="${att(pid)}" data-tip="${att(HELP.blankms)}">Blank list</button>`
-          + `<button class="btn tiny" data-cardadd="Milestone">+ Add</button>`, msTable, "editable")}
-      ${cardSec("Periods", `${per2.length}${derived ? " &#183; derived" : ""} &#183; `
+          + `<button class="btn tiny" data-cardadd="Milestone">+ Add</button>`,
+          msTable + outOfViewNote(msAll.length - msRows.length, "milestone", "milestones"), "editable")}
+      ${cardSec("Periods", `${derived ? per2.length : perRaw.length}${derived ? " &#183; derived" : ""} &#183; `
           + periodGenButton(pr, pid) + `<button class="btn tiny" data-cardadd="ProjectPeriod">+ Add</button>`,
-          perTable, "editable")}
+          perTable + outOfViewNote(perOut, "period", "periods"), "editable")}
     </div>
-    ${cardSec("Monthly resource", `${G.length} months &#183; stacked by person`,
+    ${cardSec("Monthly resource", `${G.length} months &#183; stacked by person`
+        + (V.narrowed ? " &#183; the people and roles in view" : ""),
       `<div class="scrollx fit">${util.svg}</div>`)}
-    ${cardSec("Timeline", `${per2.length} period(s) &#183; ${ms} milestone(s)`,
-      `<div class="scrollx fit">${chartGantt([pid], {single:true,
-        note:`${ymd(pr.start_date)} &#8594; ${ymd(pr.end_date)}`})}</div>`)}
+    ${cardSec("Timeline", `${per2.length} period(s) &#183; ${ms} milestone(s) &#183; ${isoOf(S.from)} to ${isoOf(S.to)}`,
+      projReaches(pid) ? `<div class="scrollx fit">${chartGantt([pid], {single:true, window: horizonDates(),
+        note:`${ymd(pr.start_date)} &#8594; ${ymd(pr.end_date)}, drawn over the horizon`})}</div>`
+      : notDrawnNote(1, "This project runs"))}
     ${cardSec("Issues — standard vs staffed", open.length ? `${open.length} open` : "none open",
       open.length ? gapMonthsTable(pid, open)
         + `<p class="note">Click a month to see the figures behind it and to record a review.</p>`
@@ -690,8 +714,8 @@ function cardPerson(sid){
   /* Their assignments as rows to change in place - role, window, weight - with the
      project as the way to its own card, and its status beside it (R-81). Those in view,
      as on the tab; the line under the table counts the rest. */
-  const asgAll = (M.raw.Assignment || []).filter(a => a.person_id === sid);
-  const asg2 = asgAll.filter(asgListed)
+  const asgAll = (M.raw.Assignment || []).filter(a => a.person_id === sid), T = touchedRows();
+  const asg2 = asgAll.filter(a => asgListed(a, T))
     .sort((a, b) => (M.projects[a.project_id] && M.projects[b.project_id]
       ? byRank(a.project_id, b.project_id) : String(a.project_id).localeCompare(String(b.project_id))));
   const asgOut = asgAll.length - asg2.length;

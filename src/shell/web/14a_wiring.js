@@ -319,20 +319,15 @@ function writeHorizon(){
 function fitHorizon(){
   const C = S.calc;
   if (!C) return false;
-  const pids = new Set(activeProjects()), sids = new Set(activePeople());
   let lo = Infinity, hi = -Infinity;
-  const scan = (map, keep) => {
-    for (const [key, v] of map){
-      if (!(v > 1e-9)) continue;
-      const i = key.lastIndexOf("|");
-      if (!keep.has(key.slice(0, i))) continue;
-      const k = +key.slice(i + 1);
-      if (k < lo) lo = k;
-      if (k > hi) hi = k;
-    }
-  };
-  scan(C.projMonth, pids);
-  scan(C.persMonth, sids);
+  /* The months the work the filters keep reaches (R-82) - the same test every figure on the
+     page makes, so the window fits what will be drawn in it. It used to add each person's
+     whole load, which reached into months where nothing the filters keep is drawn. */
+  for (const L of (C.lines || [])){
+    if (!(L.fte > 1e-9) || !cellKept(L.project_id, L.person_id, L.role_name)) continue;
+    if (L.month < lo) lo = L.month;
+    if (L.month > hi) hi = L.month;
+  }
   if (!isFinite(lo) || !isFinite(hi)) return false;
   if (hi - lo > 120) hi = lo + 120;            // a table ten years wide helps nobody
   S.from = lo; S.to = hi;
@@ -426,6 +421,7 @@ function adopt(sheets, name, opts){
      against the old one - the worst kind of missing data, because nothing on screen
      connects the two. */
   S.colf = {};
+  S.genView.mx = {};                // rows and columns added to a matrix, still empty (R-82)
   /* The Data issues tab's narrowing and its accepted issues go with the plan they were
      chosen against, for the same reason (R-69). How it is grouped and sorted is the
      reader's, and stays. */

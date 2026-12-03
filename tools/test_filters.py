@@ -51,14 +51,18 @@ def horizon(pg):
 
 
 def span(pg):
-    """The months the surviving rows really reach, computed from the model, not the UI."""
+    """The months the surviving rows really reach, computed from the model, not the UI.
+
+    Since R-82 that is the WORK the filters keep - the calculation's lines on a project in
+    view, by a person in view, in a role kept - not, as before, each person's whole load,
+    which reached into months where nothing the filters keep is drawn."""
     return pg.evaluate("""() => {
       const pids = new Set(activeProjects()), sids = new Set(activePeople());
       let lo = Infinity, hi = -Infinity;
-      const scan = (m, keep) => { for (const [k, v] of m){ if (!(v > 1e-9)) continue;
-        const i = k.lastIndexOf('|'); if (!keep.has(k.slice(0, i))) continue;
-        const n = +k.slice(i + 1); if (n < lo) lo = n; if (n > hi) hi = n; } };
-      scan(S.calc.projMonth, pids); scan(S.calc.persMonth, sids);
+      for (const L of S.calc.lines){
+        if (!(L.fte > 1e-9) || !pids.has(L.project_id) || !sids.has(L.person_id)) continue;
+        if (S.f.role.size && !S.f.role.has(L.role_name)) continue;
+        if (L.month < lo) lo = L.month; if (L.month > hi) hi = L.month; }
       const f = k => `${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`;
       return isFinite(lo) ? [f(lo), f(hi)] : null;}""")
 

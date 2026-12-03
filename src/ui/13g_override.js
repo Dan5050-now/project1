@@ -281,7 +281,9 @@ function overrideAllTable(sid){
     .filter(w => w.person_id === sid || (w.__new && !w.person_id));
   /* R-81: a stretch of months wholly outside the horizon is left out, like everything else
      on the tab - and said to be, so an override kept here never seems to have gone. */
-  const rows = mine.filter(w => w.__new || spanInHorizon(w.period_start, w.period_end))
+  const T = touchedRows();
+  const rows = mine.filter(w => stickyRow("PersonPeriodWeightAll", w, T)
+      || spanInHorizon(w.period_start, w.period_end))
     .sort((a, b) => (a.period_start || 0) - (b.period_start || 0));
   const gone = outOfViewNote(mine.length - rows.length, "override for all assignments",
     "overrides for all assignments");

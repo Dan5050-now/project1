@@ -226,6 +226,10 @@ with sync_playwright() as pw:
           "" if not where else ", ".join(f"{k} {v}" for k, v in where.items()))
 
     print("app/PRAP.html — Source data (project): project timeline")
+    # Expand to all projects: since R-82 the timeline is drawn over the horizon, and this
+    # checks that EVERY period and milestone is drawn - so every month must be in view.
+    pg.click("#fAll")
+    pg.wait_for_timeout(700)
     pg.click("nav >> text=Source data (project)")
     pg.wait_for_timeout(1300)
     order = pg.eval_on_selector_all("#t-proj .panel h2", "es => es.map(e => e.textContent)")

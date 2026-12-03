@@ -136,8 +136,11 @@ function projIssueControl(){
     + `</select></label>`;
 }
 
-function tableProjects(pids){
-  const M = S.model, C = S.calc, G = grid();
+function tableProjects(pids, V){
+  /* `V` is workView() (R-82): a project's month is its work the filters keep, and a row
+     folded open lists the people and roles kept. What the standard asks for with nobody on
+     it, and a month off its standard, are the PROJECT's - they are not narrowed. */
+  const M = S.model, G = grid(), W = S.calc, C = V ? {...W, projMonth: V.projMonth} : W;
   const man = manualMonths();
   const f = S.projIssue || "";
   const listed = pids.slice().sort(byRank).filter(pid => {
@@ -228,7 +231,7 @@ function tableProjects(pids){
       + `<span class="sub">${esc(pid)} &middot; starts ${ymd(M.projects[pid].start_date)}${usub}</span></th>`
       + `${tds}<td>${fmt(tot)}</td></tr>`);
     if (!open) continue;
-    const rows = M.assignments.filter(a => a.project_id === pid)
+    const rows = M.assignments.filter(a => a.project_id === pid && (!V || asgKept(a)))
       .sort((a,b) => (a.role_name||"").localeCompare(b.role_name||"") ||
                      (a.person_id||"").localeCompare(b.person_id||""));
     for (const a of rows){
@@ -278,8 +281,9 @@ function tableProjects(pids){
     + `<th>Total</th></tr></thead><tbody>${body.join("")}</tbody></table>`;
 }
 
-function tablePeople(sids){
-  const M = S.model, C = S.calc, G = grid();
+function tablePeople(sids, V){
+  // `V` is workView() (R-82): a person's month is the work the filters keep.
+  const M = S.model, G = grid(), W = S.calc, C = V ? {...W, persMonth: V.persMonth} : W;
   const listed = sids.slice().sort();
   let vmax = 0;
   for (const s of listed) for (const k of G) vmax = Math.max(vmax, C.persMonth.get(s+"|"+k) || 0);
@@ -302,7 +306,7 @@ function tablePeople(sids){
       + `<span class="sub">${esc(sid)}${cap!==null&&cap!==undefined?` &middot; capacity ${cap.toFixed(2)} FTE`:""}`
       + ` &middot; ${esc((M.people[sid]||{}).department || "")}</span></th>${tds}<td>${fmt(tot)}</td></tr>`);
     if (!open) continue;
-    const mine = M.assignments.filter(a => a.person_id === sid)
+    const mine = M.assignments.filter(a => a.person_id === sid && (!V || asgKept(a)))
       .sort((a,b) => byRank(a.project_id, b.project_id));
     for (const a of mine){
       let dt = 0;

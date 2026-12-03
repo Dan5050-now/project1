@@ -271,8 +271,20 @@ and — for an issue no longer here — the one command that brings it back
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.90.xlsx` — **current.** 119 requirements, 43 live
-  validation rules, source schema version **19**. The latest change is **R-81**: **the
+- `docs/PRAP_Development_Plan_v2.91.xlsx` — **current.** 120 requirements, 43 live
+  validation rules, source schema version **19**. The latest change is **R-82**: **the same
+  rule on the Overall tab and the project side** — stated about work (one person on one
+  project in one role, kept when its project, its role and its person pass the filters):
+  every figure on the Overall tab, Source data (project) and the project's card is the kept
+  work over the horizon, so the two Resource tables still add up to one Total demand under
+  any filter; the timelines and the printed timeline are drawn over the horizon; the
+  project's milestones, periods, stated months and the card's team list what is in it,
+  each saying how many it leaves out; the alarms (off their standard, not staffed) stay
+  the whole project's; a row changed in the session is never hidden; the export follows
+  (`REQ-DSH-43`, `REQ-DSH-42`, `REQ-DSH-40`). And **the assumption matrices take new rows
+  and columns** — *+ Row* and *+ Column* on Standard period FTE, Role factors and Role
+  factors — Others, a new period optionally put on the period list in the same step — **and
+  every empty place in them takes a figure** (`REQ-DSH-31`). Before it, **R-81**: **the
   horizon and the filters apply to every section of the person tab and to the person's
   card** — Monthly load trend to Monthly estimation: each person's figures and charts are
   their work on the projects and roles the filters keep, over the horizon (with no project
@@ -280,7 +292,7 @@ and — for an issue no longer here — the one command that brings it back
   horizon for the projects in view; Assignments, Weight overrides and Monthly estimation
   list what is in view, each saying how many it leaves out (`REQ-DSH-42`, `REQ-DSH-22`);
   and **each assignment on the person's card carries its project's status**
-  (`REQ-DSH-41`). The Overall tab is unchanged. Before it, **R-80**: **only the
+  (`REQ-DSH-41`). Before it, **R-80**: **only the
   issues needed for rollback stay in the working tree** — each family's current issue, the
   three before it and the approved baseline — and **`docs/PRAP_Version_History.xlsx`
   records every release and every issue** instead: what changed, what it is limited to,
@@ -503,7 +515,12 @@ and — for an issue no longer here — the one command that brings it back
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.59.xlsx` — **current specification.** Schema 19.
+- `docs/PRAP_Programming_Specification_v1.60.xlsx` — **current specification.** Schema 19.
+  Records the rule stated about work — `personKept()`, `cellKept()`, `workView()` (with
+  the project maps), `projReaches()`, `stickyRow()` — on the Overall tab, the project side,
+  the print and the export (`buildResults()`'s `keep`), and the matrices' *+ Row* and
+  *+ Column* (`MX_DEF`, `openMxAdd()`, `S.genView.mx`) (R-82).
+- `docs/PRAP_Programming_Specification_v1.59.xlsx` — superseded specification. Schema 19.
   Records what "in view" means on the person tab and the person's card — `projectKept()`,
   `asgKept()`, `asgInView()`, `personView()`, `tabPeople()` — and the timeline's horizon
   window (R-81).
@@ -514,10 +531,11 @@ and — for an issue no longer here — the one command that brings it back
   Records `PersonPeriodWeightAll` and how `weightOf()` applies it, `V-42`, the rewritten
   override dialog and table (`ui/13g_override.js`), the status mark, accepting a must-fix,
   and the desktop edition's save of what was confirmed (R-79).
-- `docs/PRAP_Programming_Specification_v1.56.xlsx` — superseded specification. Schema 18.
-  Records the team dialog's change queue (`TEAM_Q`, `teamFlush`), and `V-31` as
-  conditional with its fill offered on Data issues (R-78).
-- `docs/PRAP_UI_Component_List_v2.24.xlsx` — **current component list.** `S-12` (every
+- `docs/PRAP_UI_Component_List_v2.25.xlsx` — **current component list.** `O-20` (every
+  figure of the Overall tab and the project side in view) and `A-09` (*+ Row* and
+  *+ Column* on the matrices) are new; `O-10`, `O-18`, `P-10`, `S-12` and `A-06` amended
+  (R-82).
+- `docs/PRAP_UI_Component_List_v2.24.xlsx` — superseded component list. `S-12` (every
   section of the person tab in view) is new; `S-08`, `S-09` and `O-19` amended — the
   person's timeline and card in view, each assignment's project status on the card (R-81).
 - `docs/PRAP_UI_Component_List_v2.23.xlsx` — superseded component list. `S-11` (the
@@ -525,8 +543,6 @@ and — for an issue no longer here — the one command that brings it back
   new; `S-10` and `G-14` amended (R-79).
 - `docs/PRAP_UI_Component_List_v2.22.xlsx` — superseded component list. `O-15` and
   `G-14` amended: no lost click in the team dialog; `V-31` May keep with its fill (R-78).
-- `docs/PRAP_UI_Component_List_v2.21.xlsx` — superseded component list. `O-15` amended:
-  the team dialog keeps the caret where it was going (R-77).
 - `docs/PRAP_Development_Plan_v2.0.xlsx` — **THE APPROVED BASELINE** (Dan, 2026-08-02),
   superseding v1.3. It carries the nine changes made across the review rounds:
   R-05 (`project_type` splits into `NewDrug CT` and `Biosimilar CT`, schema version 3),

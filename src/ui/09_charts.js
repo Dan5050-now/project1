@@ -429,12 +429,15 @@ function chartLines(items, valueAt, opts){
   return o.join("") + leg.join("");
 }
 
-function projectLines(pids){
-  const C = S.calc, M = S.model;
+/** `V` is workView() (R-82): each project's work the filters keep. Without it, the whole. */
+function projectLines(pids, V){
+  const M = S.model, pm = (V || S.calc).projMonth;
   return chartLines(pids.map(p => [p, M.projects[p].project_name, projColourOf(p)]),
-    (p, k) => C.projMonth.get(p+"|"+k) || 0,
+    (p, k) => pm.get(p+"|"+k) || 0,
     {aria:"Monthly resource, one line per project",
-     empty:"No project draws resource inside this horizon."});
+     empty: V && V.narrowed
+       ? "No project draws resource the filters keep inside this horizon."
+       : "No project draws resource inside this horizon."});
 }
 /** `V` is the view the person tab draws (R-81) - personView(): each person's work on the
  *  projects and roles the filters keep. Without it, each person's whole load. */
@@ -448,8 +451,8 @@ function personLines(sids, V){
        : "Nobody draws resource inside this horizon."});
 }
 
-function chartStacked(pids){
-  const M = S.model, C = S.calc, G = grid();
+function chartStacked(pids, V){
+  const M = S.model, G = grid(), C = V || S.calc;     // the view's maps (R-82), named as the calc's
   const tot = {};
   for (const p of pids){ tot[p] = 0; for (const k of G) tot[p] += C.projMonth.get(p+"|"+k) || 0; }
   const order = pids.filter(p => tot[p] > 0.004).sort((a,b) => tot[b]-tot[a] || (a<b?-1:1));
@@ -530,8 +533,8 @@ const persName = sid => sid === REST ? "" : (S.model.people[sid] || {}).person_n
 /** Monthly demand, one stacked band per PERSON - the same figures the project chart above
  *  draws, cut the other way. The two totals agree month for month, because they are the
  *  same person-months summed along different axes. */
-function chartPeople(sids){
-  const M = S.model, C = S.calc, G = grid();
+function chartPeople(sids, V){
+  const M = S.model, G = grid(), C = V || S.calc;     // the view's maps (R-82), named as the calc's
   const LIMIT = 20;
   const {order, rest, any} = peopleOrder(sids, s => {
     let t = 0; for (const k of G) t += C.persMonth.get(s+"|"+k) || 0; return t;
@@ -614,13 +617,18 @@ function chartPeople(sids){
   return o.join("") + leg.join("");
 }
 
-function chartProjectUtil(pid){
-  const M = S.model, C = S.calc, G = grid();
-  const act = [...C.projMonth.values()].filter(v => v > 0.004);
+function chartProjectUtil(pid, V){
+  const M = S.model, G = grid();
+  /* The REFERENCE LINES are the whole portfolio's and the whole project's, as before - they
+     are a scale to read against, not part of the view. The BARS are the view (R-82): the
+     project's work the filters keep, split into the people kept; where that leaves part of
+     a month out, the pop-up says what the whole month is. */
+  const WH = S.calc, C = V || WH, narrowed = !!(V && V.narrowed);
+  const act = [...WH.projMonth.values()].filter(v => v > 0.004);
   const portAvg = act.length ? act.reduce((a,b)=>a+b,0) / act.length : 1;
   const upper = 2 * portAvg, lower = 0.5 * portAvg;
   const own = [];
-  for (const [k, v] of C.projMonth) if (k.startsWith(pid + "|") && v > 0.004) own.push(v);
+  for (const [k, v] of WH.projMonth) if (k.startsWith(pid + "|") && v > 0.004) own.push(v);
   const ownAvg = own.length ? own.reduce((a,b)=>a+b,0) / own.length : 0;
   const vals = G.map(k => C.projMonth.get(pid+"|"+k) || 0);
   const K = CHART.single, H = K.H, padL = K.padL, padR = K.padR;
@@ -677,8 +685,13 @@ function chartProjectUtil(pid){
           + periodLine(pid, k)
           + gapLine(pid, k)
           + `Total this month: <b>${fmt(total)} ${unitLabel()}</b>`
-          + `<span class="tr"> across ${bys.size} ${bys.size === 1 ? "person" : "people"} `
-          + `&#183; this project averages ${ownAvg.toFixed(2)}, an active project ${portAvg.toFixed(2)}</span>`;
+          + `<span class="tr"> across ${bys.size} ${bys.size === 1 ? "person" : "people"}`
+          + `${narrowed ? " in view" : ""} `
+          + `&#183; this project averages ${ownAvg.toFixed(2)}, an active project ${portAvg.toFixed(2)}</span>`
+          + (narrowed && (WH.projMonth.get(pid+"|"+k) || 0) - total > 0.004
+            ? `<br><span class="tr">${fmt(WH.projMonth.get(pid+"|"+k))} ${unitLabel()} for the whole `
+              + `project — the filters leave ${fmt((WH.projMonth.get(pid+"|"+k) || 0) - total)} of it out</span>`
+            : "");
       o.push(`<rect class="band" x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" `
         + `width="${w.toFixed(1)}" height="${Math.max(0.8, y1-y0).toFixed(1)}" `
         + `fill="${sid === REST ? "var(--other)" : persColourOf(sid)}" data-tip="${att(tip)}"`

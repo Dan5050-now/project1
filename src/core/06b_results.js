@@ -51,7 +51,8 @@ const CFG_AFFECTS = {
 /** Build every sheet of the results workbook.
  *
  *  `scope` is what the user is looking at: the months, the projects and the people the
- *  Overall tab currently has in view, and the words describing any filter. The export
+ *  Overall tab currently has in view, `keep` - which of their lines the filters keep, the
+ *  same test the screen's figures make (R-82) - and the words describing any filter. The export
  *  follows the screen deliberately - somebody who has filtered to one department and
  *  presses export means that department - and the ReadMe says so in full, so a file
  *  that left the building can still explain what it does and does not cover.
@@ -101,6 +102,9 @@ function buildResults(M, C, scope){
                    "estimation", "automatic_fte", "project_manual_total", "project_scale"]];
   for (const L of C.lines){
     if (!mset.has(L.month) || !projSet.has(L.project_id) || !persSet.has(L.person_id)) continue;
+    // The work the screen keeps, line by line (R-82) - a role filter too, which the two
+    // sets above cannot say: a person in view on a project in view in a role left out.
+    if (scope.keep && !scope.keep(L)) continue;
     const p = M.projects[L.project_id] || {}, who = M.people[L.person_id] || {};
     detail.push([
       label(L.month), iso(L.month), L.project_id, p.project_name ?? null,

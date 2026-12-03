@@ -40,7 +40,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.24"
+VERSION = "2.25"
 DATE = "2026-12-03"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
@@ -309,8 +309,12 @@ C = [
      "Clicking a person name reveals a row per project and role, in the same type-then-date order.",
      "REQ-DSH-01", K, "", "Unchanged."),
     ("O-10", "Overall", "[CHANGED] Project timeline (Gantt)",
-     "First panel on the tab. Duration under each name, bands gray unless the period is given a colour (R-59), milestone markers.",
-     "REQ-DSH-02, REQ-PRJ-05, REQ-DSH-10", "Change",
+     "First panel on the tab. Duration under each name, bands gray unless the period is given a colour (R-59), milestone markers. "
+     "[CHANGED v2.25, R-82] Drawn over the horizon's months, as the person's timeline is (S-08): a band or "
+     "marker outside it is not drawn and one across an edge stops at it, the project's own dates still under "
+     "its name; a project in view running wholly outside the horizon is left off, with a quiet line counting "
+     "it and naming Expand to all projects.",
+     "REQ-DSH-02, REQ-PRJ-05, REQ-DSH-10, REQ-DSH-43", "Change",
      "1. Add project duration (start date, end date, total month) under individual project name. "
      "2. Change color more intuitive. e.g. before start-up (Grey), Start-up (Red), Conduct (Green), "
      "Close-out (Orange), After close-out (Dark Grey). Information given when hovering over, should "
@@ -409,8 +413,26 @@ C = [
      "project or role filter is set. The Project timeline (S-08), Assignments (S-03), Weight "
      "overrides (S-11, S-04) and Monthly estimation (S-06) list what is in view, each with a "
      "quiet line counting what it leaves out and naming Expand to all projects and Reset "
-     "filters; a row being entered, or an assignment added on the tab in the session, stays.",
-     "REQ-DSH-42", A, "", "R-81."),
+     "filters; a row being entered, or an assignment added on the tab in the session, stays. "
+     "[CHANGED v2.25, R-82] Stated about work, with the person and department filters part of "
+     "it, and applied to the Overall tab and the project side too (O-20); any row changed or "
+     "added in the session stays.",
+     "REQ-DSH-42, REQ-DSH-43", A, "", "R-81, R-82."),
+    ("O-20", "Overall / Project tab", "[NEW v2.25] Every figure in view",
+     "The rule of the person tab (S-12), stated about work - one person on one project in one "
+     "role, kept when its project passes the project filters, its role the role filter and "
+     "its person the person and department filters - on the Overall tab, Source data "
+     "(project) and the project's card (P-10). The tiles, Monthly resource trend (O-11), the "
+     "two demand charts (O-06, O-08), Resource by project and by person (O-07, O-09) and what "
+     "they fold open to (O-07b, O-09b), and the project's Utilisation (P-06) are the kept work "
+     "over the horizon - narrow to one department and every project shows that department's "
+     "work on it, and the two tables still add up to one Total demand; with no filter set "
+     "nothing moves. Where the filters leave part of a project's month out its pointer says "
+     "what the whole is. The timelines and the print (O-10, O-18) are drawn over the horizon; "
+     "the project's milestones, periods and stated months (P-02, P-03, P-07) list what is in "
+     "it, counting the rest. Standard vs staffed (O-12) and the open issues are the project's "
+     "own, not narrowed. The results export (G-11) writes the same work.",
+     "REQ-DSH-43", A, "", "R-82."),
     ("S-04", "Person tab", "Override sub-table", "PersonPeriodWeight windows for the selected assignment.",
      "REQ-PSN-05", K, "", "Unchanged except for gaining the insert control (X-06)."),
     ("S-05", "Person tab", "Export visible table", "Current table to .xlsx.",
@@ -698,8 +720,24 @@ C = [
      "place the calculation would read - a period the project type has - shows a dot and a plus "
      "under the pointer, and a figure typed into it creates the row with the key the place "
      "stands for. A place the type never has offers nothing. Rows & editing still lists the "
-     "rows, with their notes and a delete for each.",
-     "REQ-DSH-31", A, "", "R-69."),
+     "rows, with their notes and a delete for each. [CHANGED v2.25, R-82] EVERY empty place "
+     "takes a figure: one under a period the line's type does not have says on its pointer "
+     "that the figure is kept, and used once a project of the type has that period - so a "
+     "column added for a plan's own period (A-09) can be filled on every line, not only the "
+     "one it came from.",
+     "REQ-DSH-31", A, "", "R-69, R-82."),
+    ("A-09", "Assumptions tab", "[NEW v2.25] + Row and + Column on the matrices",
+     "Over each figure matrix - Standard period FTE for project types (A-01), Role factors "
+     "(A-02) and Role factors - Others (A-02b) - two buttons and a hint. + Row opens a small "
+     "dialog for the line the matrix has no figures for: the type (clinical or Others, as the "
+     "matrix is), the phase, the work scope ('any scope' included) and, for a role factor, the "
+     "role - picked from the plan's lists or typed. + Column asks for a period, with a tick to "
+     "put a name the plan does not list on its period list in the same step (a change waiting "
+     "to be saved). The new line is drawn after the others, marked 'added here', every place "
+     "in it ready for a figure and the caret in its first; it is kept once a figure is typed "
+     "into it, and until then goes on Leave without change or when another plan is opened. A "
+     "line the matrix already has is refused with a line saying so.",
+     "REQ-DSH-31", A, "", "R-82."),
     ("O-19", "Overall / Person tab", "[NEW v2.23] The project's status beside its name",
      "The project's status, as written on its row, beside its name: an outlined mark with a dot "
      "in the colour of its kind - planned, active, on hold, completed, anything else - on the "
@@ -721,8 +759,10 @@ C = [
      "With nothing to print it says so and opens no dialog. [CHANGED v2.18, R-74] Printed "
      "from a document of its own in a frame out of sight, holding the timeline and nothing "
      "else - the page is never touched, so the dialog's preview cannot become the whole "
-     "Overall tab when it is redrawn.",
-     "REQ-DSH-40", A, "", "R-73, R-74."),
+     "Overall tab when it is redrawn. [CHANGED v2.25, R-82] The projects the timeline draws - "
+     "in view and reaching into the horizon - over the horizon's months: 'Dates covered' is "
+     "the horizon, a band across an edge stops at it, a milestone outside it is not printed.",
+     "REQ-DSH-40, REQ-DSH-43", A, "", "R-73, R-74, R-82."),
     ("O-17", "Overall", "[NEW v2.13] Names open their cards",
      "In Resource by project and Resource by person a project's or a person's name - on its "
      "own row and on the rows folded under another - is a link to its card, where it can be "
@@ -748,8 +788,12 @@ C = [
      "Project row. Change team, Back, Previous and Next in the table's order (arrow keys too), "
      "and Show on Source data (project). [CHANGED v2.13, R-69] No longer read-only - see E-07: "
      "the record's fields come first, then the team, the milestones and the periods, all "
-     "editable, then the charts and the open issues.",
-     "REQ-DSH-25", A, "", "R-67."),
+     "editable, then the charts and the open issues. [CHANGED v2.25, R-82] In view, as the "
+     "person's card is (O-20): 'Team in view', this month only inside the horizon, the figures "
+     "and the Monthly resource chart the work the filters keep, the team the assignments in "
+     "view, the milestones and periods those in the horizon - each list counting what it "
+     "leaves out - and the timeline over the horizon. The open issues are the project's own.",
+     "REQ-DSH-25, REQ-DSH-43", A, "", "R-67, R-82."),
     ("S-09", "Person tab", "[NEW v2.11] Person card",
      "The same page for one person: name, identifier, department, usual role and capacity; "
      "six headline figures - projects, this month against the floor and ceiling, average a "

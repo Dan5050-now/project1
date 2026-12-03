@@ -23,8 +23,9 @@ What is checked, with the fault put back where a guard could pass without workin
     and a person's capacity change in place.
   * Matrices: every figure is the cell over its own row; a change moves the standard the
     calculation reads; text is refused; an empty place - made by deleting a row - offers
-    to create it with the same key, and Leave without change takes it away again; a
-    place the type never has (a clinical type's Planning) offers nothing; no value list.
+    to create it with the same key, and Leave without change takes it away again; since
+    R-82 a place the type never has (a clinical type's Planning) is offered too, and its
+    tip says so; no value list.
   * Overall: the names open cards, and the row still folds open from anywhere else.
   * Data issues: every finding is listed and nothing else but allocation; the count on
     the tab is what is open and worth a look, red while anything must be fixed; levels,
@@ -260,19 +261,21 @@ with sync_playwright() as p:
     check(pg.evaluate("c => S.model.raw.PeriodFTEStandard.find(x => x.__row === c.row).standard_fte", cell)
           == 7.77 and "rejected" in pg.evaluate("el('banner').textContent"),
           "text that is not a figure is refused and the figure put back")
-    bad = pg.evaluate("""() => [...document.querySelectorAll("#t-gen td.mk")].filter(td => {
-        const k = JSON.parse(td.dataset.keys);
-        return !(CLINICAL_TYPES.has(k.project_type) ? CLINICAL_PERIODS : OTHER_PERIODS)
-          .includes(k.period_name); }).length""")
-    check(bad == 0, "no empty place is offered for a period the type never has")
-    held = pg.evaluate("""() => { const t = document.querySelector("#t-gen [data-panel='gen-pws'] table.grid-t");
-        const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
-        let n = 0;
-        for (const tr of t.querySelectorAll('tbody tr')) [...tr.children].forEach((td, i) => {
-          if (OTHER_PERIODS.includes(heads[i]) && td.matches('td.z:not(.mk)') && /CT/.test(tr.textContent)) n++; });
-        return n; }""")
-    check(held > 0, "   (those places are there - a clinical type's Planning, Develop, Close - and offer "
-          "only a dot, so the check above can fail)", f"{held} held back")
+    # R-82 turned this round. R-69 held back the places for a period the type never has,
+    # so a column added for a plan's own period took a figure only on the line it came
+    # from. Now EVERY empty place takes a figure, and one the type does not use says so.
+    dead = pg.evaluate("""() => [...document.querySelectorAll(
+        "#t-gen [data-panel='gen-pws'] table.grid-t tbody td.z")].filter(td => !td.isContentEditable).length""")
+    check(dead == 0, "EVERY EMPTY PLACE IN THE MATRIX TAKES A FIGURE (R-82; R-69 held some back)",
+          f"{dead} places offer only a dot")
+    foreign = pg.evaluate("""() => [...document.querySelectorAll("#t-gen [data-panel='gen-pws'] td.mk")]
+        .filter(td => { const k = JSON.parse(td.dataset.keys);
+          return !periodOrder(S.model, k.project_type).includes(k.period_name); })
+        .map(td => td.dataset.tip || '')""")
+    check(len(foreign) > 0 and all("is not one of the periods" in t for t in foreign),
+          "   and a place for a period the type does not have - a clinical type's Planning - "
+          "is offered too, and its tip says the figure waits for a project with that period",
+          f"{len(foreign)} such places")
     pg.evaluate("discardEdits()")
     pg.wait_for_timeout(800)
     gone = pg.evaluate("""() => { const r = S.model.raw.PeriodFTEStandard.find(x =>

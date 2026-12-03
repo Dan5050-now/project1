@@ -130,9 +130,46 @@ ISSUE_NOTES = {
         "S-11 (the overrides for all assignments, kept) and O-19 (the status beside a project's name) are new; S-10 and G-14 amended (R-79).",
     "PRAP_UI_Component_List_v2.24.xlsx":
         "S-12 (every section of the person tab in view) is new; S-08, S-09 and O-19 amended - the person's timeline in view, the card in view with each assignment's project status (R-81).",
+    "PRAP_UI_Component_List_v2.25.xlsx":
+        "O-20 (every figure of the Overall tab and the project side in view) and A-09 (+ Row and + Column on the matrices) are new; O-10, O-18, P-10, S-12 and A-06 amended (R-82).",
 }
 
 RELEASES = {
+    "1.80": {
+        "change": "R-82",
+        "changed": ("The rule of 1.79 now runs the whole page. It is stated about work - one "
+                        "person on one project in one role, kept when its project, its role and "
+                        "its person pass the filters - and the Overall tab, Source data (project) "
+                        "and the project's card follow it: every figure is the kept work over the "
+                        "horizon, so narrowed to one department each project shows that "
+                        "department's work and the two Resource tables still add up to one Total "
+                        "demand; the timelines and the printed timeline are drawn over the "
+                        "horizon; the project's milestones, periods, stated months and the card's "
+                        "team list what is in it, each saying how many it leaves out. On General "
+                        "assumptions, each figure matrix has + Row and + Column - a new period "
+                        "can go on the plan's period list in the same step - and every empty "
+                        "place in a matrix takes a figure."),
+        "limited": ("The alarms are not narrowed: Off their standard, Standard vs staffed, the "
+                        "not-staffed months and a project's open issues are the whole project's, "
+                        "whatever the person, role and department filters say. The over- and "
+                        "under-allocation tiles count the kept work, so a month over the ceiling "
+                        "only with work the filters leave out is not counted there (Data issues "
+                        "still lists every person's whole load). The team table's 'Their whole "
+                        "load' column stays each person's whole load. A row or column added to a "
+                        "matrix is a view until a figure is typed into it - it is not saved, and "
+                        "goes on Leave without change or when another plan is opened. The value "
+                        "lists matrix is unchanged. Nothing is recalculated and no file changes: "
+                        "with no filter set every figure is what it was."),
+        "considered": ("Applying the filters to a project's figures through its people was the "
+                           "only way the two Overall tables could keep reconciling under a person "
+                           "or department filter - narrowing only who is listed left a project "
+                           "row carrying work the person table no longer showed. A row changed in "
+                           "the session is never hidden by the view, so typing a date outside the "
+                           "horizon cannot make the row vanish under the caret. A figure typed "
+                           "under a period the row's type does not have is kept and said to be "
+                           "unused until a project has that period, rather than refused - R-69's "
+                           "refusal is what made a new column fillable on one line only."),
+    },
     "1.79": {
         "change": "R-81",
         "changed": ("The horizon and the filters apply to every section of the person tab - "

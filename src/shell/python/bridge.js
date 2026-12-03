@@ -868,6 +868,7 @@
       .map(([k, set]) => `${FILTER_LABEL[k] || k}: ${[...set].join(", ")}`);
     const sheets = buildResults(M, C, {
       months, projects: activeProjects(), people: activePeople(),
+      keep: L => cellKept(L.project_id, L.person_id, L.role_name),
       filters: named.join(" · "), fileName: S.fileName,
       stamp: new Date().toISOString().slice(0, 16).replace("T", " "),
     });

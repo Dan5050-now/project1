@@ -39,7 +39,11 @@ const S = {
   baseFindings:[],
   // What the last import changed about the SETTINGS, as opposed to the plan.
   cfgChanges:[],
-  genView:{pws:"matrix", rf:"matrix", lists:"matrix", prule:""},   // prule: the type shown (R-70)
+  genView:{pws:"matrix", rf:"matrix", lists:"matrix", prule:"",    // prule: the type shown (R-70)
+           /* Rows and columns added in a matrix that have no figure yet (R-82), by matrix:
+              {pws|rfc|rfo: {rows:[key columns...], cols:[period names]}}. A view, not data -
+              a row with no figure is nothing to keep - so it goes with the plan on a load. */
+           mx:{}},
   /* PER-COLUMN filters on the editable tables: sheet -> column -> Set of kept values.
      Separate from S.f above, which is the horizon-wide filter bar and narrows the whole
      page. These narrow ONE TABLE, the way a spreadsheet's column filter does, and they
@@ -113,14 +117,17 @@ function activeProjects(){
   }
   return out;
 }
+/* Who is on a project in view: the person and department filters pass them, and at least
+   ONE of their assignments is kept - its project, its role and its person all passing
+   (R-82; it used to be any assignment on an active project and any assignment in a kept
+   role, which two different assignments could answer between them). */
 function activePeople(){
-  const M = S.model, projs = new Set(activeProjects()), out = [];
+  const M = S.model, out = [], has = new Set();
+  for (const a of M.assignments) if (asgKept(a)) has.add(a.person_id);
   for (const [sid, p] of Object.entries(M.people)){
     if (!anyOf(S.f.pers, sid)) continue;
     if (!anyOf(S.f.dept, p.department)) continue;
-    if (S.f.role.size && !M.assignments.some(a => a.person_id === sid && S.f.role.has(a.role_name)))
-      continue;
-    if (!M.assignments.some(a => a.person_id === sid && projs.has(a.project_id))) continue;
+    if (!has.has(sid)) continue;
     out.push(sid);
   }
   return out;
@@ -159,11 +166,34 @@ function listedPeople(){
 
    What a filter can never do is hide a row somebody is still entering: an assignment whose
    project cannot be found yet, or with no role yet, is kept - otherwise the row being typed
-   would vanish at the moment it was half-finished, with nothing saying why. */
+   would vanish at the moment it was half-finished, with nothing saying why.
 
-/** Whether the filters narrow a person's WORK, not only who is listed. */
+   AND THE SAME RULE EVERYWHERE (R-82). Asked for from the field: the Overall tab and the
+   project side - Source data (project) and the project's card - follow it too. So the
+   rule is stated once, about a piece of WORK - one person on one project in one role -
+   and every figure is read through it: the work is kept when its project passes the
+   project filters, its role the role filter and its person the person and department
+   filters. A project's month is then the kept work on it (narrow to one department and a
+   project shows that department's share of it), a person's month the kept work they do,
+   and the two tables add up to the same total again under any filter. The ALARMS are not
+   narrowed: what is off its standard, or not staffed, is a fact about the whole project
+   and is counted as before (R-53). And A ROW CHANGED OR ADDED IN THIS SESSION is never
+   hidden by the view - typing a date outside the horizon into a row must not make the row
+   vanish under the caret. */
+
+/** Whether the filters narrow anybody's WORK - the figures - not only who is listed. */
 const workNarrowed = () => !!(S.f.type.size || S.f.phase.size || S.f.out.size
+  || S.f.status.size || S.f.proj.size || S.f.role.size || S.f.pers.size || S.f.dept.size);
+/** Whether a project or role filter is set - what narrows the person tab's list of people
+ *  to those with work kept (the person and department filters narrow it themselves). */
+const projRoleNarrowed = () => !!(S.f.type.size || S.f.phase.size || S.f.out.size
   || S.f.status.size || S.f.proj.size || S.f.role.size);
+/** A person the person and department filters keep. */
+const personKept = sid => anyOf(S.f.pers, sid)
+  && anyOf(S.f.dept, (S.model.people[sid] || {}).department);
+/** One person's work on one project in one role, kept by every filter (R-82). */
+const cellKept = (pid, sid, role) => projectKept(pid) && personKept(sid)
+  && (String(role ?? "").trim() === "" || anyOf(S.f.role, role));
 
 /** The horizon as two dates: the first day of From and the last day of To, in UTC like every
  *  date the model holds. */
@@ -187,11 +217,38 @@ function spanInHorizon(s, e){
   return s <= h1 && e >= h0;
 }
 
-/** An assignment the project and role filters keep. */
+/** An assignment the filters keep: its project, its role and its person (R-82 added the
+ *  person, which on the person tab is always one the filters list). */
 function asgKept(a){
   if (!S.model.projects[a.project_id]) return true;           // still being entered
   if (!projectKept(a.project_id)) return false;
+  if (S.model.people[a.person_id] && !personKept(a.person_id)) return false;
   return String(a.role_name ?? "").trim() === "" || anyOf(S.f.role, a.role_name);
+}
+/** Whether a project's own months - its periods, else its dates - reach into the horizon. */
+function projReaches(pid){
+  const M = S.model, pr = M.projects[pid];
+  if (!pr) return true;
+  const [s, e] = projectWindow(M, pr);
+  return spanInHorizon(s, e);
+}
+/** The rows changed or added in this session - since the plan was opened or last exported
+ *  - as 'sheet|row'. The view never hides one of them (R-82). */
+function touchedRows(){
+  const out = new Set();
+  for (const k of S.editedCells){
+    const [sheet, row] = k.split("|");
+    out.add(sheet + "|" + row);
+  }
+  return out;
+}
+/** A row the view must leave on screen whatever it says of it: one still being entered,
+ *  one with no key yet, one changed or added in this session, or an assignment added on the
+ *  tab (R-81). `T` is touchedRows(), worked out once by the caller. */
+function stickyRow(sheet, r, T){
+  return !!(r.__new || T.has(sheet + "|" + r.__row)
+    || (KEY_COL[sheet] && !hasKey(sheet, r))
+    || (sheet === "Assignment" && S.newKeys.has(r.assignment_id)));
 }
 /** Kept, and its months - its own dates, or its project's where it leaves one open
  *  (REQ-CAL-15) - reach into the horizon. */
@@ -203,18 +260,27 @@ function asgInView(a){
   return spanInHorizon(s, e);
 }
 
-/** A person's months as the filters see them: `persMonth` (person|month -> FTE) and
- *  `persProj` (person|month -> project -> FTE) over the assignments kept, for the months of
- *  the horizon - the two maps the person charts read. Built once per filter setting and
- *  calculation; with nothing narrowing the work, the calculation's own maps. */
+/** The months as the filters see them - the maps every chart and table reads (R-81, R-82):
+ *  `projMonth` (project|month), `persMonth` (person|month), `persProj` (person|month ->
+ *  project -> FTE), `projPers` (project|month -> person -> FTE) and `who` (project|month ->
+ *  [person, role]), over the work kept, for the months of the horizon. Built once per filter
+ *  setting and calculation; with nothing narrowing the work, the calculation's own maps. */
 let PVIEW = null;
-function personView(){
+function workView(){
   const C = S.calc, M = S.model;
-  if (!workNarrowed()) return {persMonth: C.persMonth, persProj: C.persProj, narrowed: false};
+  if (!workNarrowed())
+    return {projMonth: C.projMonth, persMonth: C.persMonth, persProj: C.persProj,
+            projPers: C.projPers, who: C.who, narrowed: false};
   const sig = `${S.from}|${S.to}|` + Object.entries(S.f).map(([k, s]) => k + ":" + [...s].sort().join(","))
     .join(";");
   if (PVIEW && PVIEW.calc === C && PVIEW.sig === sig) return PVIEW.v;
-  const G = grid(), persMonth = new Map(), persProj = new Map(), done = new Set();
+  const G = grid(), projMonth = new Map(), persMonth = new Map(), persProj = new Map(),
+        projPers = new Map(), who = new Map(), done = new Set();
+  const add = (map, k, v) => map.set(k, (map.get(k) || 0) + v);
+  const addIn = (map, k, sub, v) => {
+    if (!map.has(k)) map.set(k, new Map());
+    add(map.get(k), sub, v);
+  };
   for (const a of M.assignments){
     if (!asgKept(a)) continue;
     // A cell holds every row of one person on one project in one role, so each such
@@ -224,25 +290,30 @@ function personView(){
     done.add(t);
     for (const k of G){
       const v = C.cell.get(t + "|" + k);
+      if (v === undefined) continue;
+      const pk = a.person_id + "|" + k, qk = a.project_id + "|" + k;
+      if (!who.has(qk)) who.set(qk, []);
+      who.get(qk).push([a.person_id, a.role_name]);
       if (!v) continue;
-      const pk = a.person_id + "|" + k;
-      persMonth.set(pk, (persMonth.get(pk) || 0) + v);
-      if (!persProj.has(pk)) persProj.set(pk, new Map());
-      const m = persProj.get(pk);
-      m.set(a.project_id, (m.get(a.project_id) || 0) + v);
+      add(projMonth, qk, v);
+      add(persMonth, pk, v);
+      addIn(persProj, pk, a.project_id, v);
+      addIn(projPers, qk, a.person_id, v);
     }
   }
-  PVIEW = {calc: C, sig, v: {persMonth, persProj, narrowed: true}};
+  PVIEW = {calc: C, sig, v: {projMonth, persMonth, persProj, projPers, who, narrowed: true}};
   return PVIEW.v;
 }
+/** The name it had while only the person side read it (R-81). */
+const personView = workView;
 
 /** Everyone the person tab lists: listedPeople(), and - once a project or role filter
  *  narrows the work - only those with an assignment it keeps. Somebody with no assignment
- *  at all is listed while nothing narrows the work, so a person just entered can be given
- *  their first one. */
+ *  at all is listed while no project or role filter is set, so a person just entered can be
+ *  given their first one. */
 function tabPeople(){
   const base = listedPeople();
-  if (!workNarrowed()) return base;
+  if (!projRoleNarrowed()) return base;
   const has = new Set();
   for (const a of S.model.assignments) if (asgKept(a)) has.add(a.person_id);
   return base.filter(s => has.has(s));
@@ -255,6 +326,14 @@ function outOfViewNote(n, one, many){
   return `<p class="note oov">${n} ${n === 1 ? `${one} is` : `${many} are`} outside the horizon `
     + `or the filters above, and not shown. <strong>Expand to all projects</strong> widens the `
     + `horizon to every month the plan draws; <strong>Reset filters</strong> clears the filters.</p>`;
+}
+/** The same line for a timeline, which leaves off a project in view that runs wholly
+ *  outside the horizon (R-82): it has nothing to draw there. */
+function notDrawnNote(n, lead){
+  if (!n) return "";
+  return `<p class="note oov">${lead || `${n} project${n === 1 ? " in view runs" : "s in view run"}`} `
+    + `wholly outside the horizon and ${n === 1 ? "is" : "are"} not drawn. <strong>Expand to all `
+    + `projects</strong> widens the horizon to every month the plan draws.</p>`;
 }
 /* WHAT AN EXPORTED FILE IS CALLED (R-56). The date AND the local time, so two exports
    made the same day do not share a name and a folder listed by name lists them in the

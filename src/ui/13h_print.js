@@ -54,15 +54,11 @@ function ptlFilters(){
 function timelinePrintHTML(pids){
   const M = S.model, C = S.calc;
   const rows = pids.filter(p => M.projects[p]);
-  let lo = Infinity, hi = -Infinity;
-  for (const p of rows){
-    const pr = M.projects[p];
-    if (pr.start_date) lo = Math.min(lo, pr.start_date.getTime());
-    if (pr.end_date) hi = Math.max(hi, pr.end_date.getTime());
-  }
-  if (!rows.length || !isFinite(lo) || !isFinite(hi)) return "";
-  // Whole months either side, so the scale starts and ends on a month's edge.
-  const a = new Date(lo), z = new Date(hi);
+  if (!rows.length) return "";
+  /* OVER THE HORIZON, as the timeline on screen is drawn (R-82): the scale is the horizon's
+     months, a band or a marker outside them is not printed and one across an edge stops at
+     it. The dates under each name stay the project's own. */
+  const [a, z] = horizonDates();
   const t0 = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1);
   const t1 = Date.UTC(z.getUTCFullYear(), z.getUTCMonth() + 1, 1);
   const W = PTL.W, x = t => ((t - t0) / (t1 - t0)) * W;
@@ -113,7 +109,9 @@ function timelinePrintHTML(pids){
     for (const xx of yearLines) g.push(`<line class="pb-year" x1="${f(xx)}" y1="0" x2="${f(xx)}" y2="${H}"/>`);
     for (const s of (M.periods[p] || [])){
       if (!s.period_start || !s.period_end) continue;
-      const x0 = x(s.period_start.getTime()), x1 = x(s.period_end.getTime() + DAY);
+      const b0 = Math.max(t0, s.period_start.getTime()), b1 = Math.min(t1, s.period_end.getTime() + DAY);
+      if (b1 <= b0) continue;                              // outside the horizon (R-82)
+      const x0 = x(b0), x1 = x(b1);
       const w = Math.max(1.2, x1 - x0 - 0.8);
       const look = periodBandStyle(s, wmax);
       if (look.hl) perUsed.add(look.hl);
@@ -126,7 +124,7 @@ function timelinePrintHTML(pids){
     }
     for (const [nm, dates] of Object.entries(M.milestones[p] || {}))
       for (const d of dates){
-        if (!d) continue;
+        if (!d || d.getTime() < t0 || d.getTime() >= t1) continue;
         const xx = x(d.getTime()), key = KEY_MILESTONES.has(nm);
         const hl = (M.msHighlight[p] || {})[`${nm}|${ymd(d)}`] || "";
         if (hl) hlUsed.add(hl);
@@ -278,10 +276,11 @@ function ptlFrame(){
 
 function printTimeline(){
   if (!S.model) return;
-  const html = timelinePrintDocument(activeProjects().slice().sort(byRank));
+  // The projects the timeline on screen draws: in view, and reaching into the horizon (R-82).
+  const html = timelinePrintDocument(activeProjects().filter(projReaches).sort(byRank));
   if (!html){
-    showBanner("bad", "Nothing to print — no project matches the current filters, or the "
-      + "projects that do carry no dates. Reset the filters, or give the projects their dates.");
+    showBanner("bad", "Nothing to print — no project matches the current filters inside the "
+      + "horizon. Reset the filters, or press Expand to all projects.");
     return;
   }
   const fr = ptlFrame(), doc = fr.contentDocument;

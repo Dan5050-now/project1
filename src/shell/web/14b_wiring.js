@@ -384,6 +384,13 @@ document.addEventListener("click", e => {
     if (b) b.focus({preventScroll:true});
     return;
   }
+  // + Row and + Column on an assumption matrix (R-82).
+  const mxa = e.target.closest("[data-mxadd]");
+  if (mxa){
+    const [id, what] = mxa.dataset.mxadd.split("|");
+    openMxAdd(id, what);
+    return;
+  }
   const vt = e.target.closest("[data-setview]");
   if (vt){
     const [id, mode] = vt.dataset.setview.split("|");

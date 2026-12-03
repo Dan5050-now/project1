@@ -787,6 +787,19 @@ table{border-collapse:collapse;width:100%;font-size:var(--t-md)}
 .grid-t td.mk:focus:empty::before{content:""}
 .grid-t td.mx.edited{box-shadow:inset 0 0 0 2px var(--warn)}
 .grid-t td.mx.z:empty::before{content:"\00B7"}
+/* + Row and + Column above a matrix, and the lines they add (R-82): a dashed accent edge on
+   a line or column that has no figure yet, which goes the moment one is typed. */
+.mxtools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.mxtools .mxhint{color:var(--ink2);font-size:var(--t-xs);margin-left:6px}
+.grid-t tr.mxnew th.rh{box-shadow:inset 3px 0 0 var(--accent)}
+.grid-t tr.mxnew td{outline:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:-3px}
+.grid-t th.mxnew{color:var(--accent);border-bottom:2px dashed var(--accent)}
+.grid-t .mxnewtag{color:var(--accent);font-style:italic}
+#mxdlg .mxform{display:flex;flex-direction:column;gap:10px;min-width:420px}
+#mxdlg .mxform label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:var(--t-sm)}
+#mxdlg .mxform label.mxlist{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}
+#mxdlg .mxform select,#mxdlg .mxform input:not([type=checkbox]){font:inherit;font-weight:400}
+#mxdlg p.note.bad{color:var(--crit)}
 td.over{background:var(--overbg);color:var(--crit);font-weight:590}
 td.under{background:var(--underbg);color:var(--underink);font-weight:590}
 .grid-t tr.grand th,.grid-t tr.grand td{font-weight:620;border-top:1.5px solid var(--base)}

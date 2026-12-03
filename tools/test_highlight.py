@@ -45,6 +45,14 @@ def check(ok, label, detail=""):
         fails.append(label)
 
 
+def wide(pg):
+    """Expand to all projects: since R-82 every timeline is drawn over the horizon, and the
+    marks checked here must be in it whatever day this runs on."""
+    if pg.locator("#fAll").is_visible():
+        pg.click("#fAll")
+        pg.wait_for_timeout(700)
+
+
 def load(pg, path):
     """Load a workbook, saying yes if the page asks before replacing unsaved edits."""
     pg.set_input_files("input[type=file]", str(path))
@@ -52,6 +60,7 @@ def load(pg, path):
     if pg.evaluate("() => !!(document.getElementById('replace') || {}).open"):
         pg.click("#rpYes")
     pg.wait_for_timeout(2400)
+    wide(pg)
 
 
 def main():
@@ -66,6 +75,7 @@ def main():
         pg.wait_for_timeout(700)
         pg.set_input_files("input[type=file]", str(DUMMY))
         pg.wait_for_timeout(2500)
+        wide(pg)
 
         print("app/PRAP.html - a milestone marked in a colour")
 

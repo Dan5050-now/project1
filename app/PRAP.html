@@ -804,6 +804,19 @@ table{border-collapse:collapse;width:100%;font-size:var(--t-md)}
 .grid-t td.mk:focus:empty::before{content:""}
 .grid-t td.mx.edited{box-shadow:inset 0 0 0 2px var(--warn)}
 .grid-t td.mx.z:empty::before{content:"\00B7"}
+/* + Row and + Column above a matrix, and the lines they add (R-82): a dashed accent edge on
+   a line or column that has no figure yet, which goes the moment one is typed. */
+.mxtools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.mxtools .mxhint{color:var(--ink2);font-size:var(--t-xs);margin-left:6px}
+.grid-t tr.mxnew th.rh{box-shadow:inset 3px 0 0 var(--accent)}
+.grid-t tr.mxnew td{outline:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:-3px}
+.grid-t th.mxnew{color:var(--accent);border-bottom:2px dashed var(--accent)}
+.grid-t .mxnewtag{color:var(--accent);font-style:italic}
+#mxdlg .mxform{display:flex;flex-direction:column;gap:10px;min-width:420px}
+#mxdlg .mxform label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:var(--t-sm)}
+#mxdlg .mxform label.mxlist{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}
+#mxdlg .mxform select,#mxdlg .mxform input:not([type=checkbox]){font:inherit;font-weight:400}
+#mxdlg p.note.bad{color:var(--crit)}
 td.over{background:var(--overbg);color:var(--crit);font-weight:590}
 td.under{background:var(--underbg);color:var(--underink);font-weight:590}
 .grid-t tr.grand th,.grid-t tr.grand td{font-weight:620;border-top:1.5px solid var(--base)}
@@ -2256,7 +2269,7 @@ p.pwnone{margin:2px 0 4px}
 
 <script>
 "use strict";
-const APP_VERSION = "1.79";
+const APP_VERSION = "1.80";
 const SCHEMA_EXPECTED = 19;
 
 /* The controlled documents this build was written against (REQ-VC-01: plan,
@@ -2265,11 +2278,11 @@ const SCHEMA_EXPECTED = 19;
    tools/check_consistency.py - a provenance label nobody verifies is one that quietly
    goes stale, which is the whole failure mode it exists to prevent. */
 const BUILT_AGAINST = [
-  {what:"Development plan",       file:"PRAP_Development_Plan_v2.90.xlsx",          ver:"2.90",
+  {what:"Development plan",       file:"PRAP_Development_Plan_v2.91.xlsx",          ver:"2.91",
    status:"Baseline v2.0 APPROVED by Dan, 2026-08-02; v2.40 amends REQ-CAL-19 — a project-month IS its standard, and the people on it divide it"},
-  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.59.xlsx", ver:"1.59",
+  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.60.xlsx", ver:"1.60",
    status:"v1.0 APPROVED by Dan, 2026-08-02; v1.14 makes the month the demand and the people its shares — this document governs the code"},
-  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.24.xlsx",          ver:"2.24",
+  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.25.xlsx",          ver:"2.25",
    status:"v1.0 APPROVED by Dan, 2026-08-02 — Step 3 gate closed; v2.0 catches the list up with "
           + "R-13 to R-46, which added 22 components and made five of the old entries wrong; "
           + "v2.1 closes X-04 — row virtualisation is not built and, at the volume REQ-NFR-03 now "
@@ -6552,7 +6565,8 @@ const CFG_AFFECTS = {
 /** Build every sheet of the results workbook.
  *
  *  `scope` is what the user is looking at: the months, the projects and the people the
- *  Overall tab currently has in view, and the words describing any filter. The export
+ *  Overall tab currently has in view, `keep` - which of their lines the filters keep, the
+ *  same test the screen's figures make (R-82) - and the words describing any filter. The export
  *  follows the screen deliberately - somebody who has filtered to one department and
  *  presses export means that department - and the ReadMe says so in full, so a file
  *  that left the building can still explain what it does and does not cover.
@@ -6602,6 +6616,9 @@ function buildResults(M, C, scope){
                    "estimation", "automatic_fte", "project_manual_total", "project_scale"]];
   for (const L of C.lines){
     if (!mset.has(L.month) || !projSet.has(L.project_id) || !persSet.has(L.person_id)) continue;
+    // The work the screen keeps, line by line (R-82) - a role filter too, which the two
+    // sets above cannot say: a person in view on a project in view in a role left out.
+    if (scope.keep && !scope.keep(L)) continue;
     const p = M.projects[L.project_id] || {}, who = M.people[L.person_id] || {};
     detail.push([
       label(L.month), iso(L.month), L.project_id, p.project_name ?? null,
@@ -7181,7 +7198,11 @@ const S = {
   baseFindings:[],
   // What the last import changed about the SETTINGS, as opposed to the plan.
   cfgChanges:[],
-  genView:{pws:"matrix", rf:"matrix", lists:"matrix", prule:""},   // prule: the type shown (R-70)
+  genView:{pws:"matrix", rf:"matrix", lists:"matrix", prule:"",    // prule: the type shown (R-70)
+           /* Rows and columns added in a matrix that have no figure yet (R-82), by matrix:
+              {pws|rfc|rfo: {rows:[key columns...], cols:[period names]}}. A view, not data -
+              a row with no figure is nothing to keep - so it goes with the plan on a load. */
+           mx:{}},
   /* PER-COLUMN filters on the editable tables: sheet -> column -> Set of kept values.
      Separate from S.f above, which is the horizon-wide filter bar and narrows the whole
      page. These narrow ONE TABLE, the way a spreadsheet's column filter does, and they
@@ -7255,14 +7276,17 @@ function activeProjects(){
   }
   return out;
 }
+/* Who is on a project in view: the person and department filters pass them, and at least
+   ONE of their assignments is kept - its project, its role and its person all passing
+   (R-82; it used to be any assignment on an active project and any assignment in a kept
+   role, which two different assignments could answer between them). */
 function activePeople(){
-  const M = S.model, projs = new Set(activeProjects()), out = [];
+  const M = S.model, out = [], has = new Set();
+  for (const a of M.assignments) if (asgKept(a)) has.add(a.person_id);
   for (const [sid, p] of Object.entries(M.people)){
     if (!anyOf(S.f.pers, sid)) continue;
     if (!anyOf(S.f.dept, p.department)) continue;
-    if (S.f.role.size && !M.assignments.some(a => a.person_id === sid && S.f.role.has(a.role_name)))
-      continue;
-    if (!M.assignments.some(a => a.person_id === sid && projs.has(a.project_id))) continue;
+    if (!has.has(sid)) continue;
     out.push(sid);
   }
   return out;
@@ -7301,11 +7325,34 @@ function listedPeople(){
 
    What a filter can never do is hide a row somebody is still entering: an assignment whose
    project cannot be found yet, or with no role yet, is kept - otherwise the row being typed
-   would vanish at the moment it was half-finished, with nothing saying why. */
+   would vanish at the moment it was half-finished, with nothing saying why.
 
-/** Whether the filters narrow a person's WORK, not only who is listed. */
+   AND THE SAME RULE EVERYWHERE (R-82). Asked for from the field: the Overall tab and the
+   project side - Source data (project) and the project's card - follow it too. So the
+   rule is stated once, about a piece of WORK - one person on one project in one role -
+   and every figure is read through it: the work is kept when its project passes the
+   project filters, its role the role filter and its person the person and department
+   filters. A project's month is then the kept work on it (narrow to one department and a
+   project shows that department's share of it), a person's month the kept work they do,
+   and the two tables add up to the same total again under any filter. The ALARMS are not
+   narrowed: what is off its standard, or not staffed, is a fact about the whole project
+   and is counted as before (R-53). And A ROW CHANGED OR ADDED IN THIS SESSION is never
+   hidden by the view - typing a date outside the horizon into a row must not make the row
+   vanish under the caret. */
+
+/** Whether the filters narrow anybody's WORK - the figures - not only who is listed. */
 const workNarrowed = () => !!(S.f.type.size || S.f.phase.size || S.f.out.size
+  || S.f.status.size || S.f.proj.size || S.f.role.size || S.f.pers.size || S.f.dept.size);
+/** Whether a project or role filter is set - what narrows the person tab's list of people
+ *  to those with work kept (the person and department filters narrow it themselves). */
+const projRoleNarrowed = () => !!(S.f.type.size || S.f.phase.size || S.f.out.size
   || S.f.status.size || S.f.proj.size || S.f.role.size);
+/** A person the person and department filters keep. */
+const personKept = sid => anyOf(S.f.pers, sid)
+  && anyOf(S.f.dept, (S.model.people[sid] || {}).department);
+/** One person's work on one project in one role, kept by every filter (R-82). */
+const cellKept = (pid, sid, role) => projectKept(pid) && personKept(sid)
+  && (String(role ?? "").trim() === "" || anyOf(S.f.role, role));
 
 /** The horizon as two dates: the first day of From and the last day of To, in UTC like every
  *  date the model holds. */
@@ -7329,11 +7376,38 @@ function spanInHorizon(s, e){
   return s <= h1 && e >= h0;
 }
 
-/** An assignment the project and role filters keep. */
+/** An assignment the filters keep: its project, its role and its person (R-82 added the
+ *  person, which on the person tab is always one the filters list). */
 function asgKept(a){
   if (!S.model.projects[a.project_id]) return true;           // still being entered
   if (!projectKept(a.project_id)) return false;
+  if (S.model.people[a.person_id] && !personKept(a.person_id)) return false;
   return String(a.role_name ?? "").trim() === "" || anyOf(S.f.role, a.role_name);
+}
+/** Whether a project's own months - its periods, else its dates - reach into the horizon. */
+function projReaches(pid){
+  const M = S.model, pr = M.projects[pid];
+  if (!pr) return true;
+  const [s, e] = projectWindow(M, pr);
+  return spanInHorizon(s, e);
+}
+/** The rows changed or added in this session - since the plan was opened or last exported
+ *  - as 'sheet|row'. The view never hides one of them (R-82). */
+function touchedRows(){
+  const out = new Set();
+  for (const k of S.editedCells){
+    const [sheet, row] = k.split("|");
+    out.add(sheet + "|" + row);
+  }
+  return out;
+}
+/** A row the view must leave on screen whatever it says of it: one still being entered,
+ *  one with no key yet, one changed or added in this session, or an assignment added on the
+ *  tab (R-81). `T` is touchedRows(), worked out once by the caller. */
+function stickyRow(sheet, r, T){
+  return !!(r.__new || T.has(sheet + "|" + r.__row)
+    || (KEY_COL[sheet] && !hasKey(sheet, r))
+    || (sheet === "Assignment" && S.newKeys.has(r.assignment_id)));
 }
 /** Kept, and its months - its own dates, or its project's where it leaves one open
  *  (REQ-CAL-15) - reach into the horizon. */
@@ -7345,18 +7419,27 @@ function asgInView(a){
   return spanInHorizon(s, e);
 }
 
-/** A person's months as the filters see them: `persMonth` (person|month -> FTE) and
- *  `persProj` (person|month -> project -> FTE) over the assignments kept, for the months of
- *  the horizon - the two maps the person charts read. Built once per filter setting and
- *  calculation; with nothing narrowing the work, the calculation's own maps. */
+/** The months as the filters see them - the maps every chart and table reads (R-81, R-82):
+ *  `projMonth` (project|month), `persMonth` (person|month), `persProj` (person|month ->
+ *  project -> FTE), `projPers` (project|month -> person -> FTE) and `who` (project|month ->
+ *  [person, role]), over the work kept, for the months of the horizon. Built once per filter
+ *  setting and calculation; with nothing narrowing the work, the calculation's own maps. */
 let PVIEW = null;
-function personView(){
+function workView(){
   const C = S.calc, M = S.model;
-  if (!workNarrowed()) return {persMonth: C.persMonth, persProj: C.persProj, narrowed: false};
+  if (!workNarrowed())
+    return {projMonth: C.projMonth, persMonth: C.persMonth, persProj: C.persProj,
+            projPers: C.projPers, who: C.who, narrowed: false};
   const sig = `${S.from}|${S.to}|` + Object.entries(S.f).map(([k, s]) => k + ":" + [...s].sort().join(","))
     .join(";");
   if (PVIEW && PVIEW.calc === C && PVIEW.sig === sig) return PVIEW.v;
-  const G = grid(), persMonth = new Map(), persProj = new Map(), done = new Set();
+  const G = grid(), projMonth = new Map(), persMonth = new Map(), persProj = new Map(),
+        projPers = new Map(), who = new Map(), done = new Set();
+  const add = (map, k, v) => map.set(k, (map.get(k) || 0) + v);
+  const addIn = (map, k, sub, v) => {
+    if (!map.has(k)) map.set(k, new Map());
+    add(map.get(k), sub, v);
+  };
   for (const a of M.assignments){
     if (!asgKept(a)) continue;
     // A cell holds every row of one person on one project in one role, so each such
@@ -7366,25 +7449,30 @@ function personView(){
     done.add(t);
     for (const k of G){
       const v = C.cell.get(t + "|" + k);
+      if (v === undefined) continue;
+      const pk = a.person_id + "|" + k, qk = a.project_id + "|" + k;
+      if (!who.has(qk)) who.set(qk, []);
+      who.get(qk).push([a.person_id, a.role_name]);
       if (!v) continue;
-      const pk = a.person_id + "|" + k;
-      persMonth.set(pk, (persMonth.get(pk) || 0) + v);
-      if (!persProj.has(pk)) persProj.set(pk, new Map());
-      const m = persProj.get(pk);
-      m.set(a.project_id, (m.get(a.project_id) || 0) + v);
+      add(projMonth, qk, v);
+      add(persMonth, pk, v);
+      addIn(persProj, pk, a.project_id, v);
+      addIn(projPers, qk, a.person_id, v);
     }
   }
-  PVIEW = {calc: C, sig, v: {persMonth, persProj, narrowed: true}};
+  PVIEW = {calc: C, sig, v: {projMonth, persMonth, persProj, projPers, who, narrowed: true}};
   return PVIEW.v;
 }
+/** The name it had while only the person side read it (R-81). */
+const personView = workView;
 
 /** Everyone the person tab lists: listedPeople(), and - once a project or role filter
  *  narrows the work - only those with an assignment it keeps. Somebody with no assignment
- *  at all is listed while nothing narrows the work, so a person just entered can be given
- *  their first one. */
+ *  at all is listed while no project or role filter is set, so a person just entered can be
+ *  given their first one. */
 function tabPeople(){
   const base = listedPeople();
-  if (!workNarrowed()) return base;
+  if (!projRoleNarrowed()) return base;
   const has = new Set();
   for (const a of S.model.assignments) if (asgKept(a)) has.add(a.person_id);
   return base.filter(s => has.has(s));
@@ -7397,6 +7485,14 @@ function outOfViewNote(n, one, many){
   return `<p class="note oov">${n} ${n === 1 ? `${one} is` : `${many} are`} outside the horizon `
     + `or the filters above, and not shown. <strong>Expand to all projects</strong> widens the `
     + `horizon to every month the plan draws; <strong>Reset filters</strong> clears the filters.</p>`;
+}
+/** The same line for a timeline, which leaves off a project in view that runs wholly
+ *  outside the horizon (R-82): it has nothing to draw there. */
+function notDrawnNote(n, lead){
+  if (!n) return "";
+  return `<p class="note oov">${lead || `${n} project${n === 1 ? " in view runs" : "s in view run"}`} `
+    + `wholly outside the horizon and ${n === 1 ? "is" : "are"} not drawn. <strong>Expand to all `
+    + `projects</strong> widens the horizon to every month the plan draws.</p>`;
 }
 /* WHAT AN EXPORTED FILE IS CALLED (R-56). The date AND the local time, so two exports
    made the same day do not share a name and a folder listed by name lists them in the
@@ -8036,12 +8132,15 @@ function chartLines(items, valueAt, opts){
   return o.join("") + leg.join("");
 }
 
-function projectLines(pids){
-  const C = S.calc, M = S.model;
+/** `V` is workView() (R-82): each project's work the filters keep. Without it, the whole. */
+function projectLines(pids, V){
+  const M = S.model, pm = (V || S.calc).projMonth;
   return chartLines(pids.map(p => [p, M.projects[p].project_name, projColourOf(p)]),
-    (p, k) => C.projMonth.get(p+"|"+k) || 0,
+    (p, k) => pm.get(p+"|"+k) || 0,
     {aria:"Monthly resource, one line per project",
-     empty:"No project draws resource inside this horizon."});
+     empty: V && V.narrowed
+       ? "No project draws resource the filters keep inside this horizon."
+       : "No project draws resource inside this horizon."});
 }
 /** `V` is the view the person tab draws (R-81) - personView(): each person's work on the
  *  projects and roles the filters keep. Without it, each person's whole load. */
@@ -8055,8 +8154,8 @@ function personLines(sids, V){
        : "Nobody draws resource inside this horizon."});
 }
 
-function chartStacked(pids){
-  const M = S.model, C = S.calc, G = grid();
+function chartStacked(pids, V){
+  const M = S.model, G = grid(), C = V || S.calc;     // the view's maps (R-82), named as the calc's
   const tot = {};
   for (const p of pids){ tot[p] = 0; for (const k of G) tot[p] += C.projMonth.get(p+"|"+k) || 0; }
   const order = pids.filter(p => tot[p] > 0.004).sort((a,b) => tot[b]-tot[a] || (a<b?-1:1));
@@ -8137,8 +8236,8 @@ const persName = sid => sid === REST ? "" : (S.model.people[sid] || {}).person_n
 /** Monthly demand, one stacked band per PERSON - the same figures the project chart above
  *  draws, cut the other way. The two totals agree month for month, because they are the
  *  same person-months summed along different axes. */
-function chartPeople(sids){
-  const M = S.model, C = S.calc, G = grid();
+function chartPeople(sids, V){
+  const M = S.model, G = grid(), C = V || S.calc;     // the view's maps (R-82), named as the calc's
   const LIMIT = 20;
   const {order, rest, any} = peopleOrder(sids, s => {
     let t = 0; for (const k of G) t += C.persMonth.get(s+"|"+k) || 0; return t;
@@ -8221,13 +8320,18 @@ function chartPeople(sids){
   return o.join("") + leg.join("");
 }
 
-function chartProjectUtil(pid){
-  const M = S.model, C = S.calc, G = grid();
-  const act = [...C.projMonth.values()].filter(v => v > 0.004);
+function chartProjectUtil(pid, V){
+  const M = S.model, G = grid();
+  /* The REFERENCE LINES are the whole portfolio's and the whole project's, as before - they
+     are a scale to read against, not part of the view. The BARS are the view (R-82): the
+     project's work the filters keep, split into the people kept; where that leaves part of
+     a month out, the pop-up says what the whole month is. */
+  const WH = S.calc, C = V || WH, narrowed = !!(V && V.narrowed);
+  const act = [...WH.projMonth.values()].filter(v => v > 0.004);
   const portAvg = act.length ? act.reduce((a,b)=>a+b,0) / act.length : 1;
   const upper = 2 * portAvg, lower = 0.5 * portAvg;
   const own = [];
-  for (const [k, v] of C.projMonth) if (k.startsWith(pid + "|") && v > 0.004) own.push(v);
+  for (const [k, v] of WH.projMonth) if (k.startsWith(pid + "|") && v > 0.004) own.push(v);
   const ownAvg = own.length ? own.reduce((a,b)=>a+b,0) / own.length : 0;
   const vals = G.map(k => C.projMonth.get(pid+"|"+k) || 0);
   const K = CHART.single, H = K.H, padL = K.padL, padR = K.padR;
@@ -8284,8 +8388,13 @@ function chartProjectUtil(pid){
           + periodLine(pid, k)
           + gapLine(pid, k)
           + `Total this month: <b>${fmt(total)} ${unitLabel()}</b>`
-          + `<span class="tr"> across ${bys.size} ${bys.size === 1 ? "person" : "people"} `
-          + `&#183; this project averages ${ownAvg.toFixed(2)}, an active project ${portAvg.toFixed(2)}</span>`;
+          + `<span class="tr"> across ${bys.size} ${bys.size === 1 ? "person" : "people"}`
+          + `${narrowed ? " in view" : ""} `
+          + `&#183; this project averages ${ownAvg.toFixed(2)}, an active project ${portAvg.toFixed(2)}</span>`
+          + (narrowed && (WH.projMonth.get(pid+"|"+k) || 0) - total > 0.004
+            ? `<br><span class="tr">${fmt(WH.projMonth.get(pid+"|"+k))} ${unitLabel()} for the whole `
+              + `project — the filters leave ${fmt((WH.projMonth.get(pid+"|"+k) || 0) - total)} of it out</span>`
+            : "");
       o.push(`<rect class="band" x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" `
         + `width="${w.toFixed(1)}" height="${Math.max(0.8, y1-y0).toFixed(1)}" `
         + `fill="${sid === REST ? "var(--other)" : persColourOf(sid)}" data-tip="${att(tip)}"`
@@ -8583,8 +8692,11 @@ function projIssueControl(){
     + `</select></label>`;
 }
 
-function tableProjects(pids){
-  const M = S.model, C = S.calc, G = grid();
+function tableProjects(pids, V){
+  /* `V` is workView() (R-82): a project's month is its work the filters keep, and a row
+     folded open lists the people and roles kept. What the standard asks for with nobody on
+     it, and a month off its standard, are the PROJECT's - they are not narrowed. */
+  const M = S.model, G = grid(), W = S.calc, C = V ? {...W, projMonth: V.projMonth} : W;
   const man = manualMonths();
   const f = S.projIssue || "";
   const listed = pids.slice().sort(byRank).filter(pid => {
@@ -8675,7 +8787,7 @@ function tableProjects(pids){
       + `<span class="sub">${esc(pid)} &middot; starts ${ymd(M.projects[pid].start_date)}${usub}</span></th>`
       + `${tds}<td>${fmt(tot)}</td></tr>`);
     if (!open) continue;
-    const rows = M.assignments.filter(a => a.project_id === pid)
+    const rows = M.assignments.filter(a => a.project_id === pid && (!V || asgKept(a)))
       .sort((a,b) => (a.role_name||"").localeCompare(b.role_name||"") ||
                      (a.person_id||"").localeCompare(b.person_id||""));
     for (const a of rows){
@@ -8725,8 +8837,9 @@ function tableProjects(pids){
     + `<th>Total</th></tr></thead><tbody>${body.join("")}</tbody></table>`;
 }
 
-function tablePeople(sids){
-  const M = S.model, C = S.calc, G = grid();
+function tablePeople(sids, V){
+  // `V` is workView() (R-82): a person's month is the work the filters keep.
+  const M = S.model, G = grid(), W = S.calc, C = V ? {...W, persMonth: V.persMonth} : W;
   const listed = sids.slice().sort();
   let vmax = 0;
   for (const s of listed) for (const k of G) vmax = Math.max(vmax, C.persMonth.get(s+"|"+k) || 0);
@@ -8749,7 +8862,7 @@ function tablePeople(sids){
       + `<span class="sub">${esc(sid)}${cap!==null&&cap!==undefined?` &middot; capacity ${cap.toFixed(2)} FTE`:""}`
       + ` &middot; ${esc((M.people[sid]||{}).department || "")}</span></th>${tds}<td>${fmt(tot)}</td></tr>`);
     if (!open) continue;
-    const mine = M.assignments.filter(a => a.person_id === sid)
+    const mine = M.assignments.filter(a => a.person_id === sid && (!V || asgKept(a)))
       .sort((a,b) => byRank(a.project_id, b.project_id));
     for (const a of mine){
       let dt = 0;
@@ -9262,19 +9375,24 @@ const filterTable = (sheet, rows, cols, selKey, selVal, derived, lock) =>
 /* ============================================================ 11. tab rendering */
 
 function renderOverall(){
-  const M = S.model, C = S.calc, G = grid();
+  const M = S.model, G = grid();
   const pids = activeProjects(), sids = activePeople();
+  /* EVERY FIGURE IS THE WORK THE FILTERS KEEP (R-82), as on the person tab: a project's
+     month is its kept work, a person's month the kept work they do - so narrow to one
+     department and both tables are that department's work, and they still add up to the
+     same total. With no filter set this is the calculation's own maps and nothing moves. */
+  const V = workView();
   let total = 0, over = 0;
-  for (const p of pids) for (const k of G) total += C.projMonth.get(p+"|"+k) || 0;
+  for (const p of pids) for (const k of G) total += V.projMonth.get(p+"|"+k) || 0;
   for (const s of sids) for (const k of G){
-    const v = C.persMonth.get(s+"|"+k) || 0;
+    const v = V.persMonth.get(s+"|"+k) || 0;
     if (v > M.OVER) over++;
   }
   let runs = 0;
   for (const s of sids){
     let run = 0;
     for (const k of G){
-      const v = C.persMonth.get(s+"|"+k) || 0;
+      const v = V.persMonth.get(s+"|"+k) || 0;
       if (v > 0 && v < M.UNDER) run++;
       else { if (run >= M.MINM) runs++; run = 0; }
     }
@@ -9291,22 +9409,26 @@ function renderOverall(){
   const gshort = gaps.filter(r => r.dir === "short").length;
   const gover = gaps.filter(r => r.dir === "over").length;
   const gunst = gaps.filter(r => r.dir === "unstaffed").length;
+  const cut = V.narrowed ? " Only the work the filters keep is counted." : "";
   const tiles = [
     ["Projects in view", pids.length, `of ${Object.keys(M.projects).length} in the file`, "",
-     "Projects matching the current filters that draw resource somewhere in the horizon. Change the "
-     + "filters or the horizon and this moves."],
+     "Projects matching the current filters. Change the filters and this moves."],
     ["People in view", sids.length, `of ${Object.keys(M.people).length} in the file`, "",
-     "People holding at least one assignment on a project in view."],
+     "People the filters keep holding at least one assignment the filters keep."],
     ["Total demand", fmt(total), `${unitLabel()}-months over ${G.length} months`, "",
      `The sum of every monthly figure in view. One ${unitLabel()}-month is one person working a full `
-     + `month. Table A and table B are the same numbers aggregated differently, so their totals agree.`],
+     + `month. Table A and table B are the same numbers aggregated differently, so their totals agree.`
+     + cut],
     ["Over-allocated", over, `person-months above ${M.OVER.toFixed(2)} FTE`, "over",
      `How many person-months exceed the ceiling of ${M.OVER.toFixed(2)} FTE. The threshold is ABSOLUTE — `
-     + "it is not scaled by anyone's capacity."],
+     + "it is not scaled by anyone's capacity." + (V.narrowed ? " Counted on the work the filters "
+       + "keep (R-82) — a month over the ceiling only with the work they leave out is not counted "
+       + "here; Reset filters to count every person's whole load." : "")],
     ["Under-allocation runs", runs, `${M.MINM}+ months below ${M.UNDER.toFixed(2)} FTE`, "under",
      `Stretches of ${M.MINM} or more consecutive months below ${M.UNDER.toFixed(2)} FTE. Counted as RUNS, `
      + "not months — three separate amber cells would look like three problems. A month at zero breaks a "
-     + "run rather than continuing it: somebody with no assignments is unassigned, not under-allocated."],
+     + "run rather than continuing it: somebody with no assignments is unassigned, not under-allocated."
+     + cut],
     ["Off their standard", gaps.length, `${gshort} short &#183; ${gover} over`
      + (gunst ? ` &#183; ${gunst} not staffed` : "")
      + (greviewed ? ` &#183; &#10003; ${greviewed} reviewed` : ""),
@@ -9325,6 +9447,9 @@ function renderOverall(){
     + `<div class="ts">${s}</div></div>`).join("");
 
   const scope = `${G.length} months &#183; ${pids.length} project(s) &#183; ${sids.length} people`;
+  // The timeline is drawn over the horizon (R-82), so a project that runs wholly outside it
+  // has nothing to draw - it is left off, and said to be.
+  const tl = pids.filter(projReaches).sort(byRank);
   el("t-overall").innerHTML =
     `<div class="tiles">${tiles}</div>
     <div class="panel" data-panel="trend">
@@ -9333,11 +9458,13 @@ function renderOverall(){
       <p class="cap">One line per project, sharing one baseline. The stacked charts below say what
         each month's total is made of; only lines say whether a given project is rising or falling,
         because in a stack every band's baseline moves with the bands beneath it.
-        <strong>Hover any line</strong> for its total, mean and peak month.</p>
-      <div class="scrollx fit">${projectLines(pids)}</div></div>
+        ${V.narrowed ? "<strong>Each line is the project's work the filters keep</strong> — "
+          + "the people, roles and departments chosen above. " : ""}<strong>Hover any line</strong>
+        for its total, mean and peak month.</p>
+      <div class="scrollx fit">${projectLines(pids, V)}</div></div>
     <div class="panel" data-panel="timeline">
       <div class="phead"><h2>Project timeline</h2>
-        <span class="scope k">${pids.length} project(s)</span>
+        <span class="scope k">${tl.length} project(s)</span>
         <button class="btn tiny" data-act="printtl" data-tip="${att("<b>Print / PDF</b><br>The "
           + "projects the filters leave, landscape, with the heading and the years repeated at "
           + "the top of every page. Choose <b>Save as PDF</b> in the print dialog for a file.")}"
@@ -9348,14 +9475,18 @@ function renderOverall(){
         sets one. Shaded darker as the period weight rises. The two DB locks are red —
         they are what the period derivation hangs on. <strong>Hover any band or marker</strong> for detail.
         <strong>Print / PDF</strong> prints the same projects on landscape pages, the heading and
-        the years repeated at the top of each.</p>
-      <div class="scrollx xl">${chartGantt(pids.slice().sort(byRank))}</div></div>
+        the years repeated at the top of each. <strong>Drawn over the horizon</strong>,
+        ${isoOf(S.from)} to ${isoOf(S.to)}; the dates under each name are the project's own.</p>
+      <div class="scrollx xl">${chartGantt(tl, {window: horizonDates(),
+        note: `${tl.length} project(s) in view, drawn over the horizon ${isoOf(S.from)} to `
+          + `${isoOf(S.to)}, scrolling in both directions inside this panel.`})}</div>
+      ${notDrawnNote(pids.length - tl.length)}</div>
     <div class="panel" data-panel="stack-proj">
       <div class="phead"><h2>Monthly demand by project</h2>
         <span class="scope k">${scope}</span></div>
       <p class="cap">One band per project, ordered by total resource with the largest on the baseline.
         <strong>Hover any band</strong> for the project, its ${unitLabel()} that month and who is on it.</p>
-      <div class="scrollx xl">${chartStacked(pids)}</div></div>
+      <div class="scrollx xl">${chartStacked(pids, V)}</div></div>
     <div class="panel" data-panel="table-proj">
       ${/* STANDARD VS STAFFED OPENS FROM HERE (R-52). It was a panel of its own under the
             tiles; it belongs on this table, because every month it lists is a cell in this
@@ -9370,8 +9501,11 @@ function renderOverall(){
         Each project says how its figures are made — <span class="estb auto">Auto</span>
         from the standard, <span class="estb manual">Manual</span> stated by hand — and a
         month carrying a stated figure is marked &#9998;. <strong>Show</strong> narrows the
-        table to the projects with a problem in these months.</p>
-      <div class="scrollx xl">${tableProjects(pids)}</div></div>
+        table to the projects with a problem in these months.
+        ${V.narrowed ? `<strong>Each row is the project's work the filters keep.</strong> A month
+        marked off its standard, or not staffed, is the project's as a whole — those are counted
+        whatever the person, role and department filters say.` : ""}</p>
+      <div class="scrollx xl">${tableProjects(pids, V)}</div></div>
     <div class="panel" data-panel="stack-pers">
       <div class="phead"><h2>Monthly demand by person</h2>
         <span class="scope k">${scope}</span></div>
@@ -9380,14 +9514,16 @@ function renderOverall(){
         because they are the same person-months summed along different axes. A segment is outlined
         where that person's own month crosses the ${M.OVER.toFixed(2)} ceiling or the
         ${M.UNDER.toFixed(2)} floor. <strong>Hover any band</strong> for the projects behind it.</p>
-      <div class="scrollx xl">${chartPeople(sids)}</div></div>
+      <div class="scrollx xl">${chartPeople(sids, V)}</div></div>
     <div class="panel" data-panel="table-pers">
       <div class="phead"><h2>Resource by person</h2>
         <span class="scope k">${sids.length} people</span></div>
-      <p class="cap">Summed across every project. &#9650; above the ceiling, &#9660; below the floor.
+      <p class="cap">${V.narrowed ? "Summed across the work the filters keep (R-82) — set no "
+          + "filter to read each person's whole load." : "Summed across every project."}
+        &#9650; above the ceiling, &#9660; below the floor.
         <strong>Click a person's name</strong> to open their page; click anywhere else on
         the row (&#9656;) to expand it to their projects and roles.</p>
-      <div class="scrollx xl">${tablePeople(sids)}</div>
+      <div class="scrollx xl">${tablePeople(sids, V)}</div>
       <p class="note">Under-allocation is counted as a run of ${M.MINM} or more consecutive months, not
         per month — the run is what matters, a single quiet month is not.</p></div>`;
 }
@@ -9442,14 +9578,16 @@ function renderProjTab(){
   const rows = M.raw.Project.filter(r => keep.has(r.project_id) || r.__new
                                       || !hasKey("Project", r) || r.project_id === pid);
 
+  const V = workView();
   el("t-proj").innerHTML =
     `<div class="panel" data-panel="trend">
       <div class="phead"><h2>Monthly resource trend</h2>
         <span class="scope k">${grid().length} months &#183; ${pids.length} project(s)</span></div>
       <p class="cap">One line per project, so the project selected below can be read against the
-        others rather than on its own. <strong>Hover any line</strong> for its total, mean and
-        peak month.</p>
-      <div class="scrollx fit">${projectLines(pids)}</div></div>
+        others rather than on its own. ${V.narrowed ? "<strong>Each line is the project's work "
+        + "the filters keep</strong> — the people, roles and departments chosen above. " : ""}
+        <strong>Hover any line</strong> for its total, mean and peak month.</p>
+      <div class="scrollx fit">${projectLines(pids, V)}</div></div>
     <div class="panel" data-panel="projects">
       <div class="phead"><h2>Projects</h2>
         <span class="scope k">${rows.length} in the current filter</span></div>
@@ -9532,28 +9670,41 @@ function projDetail(pid){
      the click appeared to do nothing at all. Fall back to the panels a plan being typed
      from scratch uses, which are built for exactly this state. */
   if (!pr) return scratchProject(M.raw.Project.find(r => r.project_id === pid) || null);
-  const util = chartProjectUtil(pid);
+  /* IN VIEW, LIKE THE PERSON TAB (R-82): the utilisation chart is the project's work the
+     filters keep, the timeline is drawn over the horizon, and the milestones, periods and
+     stated months listed are the ones in the horizon - each list saying how many it leaves
+     out. A row being entered, or changed in this session, always stays. */
+  const V = workView(), T = touchedRows();
+  const util = chartProjectUtil(pid, V);
   // `|| m.__new` so a row the user just created is visible even before its parent key
   // is filled in. Seeding usually covers it; this covers the case where it cannot.
-  const ms = childrenOf(M.raw.Milestone, "project_id", pid)
+  const msAll = childrenOf(M.raw.Milestone, "project_id", pid)
     .sort((a,b) => (a.milestone_date||0) - (b.milestone_date||0));
+  const ms = msAll.filter(m => stickyRow("Milestone", m, T)
+    || !(m.milestone_date instanceof Date) || spanInHorizon(m.milestone_date, m.milestone_date));
+  const perAll = childrenOf(M.raw.ProjectPeriod, "project_id", pid);
+  const perRows = perAll.filter(x => stickyRow("ProjectPeriod", x, T)
+    || spanInHorizon(x.period_start, x.period_end));
   const per = (M.periods[pid] || []);
   const derived = per.some(p => p.__derived);
   return `<div class="panel" data-panel="proj-timeline">
       <div class="phead"><h2>Project timeline — ${esc(pr.project_name)}</h2>
-        <span class="scope k">${per.length} period(s) &#183; ${ms.length} milestone(s)</span></div>
+        <span class="scope k">${per.length} period(s) &#183; ${msAll.length} milestone(s)</span></div>
       <p class="cap">The same run-chart as the Overall tab, for this project alone: one band per
         period, in the default colour from <strong>Period colours</strong> (General
         assumptions) unless you choose another in <strong>Highlight</strong> in the Periods
         table below, gray where neither sets one, and shaded darker as the period weight
         rises, with every
         milestone marked. The two DB locks are red — they are what the period derivation hangs on.
-        <strong>Hover any band or marker</strong> for its dates, weight and average load.</p>
-      <div class="scrollx fit">${chartGantt([pid], {single:true,
+        <strong>Hover any band or marker</strong> for its dates, weight and average load.
+        <strong>Drawn over the horizon</strong>, ${isoOf(S.from)} to ${isoOf(S.to)}.</p>
+      ${projReaches(pid) ? `<div class="scrollx fit">${chartGantt([pid], {single:true,
+        window: horizonDates(),
         note:`${ymd(pr.start_date)} &#8594; ${ymd(pr.end_date)}`
            + (pr.total_period_months ? ` &middot; ${pr.total_period_months} months` : "")
-           + ` &middot; ${(M.periods[pid] || []).length} period(s). Edit the two tables below and `
-           + `this redraws.`})}</div></div>
+           + ` &middot; ${(M.periods[pid] || []).length} period(s), drawn over the horizon `
+           + `${isoOf(S.from)} to ${isoOf(S.to)}. Edit the two tables below and this redraws.`})}</div>`
+        : notDrawnNote(1, "This project runs")}</div>
     <div class="panel" data-panel="proj-util">
       <div class="phead"><h2>Utilisation — ${esc(pr.project_name)}</h2>
         <span class="scope k">${grid().length} months &#183; stacked by person</span>
@@ -9566,23 +9717,31 @@ function projDetail(pid){
         lines are <strong>relative</strong>: twice and half the average an active project draws across
         the portfolio (${util.portAvg.toFixed(2)} FTE), plus this project's own average over its full
         life (${util.ownAvg.toFixed(2)} FTE). They are context, not pass or fail.
-        <strong>Hover any segment</strong> for that person's role and share of the month.</p>
+        ${V.narrowed ? `<strong>Only the work the filters keep is stacked</strong> — the people,
+        roles and departments chosen above; where that leaves part of a month out, its pop-up
+        says what the whole month comes to. ` : ""}<strong>Hover any segment</strong> for that
+        person's role and share of the month.</p>
       <div class="scrollx fit">${util.svg}</div></div>
-    ${manualPanel("project", pid)}
+    ${manualPanel("project", pid, {horizon: true})}
     <div class="two">
       <div class="panel" data-panel="proj-ms">
         <div class="phead"><h2>Milestones — ${esc(pr.project_name)}</h2>
           <button class="btn tiny" data-act="blankms" data-pid="${att(pid)}"
             data-tip="${att(HELP.blankms)}">Blank list</button>
-          <span class="scope k">${ms.length} row(s)</span></div>
+          <span class="scope k">${ms.length} row(s)${msAll.length > ms.length
+            ? ` &#183; ${msAll.length - ms.length} outside the view` : ""}</span></div>
         <p class="cap">CTA submission and the DB locks set the period boundaries.
           <strong>Blank list</strong> lays out the standard milestone names with their dates
-          empty, so only the dates have to be typed.</p>
-        ${dataTable("Milestone", ms, ["milestone_name","milestone_date","milestone_highlight","note_1"])}</div>
+          empty, so only the dates have to be typed. The milestones dated inside the horizon are
+          listed; the derivation reads every one of them.</p>
+        ${dataTable("Milestone", ms, ["milestone_name","milestone_date","milestone_highlight","note_1"])}
+        ${outOfViewNote(msAll.length - ms.length, "milestone", "milestones")}</div>
       <div class="panel" data-panel="proj-per">
         <div class="phead"><h2>Periods — ${esc(pr.project_name)}</h2>
           ${periodGenButton(pr, pid)}
-          <span class="scope k">${per.length} row(s)${derived ? " &#183; derived" : ""}</span></div>
+          <span class="scope k">${derived ? `${per.length} row(s) &#183; derived`
+            : `${perRows.length} row(s)${perAll.length > perRows.length
+              ? ` &#183; ${perAll.length - perRows.length} outside the view` : ""}`}</span></div>
         <p class="cap">${derived ? (rulesFor(M, pr.project_type)
             ? `Derived from the milestones above by the <strong>Period derivation rules</strong> for
                ${esc(pr.project_type)}${ruleSource(M, pr.project_type)
@@ -9597,8 +9756,8 @@ function projDetail(pid){
              carries none for this project. Adding a row here starts a hand-entered set, which the
              application will then use as given.</p>`
           : ""}
-        ${dataTable("ProjectPeriod", childrenOf(M.raw.ProjectPeriod, "project_id", pid),
-          PERIOD_COLS, null, null, periodStandardCol(pr))}
+        ${dataTable("ProjectPeriod", perRows, PERIOD_COLS, null, null, periodStandardCol(pr))}
+        ${outOfViewNote(perAll.length - perRows.length, "period", "periods")}
         </div>
     </div>`;
 }
@@ -9764,11 +9923,10 @@ function renderPersTab(){
  *  not from M.assignments: the model's array is rebuilt by validate() and excludes anything
  *  it rejected, so a row being repaired would vanish while edited. `hidden` is how many of
  *  the person's rows the view leaves out, for the line that says so. */
-const asgListed = r => r.__new || !hasKey("Assignment", r) || S.newKeys.has(r.assignment_id)
-  || asgInView(r);
+const asgListed = (r, T) => stickyRow("Assignment", r, T || touchedRows()) || asgInView(r);
 function personAssignments(sid){
-  const all = childrenOf(S.model.raw.Assignment, "person_id", sid);
-  const shown = all.filter(asgListed);
+  const all = childrenOf(S.model.raw.Assignment, "person_id", sid), T = touchedRows();
+  const shown = all.filter(r => asgListed(r, T));
   return {shown, hidden: all.length - shown.length};
 }
 
@@ -9916,11 +10074,13 @@ function overridesPanel(sid){
   const aid = selectedAssignment(personAssignments(sid).shown);
   /* R-81: a window wholly outside the horizon is left out like everything else on the tab,
      and said to be. One still being entered - no dates yet - always stays. */
+  const T = touchedRows();
   const ppwMine = M.raw.PersonPeriodWeight.filter(w =>
     (aid && w.assignment_id === aid) || (w.__new && !w.assignment_id));
-  const ppw = ppwMine.filter(w => w.__new || spanInHorizon(w.period_start, w.period_end));
+  const ppw = ppwMine.filter(w => stickyRow("PersonPeriodWeight", w, T)
+    || spanInHorizon(w.period_start, w.period_end));
   const nAll = (M.raw.PersonPeriodWeightAll || []).filter(w => w.person_id === sid
-    && (w.__new || spanInHorizon(w.period_start, w.period_end))).length;
+    && (stickyRow("PersonPeriodWeightAll", w, T) || spanInHorizon(w.period_start, w.period_end))).length;
   /* R-79: the override for ALL of the person's assignments is kept as the one row it is,
      in a table of its own at the top of the section - so it can be seen, changed (in its
      cells, or with Edit, which reopens the dialog on it) and taken back (the cross) as one
@@ -10016,22 +10176,41 @@ function wmatrix(rows, keyOf, labelOf, colKey, valKey, edit){
     at[k + "||" + r[colKey]] = r;
     vmax = Math.max(vmax, num(r[valKey]) || 0);
   }
-  const head = cols.map(c => `<th>${esc(c)}</th>`).join("");
+  /* ROWS AND COLUMNS ADDED HERE (R-82), with + Row and + Column: a key or a period no figure
+     names yet, drawn empty after the others with every place in it ready to take one. Held
+     as a view until a figure is typed - then the row it makes is in the data and the line
+     is drawn from that like any other. */
+  const extra = edit && edit.id ? (S.genView.mx[edit.id] || {}) : {};
+  const newKeys = new Set(), newCols = new Set();
+  for (const kr of (extra.rows || [])){
+    const k = keyOf(kr).join(" · ");
+    if (keys.includes(k)) continue;
+    keys.push(k); newKeys.add(k);
+    keyRaw[k] = Object.fromEntries(edit.keyCols.map(c => [c, kr[c] ?? null]));
+  }
+  for (const c of (extra.cols || [])) if (!cols.includes(c)){ cols.push(c); newCols.add(c); }
+  const head = cols.map(c => `<th${newCols.has(c) ? ` class="mxnew" data-tip="${att(
+    "<b>Added here</b><br>Kept once a figure is typed under it.")}"` : ""}>${esc(c)}</th>`).join("");
   const body = keys.map(k => {
     const [nm, sub] = labelOf(k);
     const tds = cols.map(c => {
       const v = grid[k + "||" + c], r = at[k + "||" + c];
       const where = `<b>${esc(nm)}</b> &#183; ${esc(c)}<br><span class="tr">${esc(sub)}</span>`;
-      /* Only a place the calculation would read can be filled: a clinical type has the
-         clinical periods and an Others type the Others ones, and a figure for a period
-         the type never has would be a row that nothing uses. */
-      const fits = !edit || colKey !== "period_name" || !keyRaw[k]
-        || (CLINICAL_TYPES.has(keyRaw[k].project_type) ? CLINICAL_PERIODS : OTHER_PERIODS).includes(c);
-      if (edit && !r && !fits) return '<td class="c z">&middot;</td>';
-      if (edit && !r)
+      /* EVERY EMPTY PLACE TAKES A FIGURE (R-82). Until then only a period the type has by
+         the built-in list could be filled, so a column added for a period of the plan's own
+         took a figure only on the line it was added from. A figure for a period this type's
+         projects do not have is kept, and said to be unused until one of them has it. */
+      if (edit && !r){
+        const listed = colKey !== "period_name" || !keyRaw[k]
+          || periodOrder(S.model, keyRaw[k].project_type).includes(String(c));
         return `<td class="c z mk" contenteditable="true" data-mknew="${att(edit.sheet)}" `
           + `data-col="${att(valKey)}" data-keys="${att(JSON.stringify({...keyRaw[k], [colKey]: c}))}" `
-          + `data-tip="${att(`${where}<br>No figure yet — type one to add it.`)}"></td>`;
+          + `data-tip="${att(`${where}<br>No figure yet — type one to add it.` + (listed ? ""
+            : `<br><span class="tr">${esc(c)} is not one of the periods ${CLINICAL_TYPES.has(
+                keyRaw[k].project_type) ? "a clinical trial" : "an 'Others' project"} has on `
+              + `General assumptions — a figure here is kept, and used once a project has a `
+              + `period of this name.</span>`))}"></td>`;
+      }
       const cell = edit
         ? ` contenteditable="true" data-sheet="${att(edit.sheet)}" data-row="${r.__row}" `
           + `data-col="${att(valKey)}" data-tip="${att(`${where}<br>Click to change it.`)}"`
@@ -10043,11 +10222,45 @@ function wmatrix(rows, keyOf, labelOf, colKey, valKey, edit){
       return `<td class="c${edit ? " mx" : ""}${marked}"${cell} `
         + `style="background:${SEQ[i]};color:${i>6?"#fff":"var(--ink)"}">${v.toFixed(2)}</td>`;
     }).join("");
-    return `<tr><th class="rh"><span class="nm">${esc(nm)}</span>`
-      + `<span class="sub">${esc(sub)}</span></th>${tds}</tr>`;
+    return `<tr${newKeys.has(k) ? ` class="mxnew"` : ""}><th class="rh"><span class="nm">${esc(nm)}</span>`
+      + `<span class="sub">${esc(sub)}</span>`
+      + (newKeys.has(k) ? `<span class="sub mxnewtag">added here — kept once a figure is typed</span>` : "")
+      + `</th>${tds}</tr>`;
   }).join("");
-  return `<table class="grid-t"><thead><tr><th class="rh">&nbsp;</th>${head}</tr></thead>`
+  return `<table class="grid-t"${edit && edit.id ? ` data-mx="${att(edit.id)}"` : ""}>`
+    + `<thead><tr><th class="rh">&nbsp;</th>${head}</tr></thead>`
     + `<tbody>${body}</tbody></table>`;
+}
+
+/* ============================================ + Row and + Column on a matrix (R-82)
+
+   ASKED FOR FROM THE FIELD: new rows and columns can be added in the Matrix view, and every
+   empty place where a row and a column cross can be filled. A row was only ever a key some
+   figure already had, and a column a period some row already named - so a new standard
+   meant leaving for Rows & editing to type one row, and coming back to a matrix that still
+   offered nothing else in its column. Now each matrix has + Row and + Column: the key or
+   the period, picked from the plan's own lists or typed, and the line appears empty with
+   every place ready to take a figure. A new period can be put on the plan's period list in
+   the same step - without that, a project naming it is told the name is not one the plan
+   knows (V-15). */
+const MX_DEF = {
+  pws: {sheet:"PeriodFTEStandard", title:"Standard period FTE", kind:"clinical",
+        keyCols:["project_type","clinical_phase","work_scope_type"]},
+  rfc: {sheet:"RoleFactor", title:"Role factors", kind:"clinical",
+        keyCols:["project_type","clinical_phase","work_scope_type","role_name"]},
+  rfo: {sheet:"RoleFactor", title:"Role factors — Others", kind:"others",
+        keyCols:["project_type","clinical_phase","work_scope_type","role_name"]},
+};
+function mxTools(id){
+  return `<div class="mxtools" data-mx="${att(id)}">`
+    + `<button class="btn tiny" data-mxadd="${att(id)}|row" data-tip="${att("<b>+ Row</b><br>A new "
+      + "line in this matrix: pick its key from the plan's lists, or type a new one. Every place "
+      + "in it then takes a figure.")}">+ Row</button>`
+    + `<button class="btn tiny" data-mxadd="${att(id)}|col" data-tip="${att("<b>+ Column</b><br>A "
+      + "period this matrix has no figures for yet. Every place under it then takes a figure; a "
+      + "new name can go on the plan's period list in the same step.")}">+ Column</button>`
+    + `<span class="mxhint">Type into any <strong>&middot;</strong> to add a figure. A row or column
+      added here is kept once a figure is typed into it.</span></div>`;
 }
 
 /* The two weight sheets and the value lists are shown as MATRICES because that is how
@@ -10244,11 +10457,11 @@ function renderGenTab(){
   const pws = S.genView.pws === "rows"
     ? filterTable("PeriodFTEStandard", pwsRows,
         ["project_type","clinical_phase","work_scope_type","period_name","standard_fte","note_1"])
-    : `<div class="scrollx tall">${wmatrix(pwsRows,
+    : `${mxTools("pws")}<div class="scrollx tall">${wmatrix(pwsRows,
         r => [r.project_type, r.clinical_phase, scopeLabel(r)],
         k => { const p = k.split(" · "); return [p[1] + " · " + p[2], p[0]]; },
         "period_name", "standard_fte",
-        {sheet:"PeriodFTEStandard", keyCols:["project_type","clinical_phase","work_scope_type"]})}</div>`;
+        {sheet:"PeriodFTEStandard", id:"pws", keyCols:MX_DEF.pws.keyCols})}</div>`;
 
   const ct = rfRows.filter(r => CLINICAL_TYPES.has(r.project_type));
   const ot = rfRows.filter(r => !CLINICAL_TYPES.has(r.project_type));
@@ -10256,15 +10469,15 @@ function renderGenTab(){
     ? filterTable("RoleFactor", rfRows,
         ["project_type","clinical_phase","work_scope_type","period_name","role_name",
          "role_factor","role_note"])
-    : `<div class="scrollx tall">${wmatrix(ct,
+    : `${mxTools("rfc")}<div class="scrollx tall">${wmatrix(ct,
         r => [r.project_type, r.clinical_phase, scopeLabel(r), r.role_name],
         k => { const p = k.split(" · "); return [p[3], p[0] + " · " + p[1] + " · " + p[2]]; },
         "period_name", "role_factor",
-        {sheet:"RoleFactor", keyCols:["project_type","clinical_phase","work_scope_type","role_name"]})}</div>
+        {sheet:"RoleFactor", id:"rfc", keyCols:MX_DEF.rfc.keyCols})}</div>
        <h2 class="subhead">Role factors — Others</h2>
-       <div class="scrollx">${wmatrix(ot, r => [r.project_type, r.role_name],
+       ${mxTools("rfo")}<div class="scrollx">${wmatrix(ot, r => [r.project_type, r.role_name],
         k => { const p = k.split(" · "); return [p[1], p[0]]; }, "period_name", "role_factor",
-        {sheet:"RoleFactor", keyCols:["project_type","clinical_phase","work_scope_type","role_name"]})}</div>`;
+        {sheet:"RoleFactor", id:"rfo", keyCols:MX_DEF.rfo.keyCols})}</div>`;
 
   const grouped = {};
   for (const r of M.raw.Lists) (grouped[r.list_name] ||= []).push(String(r.value));
@@ -10284,9 +10497,11 @@ function renderGenTab(){
         about four full-time people that month. This is where every figure gets its size; each
         project's own <strong>period weight</strong> then adjusts it up or down for that particular
         study. The matrix is how a standard reads — across, not down, and it is where one is
-        changed: <strong>click any figure and type</strong>, or type into an empty
-        <strong>&middot;</strong> to add one. <strong>Rows &amp; editing</strong> lists the same
-        figures as rows, with their notes and a delete for each.
+        changed: <strong>click any figure and type</strong>, or type into any empty
+        <strong>&middot;</strong> to add one. <strong>+ Row</strong> adds a type, phase and work
+        scope the matrix has no line for, <strong>+ Column</strong> a period it has no figures
+        for. <strong>Rows &amp; editing</strong> lists the same figures as rows, with their notes
+        and a delete for each.
         <strong>Others</strong> projects are hand-entered per project instead.</p>
       ${pws}</div>
     <div class="panel" data-panel="gen-rf">
@@ -10296,8 +10511,9 @@ function renderGenTab(){
       <p class="cap">What one person in this role costs the project per month, before their own weight
         and the period weight. Keyed on type, phase, period and role — read a row across to see how a
         role's burden moves over the life of a project. ${rfRows.length} rows in all.
-        <strong>Click any figure to change it</strong>, or type into an empty <strong>&middot;</strong>
-        to add one.</p>
+        <strong>Click any figure to change it</strong>, or type into any empty <strong>&middot;</strong>
+        to add one. <strong>+ Row</strong> adds a role (or a type, phase and scope) the matrix has
+        no line for, <strong>+ Column</strong> a period it has no figures for.</p>
       ${rf}</div>
     <div class="two prg">
     <div class="panel" data-panel="gen-phl">
@@ -10875,6 +11091,7 @@ function discardEdits(){
   S.snapshot = null;
   S.pending = [];
   S.editedCells.clear();
+  S.genView.mx = {};        // the rows and columns added to a matrix go with the changes (R-82)
   rebuild(true);
   renderKeepingTab();
   showBanner("", `${n} change${n===1?" was":"s were"} discarded. The data is back to how it was `
@@ -11089,6 +11306,172 @@ function matrixCreate(td){
   S.editedCells.add(`${sheet}|${r.__row}|${col}`);
   rebuild(true);
   renderKeepingTab();
+}
+
+/* -------------------------------------------- + Row and + Column on a matrix (R-82)
+
+   The form each opens: the new line's key - from the plan's own lists, or typed - or the
+   new column's period. Nothing is written by adding either: the line or column is drawn
+   empty, every place in it ready, and the first figure typed makes the row that keeps it,
+   through matrixCreate() like any other. The one exception is a new period put on the
+   plan's period list, which is a change to the plan and is made as one - pending until
+   Save, undone by Leave without change. */
+
+/** The key a matrix line is drawn under - the same words wmatrix() joins. */
+const mxKey = (id, r) => (id === "rfo" ? [r.project_type, r.role_name]
+  : id === "rfc" ? [r.project_type, r.clinical_phase, scopeLabel(r), r.role_name]
+  : [r.project_type, r.clinical_phase, scopeLabel(r)]).map(v => v ?? "").join(" · ");
+const mxUniq = a => [...new Set(a.filter(v => v !== null && v !== undefined
+  && String(v).trim() !== "").map(v => String(v).trim()))];
+const mxList = name => ((S.model.lists || {})[name] || []).map(String);
+/** The project types a matrix's lines are for: the trials, or the 'Others' kind. */
+function mxTypes(kind){
+  const M = S.model;
+  return mxUniq([...mxList("project_type"), ...Object.values(M.projects).map(p => p.project_type),
+                 ...M.raw.PeriodFTEStandard.map(r => r.project_type),
+                 ...M.raw.RoleFactor.map(r => r.project_type)])
+    .filter(t => (kind === "clinical") === CLINICAL_TYPES.has(t));
+}
+/** The periods a matrix's columns are drawn from, as the plan lists them for its kind. */
+const mxPeriods = kind => periodOrder(S.model, kind === "clinical" ? "NewDrug CT" : "Others");
+const mxColsShown = id => [...document.querySelectorAll(`#t-gen table[data-mx="${id}"] thead th`)]
+  .slice(1).map(th => th.textContent.trim());
+const mxSay = text => { const p = el("mxSay"); if (p){ p.textContent = text; p.classList.add("bad"); } };
+
+function mxDialog(){
+  let d = el("mxdlg");
+  if (d) return d;
+  d = document.createElement("dialog");
+  d.id = "mxdlg";
+  d.setAttribute("aria-labelledby", "mxTitle");
+  d.innerHTML = `<div class="dlg-h"><strong id="mxTitle"></strong>
+      <button class="btn" style="margin-left:auto" id="mxNo">Cancel</button>
+      <button class="btn primary" id="mxYes">Add</button></div>
+    <div class="dlg-b"><div class="mxform" id="mxForm"></div><p class="note" id="mxSay"></p></div>`;
+  document.body.appendChild(d);
+  d.querySelector("#mxNo").onclick = () => d.close();
+  // Enter in a field is Add, as it is in the other forms.
+  d.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.matches("input, select")){ e.preventDefault(); el("mxYes").click(); }
+  });
+  return d;
+}
+
+function openMxAdd(id, what){
+  const D = MX_DEF[id], M = S.model;
+  if (!D || !M) return;
+  const d = mxDialog(), clin = D.kind === "clinical";
+  const opts = vals => vals.map(v => `<option value="${att(v)}">${esc(v)}</option>`).join("");
+  let form;
+  if (what === "row"){
+    const phases = mxUniq([...mxList("clinical_phase"),
+                           ...Object.values(M.projects).map(p => p.clinical_phase)]);
+    const scopes = mxUniq([...mxList("work_scope_type"),
+                           ...M.raw.PeriodFTEStandard.map(r => r.work_scope_type),
+                           ...M.raw.RoleFactor.map(r => r.work_scope_type)]);
+    const roles = mxUniq([...mxList(clin ? "role_clinical" : "role_others"),
+                          ...M.raw.RoleFactor.filter(r => clin === CLINICAL_TYPES.has(r.project_type))
+                            .map(r => r.role_name)]);
+    form = `<label>Project type <select id="mxType">${opts(mxTypes(D.kind))}</select></label>`
+      + (clin ? `<label>Clinical phase <select id="mxPhase">${opts(phases)}</select></label>`
+              + `<label>Work scope <select id="mxScope"><option value="">any scope</option>`
+              + `${opts(scopes)}</select></label>` : "")
+      + (id !== "pws" ? `<label>Role <input id="mxRole" list="mxRoles" autocomplete="off" size="26" `
+              + `placeholder="pick or type a role"><datalist id="mxRoles">`
+              + roles.map(r => `<option value="${att(r)}">`).join("") + `</datalist></label>` : "");
+  } else {
+    const shown = mxColsShown(id);
+    const offer = mxUniq([...mxPeriods(D.kind), ...(clin ? CLINICAL_PERIODS : OTHER_PERIODS)])
+      .filter(p => !shown.includes(p));
+    form = `<label>Period <input id="mxCol" list="mxCols" autocomplete="off" size="30" `
+      + `placeholder="pick or type a period"><datalist id="mxCols">`
+      + offer.map(p => `<option value="${att(p)}">`).join("") + `</datalist></label>`
+      + `<label class="mxlist" id="mxListL" hidden><input type="checkbox" id="mxList" checked> Also put it
+          on the plan's period list for ${clin ? "clinical trials" : "'Others' projects"} (General
+          assumptions), so a project can use the name without being told it is not one the plan
+          knows (V-15).</label>`;
+  }
+  el("mxTitle").textContent = `${what === "row" ? "Add a row to" : "Add a column to"} ${D.title}`;
+  el("mxForm").innerHTML = form;
+  const say = el("mxSay");
+  say.classList.remove("bad");
+  say.textContent = what === "row"
+    ? "The row is drawn empty; type a figure into any of its places to keep it."
+    : "The column is drawn empty; type a figure into any of its places to keep it.";
+  if (what === "col"){
+    const inp = el("mxCol"), listL = el("mxListL");
+    inp.addEventListener("input", () => {
+      const v = inp.value.trim();
+      listL.hidden = !v || mxPeriods(D.kind).includes(v);
+    });
+  }
+  el("mxYes").onclick = () => (what === "row" ? mxAddRow : mxAddCol)(id);
+  d.showModal();
+  const first = el("mxForm").querySelector("select, input");
+  if (first) first.focus();
+}
+
+/** Focus the first empty place a new row or column opened, so the figure can be typed. */
+function mxFocus(id, test){
+  const td = [...document.querySelectorAll(`#t-gen table[data-mx="${id}"] td[data-mknew]`)]
+    .find(t => { try { return test(JSON.parse(t.dataset.keys)); } catch (_){ return false; } });
+  if (td){ td.scrollIntoView({block:"nearest", inline:"nearest"}); td.focus(); }
+}
+
+function mxAddRow(id){
+  const D = MX_DEF[id], M = S.model, clin = D.kind === "clinical";
+  const v = x => { const e = el(x); return e ? String(e.value || "").trim() : ""; };
+  const kr = {project_type: v("mxType") || null,
+              clinical_phase: clin ? (v("mxPhase") || null) : null,
+              work_scope_type: clin ? (v("mxScope") || null) : null};
+  if (id !== "pws") kr.role_name = v("mxRole") || null;
+  if (!kr.project_type) return mxSay("Choose a project type.");
+  if (clin && !kr.clinical_phase) return mxSay("Choose a clinical phase.");
+  if (id !== "pws" && !kr.role_name) return mxSay("Pick or type a role.");
+  const k = mxKey(id, kr);
+  const rows = id === "pws" ? M.raw.PeriodFTEStandard
+    : M.raw.RoleFactor.filter(r => clin === CLINICAL_TYPES.has(r.project_type));
+  const mx = (S.genView.mx[id] ||= {rows: [], cols: []});
+  if (rows.some(r => mxKey(id, r) === k) || mx.rows.some(r => mxKey(id, r) === k))
+    return mxSay("That row is already in the matrix — type into its places there.");
+  mx.rows.push(kr);
+  el("mxdlg").close();
+  keepScroll(() => renderTab("t-gen"));
+  mxFocus(id, keys => mxKey(id, keys) === k);
+  showBanner("", `A row for ${k} is in the matrix. Type a figure into any of its places to keep it — `
+    + `a row with no figure is not part of the plan.`);
+}
+
+function mxAddCol(id){
+  const D = MX_DEF[id], M = S.model, clin = D.kind === "clinical";
+  const name = String((el("mxCol") || {}).value || "").trim();
+  if (!name) return mxSay("Pick or type a period.");
+  if (mxColsShown(id).includes(name)) return mxSay("That period is already a column of this matrix.");
+  const listName = clin ? "period_name_clinical" : "period_name_others";
+  const onList = mxPeriods(D.kind).includes(name);
+  const addToList = !onList && el("mxList") && el("mxList").checked;
+  (S.genView.mx[id] ||= {rows: [], cols: []}).cols.push(name);
+  if (addToList){
+    /* A list the plan does not carry yet is the built-in one: start it from those, or the
+       built-in periods would stop being periods the plan knows the moment it existed. */
+    beginEditSession();
+    const at = new Date(), have = mxList(listName);
+    const add = (have.length ? [] : (clin ? CLINICAL_PERIODS : OTHER_PERIODS)).concat([name]);
+    for (const value of add){
+      const r = newRow("Lists", {list_name: listName, value});
+      delete r.__new;
+      S.pending.push({at, sheet: "Lists", row: r.__row, col: "(new row)", from: null,
+                      to: `${listName}: ${value}`});
+      S.editedCells.add(`Lists|${r.__row}|value`);
+    }
+    rebuild(true);
+  }
+  el("mxdlg").close();
+  if (addToList) renderKeepingTab(); else keepScroll(() => renderTab("t-gen"));
+  mxFocus(id, keys => keys.period_name === name);
+  showBanner("", `${name} is a column of ${D.title}`
+    + (addToList ? `, and on the plan's period list — that is a change waiting to be saved` : "")
+    + `. Type a figure into any of its places to keep the column.`);
 }
 
 function flashBad(tdEl, msg){
@@ -11641,8 +12024,8 @@ function manualPanel(scope, id, opt){
      Switch and Fill still act on every month, since they change the plan, not the view. */
   const H = !!(opt && opt.horizon);
   const inV = mm => !H || inHorizon(mm);
-  const rowsAll = estRows(scope, id);
-  const rows = rowsAll.filter(r => r.__new || inV(r.month));
+  const rowsAll = estRows(scope, id), T = touchedRows();
+  const rows = rowsAll.filter(r => stickyRow("MonthlyEstimate", r, T) || inV(r.month));
   const mine = rowsAll.filter(r => r.scope === scope);
   const missing = [...now.keys()].filter(mm => !mine.some(r => r.month === mm));
   const stray = mine.filter(r => r.month && !now.has(r.month));
@@ -11915,6 +12298,7 @@ function exportResults(){
   const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
   const sheets = buildResults(M, C, {
     months, projects: activeProjects(), people: activePeople(),
+    keep: L => cellKept(L.project_id, L.person_id, L.role_name),
     filters: named.join(" · "), fileName: S.fileName, stamp,
   });
 
@@ -14208,28 +14592,36 @@ function cardProjectSub(pid){
 
 function cardProject(pid){
   const M = S.model, C = S.calc, pr = M.projects[pid], G = grid(), U = unitLabel();
+  /* EVERYTHING ON THE CARD IS IN VIEW (R-82), as on the person's card: the figures and the
+     chart are the project's work the filters keep, the team the assignments in view, the
+     milestones and periods the ones in the horizon, the timeline drawn over it. The issues
+     are the project's as a whole - an alarm is not narrowed (R-53). */
+  const V = workView(), T = touchedRows();
   let tot = 0, peak = 0, peakK = null, active = 0;
   for (const k of G){
-    const v = C.projMonth.get(pid + "|" + k) || 0;
+    const v = V.projMonth.get(pid + "|" + k) || 0;
     tot += v;
     if (v > 0.004) active++;
     if (v > peak){ peak = v; peakK = k; }
   }
-  const nk = nowKey(), nowV = C.projMonth.get(pid + "|" + nk) || 0;
+  const nk = nowKey(), nowIn = inHorizon(nk);
+  const nowV = nowIn ? (V.projMonth.get(pid + "|" + nk) || 0) : 0;
   const per = periodOf(pid, nk);
-  const team = M.assignments.filter(a => a.project_id === pid);
+  const team = M.assignments.filter(a => a.project_id === pid && asgInView(a));
   const people = [...new Set(team.map(a => a.person_id))];
   const issues = gapRows([pid]), open = issues.filter(r => !(r.rev && r.rev.closed));
   const n = d => open.filter(r => r.dir === d).length;
   const planned = num(pr.planned_member_count);
 
   const kpis = `<div class="kpis">`
-    + cardKpi("Team", people.length, `${team.length} assignment(s)`
+    + cardKpi("Team in view", people.length, `${team.length} assignment(s)`
         + (planned !== null && planned !== undefined ? ` &#183; planned ${planned}` : ""), "",
-        "<b>Team</b><br>The distinct people with an assignment on this project, and how many "
-        + "assignments they hold between them.")
-    + cardKpi("This month", nowV > 0.004 ? fmt(nowV) : "—",
-        `${keyToLabel(nk)}${per ? ` &#183; ${esc(per.name)}` : ""}`, "now",
+        "<b>Team in view</b><br>The distinct people with an assignment on this project that the "
+        + "filters keep and that reaches into the horizon, and how many assignments they hold "
+        + "between them.")
+    + cardKpi("This month", nowIn && nowV > 0.004 ? fmt(nowV) : "—",
+        `${keyToLabel(nk)}${nowIn ? (per ? ` &#183; ${esc(per.name)}` : "") : " &#183; outside the horizon"}`,
+        nowIn ? "now" : "",
         `<b>${keyToLabel(nk)}</b><br>What the project draws in the current month, and the period `
         + `it is in.`)
     + cardKpi("Average a month", active ? fmt(tot / active) : "—",
@@ -14247,12 +14639,15 @@ function cardProject(pid){
         + "given (V-34), still open. Each one is listed under Issues below.")
     + `</div>`;
 
-  const util = chartProjectUtil(pid);
+  const util = chartProjectUtil(pid, V);
   const raw = (M.raw.Project || []).find(x => x.project_id === pid);
   const nowT = today().getTime(), span = d => d instanceof Date ? d.getTime() : Infinity;
 
-  /* Milestones as rows to change, in date order, undated ones last; the next one marked. */
-  const msRows = (M.raw.Milestone || []).filter(m => m.project_id === pid)
+  /* Milestones as rows to change, in date order, undated ones last; the next one marked.
+     Those dated inside the horizon (R-82), and any being entered or changed this session. */
+  const msAll = (M.raw.Milestone || []).filter(m => m.project_id === pid);
+  const msRows = msAll.filter(m => stickyRow("Milestone", m, T)
+      || !(m.milestone_date instanceof Date) || spanInHorizon(m.milestone_date, m.milestone_date))
     .sort((a, b) => span(a.milestone_date) - span(b.milestone_date) || a.__row - b.__row);
   const nextMs = msRows.find(m => m.milestone_date instanceof Date && m.milestone_date.getTime() >= nowT);
   const msTable = msRows.length ? `<div class="ctwrap"><table class="ct cedit"><thead><tr><th></th>
@@ -14267,14 +14662,19 @@ function cardProject(pid){
         + cardCell("Milestone", m, "milestone_name") + cardCell("Milestone", m, "milestone_date")
         + cardCell("Milestone", m, "milestone_highlight") + cardDel("Milestone", m, "milestone")
         + `</tr>`;
-    }).join("") + `</tbody></table></div>` : `<p class="note">No milestones yet.</p>`;
+    }).join("") + `</tbody></table></div>` : msAll.length ? "" : `<p class="note">No milestones yet.</p>`;
 
   /* Periods: the project's own rows, to change - or, where none are entered and the
      milestones derive them, the derived ones read-only, with the way to change them. */
-  const perRaw = (M.raw.ProjectPeriod || []).filter(r => r.project_id === pid)
+  const perAllRaw = (M.raw.ProjectPeriod || []).filter(r => r.project_id === pid);
+  const perRaw = perAllRaw.filter(r => stickyRow("ProjectPeriod", r, T)
+      || spanInHorizon(r.period_start, r.period_end))
     .sort((a, b) => span(a.period_start) - span(b.period_start) || a.__row - b.__row);
-  const per2 = (M.periods[pid] || []).slice().sort((a, b) => span(a.period_start) - span(b.period_start));
-  const derived = !perRaw.length && per2.some(x => x.__derived);
+  const per2all = (M.periods[pid] || []).slice().sort((a, b) => span(a.period_start) - span(b.period_start));
+  const derived = !perAllRaw.length && per2all.some(x => x.__derived);
+  // The derived ones, read-only, cut to the horizon like the rows typed (R-82).
+  const per2 = per2all.filter(x => spanInHorizon(x.period_start, x.period_end));
+  const perOut = (derived ? per2all.length - per2.length : perAllRaw.length - perRaw.length);
   const stdCell = (name, w) => {
     const std = num(stdWeight(M, pr, name)), ww = num(w);
     return `<td class="num">${std === null || std === undefined ? `<span class="muted">none</span>`
@@ -14289,7 +14689,7 @@ function cardProject(pid){
         + cardCell("ProjectPeriod", x, "period_end") + cardCell("ProjectPeriod", x, "weight", "", "num")
         + cardCell("ProjectPeriod", x, "period_highlight") + stdCell(x.period_name, x.weight)
         + cardDel("ProjectPeriod", x, "period") + `</tr>`).join("") + `</tbody></table></div>`
-    : derived
+    : derived && per2.length
     ? `<div class="ctwrap"><table class="ct"><thead><tr><th>Period</th><th>Dates</th>
         <th class="num">Weight</th><th class="num">Standard<span class="sub">a month</span></th></tr></thead>
         <tbody>${per2.map(x => `<tr${per && per.name === x.period_name ? ' class="on"' : ""}>`
@@ -14299,16 +14699,20 @@ function cardProject(pid){
         </tbody></table></div>
         <p class="note">Derived from the milestones — change a milestone date and these follow. Adding a
           period starts a hand-entered set, which is then used as given.</p>`
-    : `<p class="note">No periods yet.</p>`;
+    : perOut ? "" : `<p class="note">No periods yet.</p>`;
 
   /* The team, with what can be changed in place - role, window, weight - as cells, and
      the person as the way to their own card. Swapping a person, adding and removing are
      the Team dialog's. */
   const ks = teamMonths(pid);
-  const team2 = (M.raw.Assignment || []).filter(a => a.project_id === pid).sort((a, b) =>
+  // The assignments in view (R-82) - the people, roles and departments kept, reaching into
+  // the horizon - and any being entered or changed this session; the rest are counted.
+  const teamAll = (M.raw.Assignment || []).filter(a => a.project_id === pid);
+  const team2 = teamAll.filter(a => stickyRow("Assignment", a, T) || asgInView(a)).sort((a, b) =>
       String(a.role_name || "").localeCompare(String(b.role_name || ""))
       || String((M.people[a.person_id] || {}).person_name || "").localeCompare(
          String((M.people[b.person_id] || {}).person_name || "")));
+  const teamOut = teamAll.length - team2.length;
   const teamRows = team2.map(a => {
       const pe = M.people[a.person_id] || {}, L = teamLoad(a.person_id, ks);
       const here = ks.reduce((t, k) => t + (C.cell.get([pid, a.person_id, a.role_name, k].join("|")) || 0), 0)
@@ -14349,21 +14753,25 @@ function cardProject(pid){
         <th>Their whole load<span class="sub">over this project's months</span></th></tr></thead>
         <tbody>${teamRows}</tbody></table></div>
         <p class="note">Role, dates and weight change here; <strong>Change team</strong> swaps, adds or
-          takes people off.</p>`
+          takes people off.</p>${outOfViewNote(teamOut, "assignment", "assignments")}`
+      : teamOut ? outOfViewNote(teamOut, "assignment", "assignments")
       : `<p class="note">Nobody is on this project yet. <strong>Change team</strong> adds somebody.</p>`, "editable")}
     <div class="csplit">
       ${cardSec("Milestones", `${ms} dated &#183; <button class="btn tiny" data-act="blankms" `
           + `data-pid="${att(pid)}" data-tip="${att(HELP.blankms)}">Blank list</button>`
-          + `<button class="btn tiny" data-cardadd="Milestone">+ Add</button>`, msTable, "editable")}
-      ${cardSec("Periods", `${per2.length}${derived ? " &#183; derived" : ""} &#183; `
+          + `<button class="btn tiny" data-cardadd="Milestone">+ Add</button>`,
+          msTable + outOfViewNote(msAll.length - msRows.length, "milestone", "milestones"), "editable")}
+      ${cardSec("Periods", `${derived ? per2.length : perRaw.length}${derived ? " &#183; derived" : ""} &#183; `
           + periodGenButton(pr, pid) + `<button class="btn tiny" data-cardadd="ProjectPeriod">+ Add</button>`,
-          perTable, "editable")}
+          perTable + outOfViewNote(perOut, "period", "periods"), "editable")}
     </div>
-    ${cardSec("Monthly resource", `${G.length} months &#183; stacked by person`,
+    ${cardSec("Monthly resource", `${G.length} months &#183; stacked by person`
+        + (V.narrowed ? " &#183; the people and roles in view" : ""),
       `<div class="scrollx fit">${util.svg}</div>`)}
-    ${cardSec("Timeline", `${per2.length} period(s) &#183; ${ms} milestone(s)`,
-      `<div class="scrollx fit">${chartGantt([pid], {single:true,
-        note:`${ymd(pr.start_date)} &#8594; ${ymd(pr.end_date)}`})}</div>`)}
+    ${cardSec("Timeline", `${per2.length} period(s) &#183; ${ms} milestone(s) &#183; ${isoOf(S.from)} to ${isoOf(S.to)}`,
+      projReaches(pid) ? `<div class="scrollx fit">${chartGantt([pid], {single:true, window: horizonDates(),
+        note:`${ymd(pr.start_date)} &#8594; ${ymd(pr.end_date)}, drawn over the horizon`})}</div>`
+      : notDrawnNote(1, "This project runs"))}
     ${cardSec("Issues — standard vs staffed", open.length ? `${open.length} open` : "none open",
       open.length ? gapMonthsTable(pid, open)
         + `<p class="note">Click a month to see the figures behind it and to record a review.</p>`
@@ -14431,8 +14839,8 @@ function cardPerson(sid){
   /* Their assignments as rows to change in place - role, window, weight - with the
      project as the way to its own card, and its status beside it (R-81). Those in view,
      as on the tab; the line under the table counts the rest. */
-  const asgAll = (M.raw.Assignment || []).filter(a => a.person_id === sid);
-  const asg2 = asgAll.filter(asgListed)
+  const asgAll = (M.raw.Assignment || []).filter(a => a.person_id === sid), T = touchedRows();
+  const asg2 = asgAll.filter(a => asgListed(a, T))
     .sort((a, b) => (M.projects[a.project_id] && M.projects[b.project_id]
       ? byRank(a.project_id, b.project_id) : String(a.project_id).localeCompare(String(b.project_id))));
   const asgOut = asgAll.length - asg2.length;
@@ -15603,7 +16011,9 @@ function overrideAllTable(sid){
     .filter(w => w.person_id === sid || (w.__new && !w.person_id));
   /* R-81: a stretch of months wholly outside the horizon is left out, like everything else
      on the tab - and said to be, so an override kept here never seems to have gone. */
-  const rows = mine.filter(w => w.__new || spanInHorizon(w.period_start, w.period_end))
+  const T = touchedRows();
+  const rows = mine.filter(w => stickyRow("PersonPeriodWeightAll", w, T)
+      || spanInHorizon(w.period_start, w.period_end))
     .sort((a, b) => (a.period_start || 0) - (b.period_start || 0));
   const gone = outOfViewNote(mine.length - rows.length, "override for all assignments",
     "overrides for all assignments");
@@ -15699,15 +16109,11 @@ function ptlFilters(){
 function timelinePrintHTML(pids){
   const M = S.model, C = S.calc;
   const rows = pids.filter(p => M.projects[p]);
-  let lo = Infinity, hi = -Infinity;
-  for (const p of rows){
-    const pr = M.projects[p];
-    if (pr.start_date) lo = Math.min(lo, pr.start_date.getTime());
-    if (pr.end_date) hi = Math.max(hi, pr.end_date.getTime());
-  }
-  if (!rows.length || !isFinite(lo) || !isFinite(hi)) return "";
-  // Whole months either side, so the scale starts and ends on a month's edge.
-  const a = new Date(lo), z = new Date(hi);
+  if (!rows.length) return "";
+  /* OVER THE HORIZON, as the timeline on screen is drawn (R-82): the scale is the horizon's
+     months, a band or a marker outside them is not printed and one across an edge stops at
+     it. The dates under each name stay the project's own. */
+  const [a, z] = horizonDates();
   const t0 = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1);
   const t1 = Date.UTC(z.getUTCFullYear(), z.getUTCMonth() + 1, 1);
   const W = PTL.W, x = t => ((t - t0) / (t1 - t0)) * W;
@@ -15758,7 +16164,9 @@ function timelinePrintHTML(pids){
     for (const xx of yearLines) g.push(`<line class="pb-year" x1="${f(xx)}" y1="0" x2="${f(xx)}" y2="${H}"/>`);
     for (const s of (M.periods[p] || [])){
       if (!s.period_start || !s.period_end) continue;
-      const x0 = x(s.period_start.getTime()), x1 = x(s.period_end.getTime() + DAY);
+      const b0 = Math.max(t0, s.period_start.getTime()), b1 = Math.min(t1, s.period_end.getTime() + DAY);
+      if (b1 <= b0) continue;                              // outside the horizon (R-82)
+      const x0 = x(b0), x1 = x(b1);
       const w = Math.max(1.2, x1 - x0 - 0.8);
       const look = periodBandStyle(s, wmax);
       if (look.hl) perUsed.add(look.hl);
@@ -15771,7 +16179,7 @@ function timelinePrintHTML(pids){
     }
     for (const [nm, dates] of Object.entries(M.milestones[p] || {}))
       for (const d of dates){
-        if (!d) continue;
+        if (!d || d.getTime() < t0 || d.getTime() >= t1) continue;
         const xx = x(d.getTime()), key = KEY_MILESTONES.has(nm);
         const hl = (M.msHighlight[p] || {})[`${nm}|${ymd(d)}`] || "";
         if (hl) hlUsed.add(hl);
@@ -15923,10 +16331,11 @@ function ptlFrame(){
 
 function printTimeline(){
   if (!S.model) return;
-  const html = timelinePrintDocument(activeProjects().slice().sort(byRank));
+  // The projects the timeline on screen draws: in view, and reaching into the horizon (R-82).
+  const html = timelinePrintDocument(activeProjects().filter(projReaches).sort(byRank));
   if (!html){
-    showBanner("bad", "Nothing to print — no project matches the current filters, or the "
-      + "projects that do carry no dates. Reset the filters, or give the projects their dates.");
+    showBanner("bad", "Nothing to print — no project matches the current filters inside the "
+      + "horizon. Reset the filters, or press Expand to all projects.");
     return;
   }
   const fr = ptlFrame(), doc = fr.contentDocument;
@@ -16256,20 +16665,15 @@ function writeHorizon(){
 function fitHorizon(){
   const C = S.calc;
   if (!C) return false;
-  const pids = new Set(activeProjects()), sids = new Set(activePeople());
   let lo = Infinity, hi = -Infinity;
-  const scan = (map, keep) => {
-    for (const [key, v] of map){
-      if (!(v > 1e-9)) continue;
-      const i = key.lastIndexOf("|");
-      if (!keep.has(key.slice(0, i))) continue;
-      const k = +key.slice(i + 1);
-      if (k < lo) lo = k;
-      if (k > hi) hi = k;
-    }
-  };
-  scan(C.projMonth, pids);
-  scan(C.persMonth, sids);
+  /* The months the work the filters keep reaches (R-82) - the same test every figure on the
+     page makes, so the window fits what will be drawn in it. It used to add each person's
+     whole load, which reached into months where nothing the filters keep is drawn. */
+  for (const L of (C.lines || [])){
+    if (!(L.fte > 1e-9) || !cellKept(L.project_id, L.person_id, L.role_name)) continue;
+    if (L.month < lo) lo = L.month;
+    if (L.month > hi) hi = L.month;
+  }
   if (!isFinite(lo) || !isFinite(hi)) return false;
   if (hi - lo > 120) hi = lo + 120;            // a table ten years wide helps nobody
   S.from = lo; S.to = hi;
@@ -16363,6 +16767,7 @@ function adopt(sheets, name, opts){
      against the old one - the worst kind of missing data, because nothing on screen
      connects the two. */
   S.colf = {};
+  S.genView.mx = {};                // rows and columns added to a matrix, still empty (R-82)
   /* The Data issues tab's narrowing and its accepted issues go with the plan they were
      chosen against, for the same reason (R-69). How it is grouped and sorted is the
      reader's, and stays. */
@@ -16808,6 +17213,13 @@ document.addEventListener("click", e => {
     keepScroll(() => renderTab("t-gen"));
     const b = document.querySelector(`#t-gen [data-prtype="${CSS.escape(prt.dataset.prtype)}"]`);
     if (b) b.focus({preventScroll:true});
+    return;
+  }
+  // + Row and + Column on an assumption matrix (R-82).
+  const mxa = e.target.closest("[data-mxadd]");
+  if (mxa){
+    const [id, what] = mxa.dataset.mxadd.split("|");
+    openMxAdd(id, what);
     return;
   }
   const vt = e.target.closest("[data-setview]");

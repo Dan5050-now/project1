@@ -143,8 +143,9 @@ with sync_playwright() as pw:
     check(m.get("trend") == 0 and m.get("stack-proj") == 0
           and pg.locator("#t-overall th.now").count() == 0,
           "A HORIZON WITHOUT TODAY IN IT DRAWS NO LINE - none pinned to an edge", str(m))
-    check(m.get("timeline") == 1,
-          "while the Project timeline, which spans the projects' own dates, still does")
+    # R-82: the Project timeline is drawn over the horizon too, so it has no today either.
+    check(m.get("timeline") == 0,
+          "and neither does the Project timeline, drawn over the horizon since R-82", str(m))
     pg.evaluate("k => { S.from = k - 3; S.to = k + 20; renderAll(); showTab('t-overall'); }", NOWK)
     pg.wait_for_timeout(800)
 

@@ -280,6 +280,7 @@ function discardEdits(){
   S.snapshot = null;
   S.pending = [];
   S.editedCells.clear();
+  S.genView.mx = {};        // the rows and columns added to a matrix go with the changes (R-82)
   rebuild(true);
   renderKeepingTab();
   showBanner("", `${n} change${n===1?" was":"s were"} discarded. The data is back to how it was `
@@ -494,6 +495,172 @@ function matrixCreate(td){
   S.editedCells.add(`${sheet}|${r.__row}|${col}`);
   rebuild(true);
   renderKeepingTab();
+}
+
+/* -------------------------------------------- + Row and + Column on a matrix (R-82)
+
+   The form each opens: the new line's key - from the plan's own lists, or typed - or the
+   new column's period. Nothing is written by adding either: the line or column is drawn
+   empty, every place in it ready, and the first figure typed makes the row that keeps it,
+   through matrixCreate() like any other. The one exception is a new period put on the
+   plan's period list, which is a change to the plan and is made as one - pending until
+   Save, undone by Leave without change. */
+
+/** The key a matrix line is drawn under - the same words wmatrix() joins. */
+const mxKey = (id, r) => (id === "rfo" ? [r.project_type, r.role_name]
+  : id === "rfc" ? [r.project_type, r.clinical_phase, scopeLabel(r), r.role_name]
+  : [r.project_type, r.clinical_phase, scopeLabel(r)]).map(v => v ?? "").join(" · ");
+const mxUniq = a => [...new Set(a.filter(v => v !== null && v !== undefined
+  && String(v).trim() !== "").map(v => String(v).trim()))];
+const mxList = name => ((S.model.lists || {})[name] || []).map(String);
+/** The project types a matrix's lines are for: the trials, or the 'Others' kind. */
+function mxTypes(kind){
+  const M = S.model;
+  return mxUniq([...mxList("project_type"), ...Object.values(M.projects).map(p => p.project_type),
+                 ...M.raw.PeriodFTEStandard.map(r => r.project_type),
+                 ...M.raw.RoleFactor.map(r => r.project_type)])
+    .filter(t => (kind === "clinical") === CLINICAL_TYPES.has(t));
+}
+/** The periods a matrix's columns are drawn from, as the plan lists them for its kind. */
+const mxPeriods = kind => periodOrder(S.model, kind === "clinical" ? "NewDrug CT" : "Others");
+const mxColsShown = id => [...document.querySelectorAll(`#t-gen table[data-mx="${id}"] thead th`)]
+  .slice(1).map(th => th.textContent.trim());
+const mxSay = text => { const p = el("mxSay"); if (p){ p.textContent = text; p.classList.add("bad"); } };
+
+function mxDialog(){
+  let d = el("mxdlg");
+  if (d) return d;
+  d = document.createElement("dialog");
+  d.id = "mxdlg";
+  d.setAttribute("aria-labelledby", "mxTitle");
+  d.innerHTML = `<div class="dlg-h"><strong id="mxTitle"></strong>
+      <button class="btn" style="margin-left:auto" id="mxNo">Cancel</button>
+      <button class="btn primary" id="mxYes">Add</button></div>
+    <div class="dlg-b"><div class="mxform" id="mxForm"></div><p class="note" id="mxSay"></p></div>`;
+  document.body.appendChild(d);
+  d.querySelector("#mxNo").onclick = () => d.close();
+  // Enter in a field is Add, as it is in the other forms.
+  d.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.matches("input, select")){ e.preventDefault(); el("mxYes").click(); }
+  });
+  return d;
+}
+
+function openMxAdd(id, what){
+  const D = MX_DEF[id], M = S.model;
+  if (!D || !M) return;
+  const d = mxDialog(), clin = D.kind === "clinical";
+  const opts = vals => vals.map(v => `<option value="${att(v)}">${esc(v)}</option>`).join("");
+  let form;
+  if (what === "row"){
+    const phases = mxUniq([...mxList("clinical_phase"),
+                           ...Object.values(M.projects).map(p => p.clinical_phase)]);
+    const scopes = mxUniq([...mxList("work_scope_type"),
+                           ...M.raw.PeriodFTEStandard.map(r => r.work_scope_type),
+                           ...M.raw.RoleFactor.map(r => r.work_scope_type)]);
+    const roles = mxUniq([...mxList(clin ? "role_clinical" : "role_others"),
+                          ...M.raw.RoleFactor.filter(r => clin === CLINICAL_TYPES.has(r.project_type))
+                            .map(r => r.role_name)]);
+    form = `<label>Project type <select id="mxType">${opts(mxTypes(D.kind))}</select></label>`
+      + (clin ? `<label>Clinical phase <select id="mxPhase">${opts(phases)}</select></label>`
+              + `<label>Work scope <select id="mxScope"><option value="">any scope</option>`
+              + `${opts(scopes)}</select></label>` : "")
+      + (id !== "pws" ? `<label>Role <input id="mxRole" list="mxRoles" autocomplete="off" size="26" `
+              + `placeholder="pick or type a role"><datalist id="mxRoles">`
+              + roles.map(r => `<option value="${att(r)}">`).join("") + `</datalist></label>` : "");
+  } else {
+    const shown = mxColsShown(id);
+    const offer = mxUniq([...mxPeriods(D.kind), ...(clin ? CLINICAL_PERIODS : OTHER_PERIODS)])
+      .filter(p => !shown.includes(p));
+    form = `<label>Period <input id="mxCol" list="mxCols" autocomplete="off" size="30" `
+      + `placeholder="pick or type a period"><datalist id="mxCols">`
+      + offer.map(p => `<option value="${att(p)}">`).join("") + `</datalist></label>`
+      + `<label class="mxlist" id="mxListL" hidden><input type="checkbox" id="mxList" checked> Also put it
+          on the plan's period list for ${clin ? "clinical trials" : "'Others' projects"} (General
+          assumptions), so a project can use the name without being told it is not one the plan
+          knows (V-15).</label>`;
+  }
+  el("mxTitle").textContent = `${what === "row" ? "Add a row to" : "Add a column to"} ${D.title}`;
+  el("mxForm").innerHTML = form;
+  const say = el("mxSay");
+  say.classList.remove("bad");
+  say.textContent = what === "row"
+    ? "The row is drawn empty; type a figure into any of its places to keep it."
+    : "The column is drawn empty; type a figure into any of its places to keep it.";
+  if (what === "col"){
+    const inp = el("mxCol"), listL = el("mxListL");
+    inp.addEventListener("input", () => {
+      const v = inp.value.trim();
+      listL.hidden = !v || mxPeriods(D.kind).includes(v);
+    });
+  }
+  el("mxYes").onclick = () => (what === "row" ? mxAddRow : mxAddCol)(id);
+  d.showModal();
+  const first = el("mxForm").querySelector("select, input");
+  if (first) first.focus();
+}
+
+/** Focus the first empty place a new row or column opened, so the figure can be typed. */
+function mxFocus(id, test){
+  const td = [...document.querySelectorAll(`#t-gen table[data-mx="${id}"] td[data-mknew]`)]
+    .find(t => { try { return test(JSON.parse(t.dataset.keys)); } catch (_){ return false; } });
+  if (td){ td.scrollIntoView({block:"nearest", inline:"nearest"}); td.focus(); }
+}
+
+function mxAddRow(id){
+  const D = MX_DEF[id], M = S.model, clin = D.kind === "clinical";
+  const v = x => { const e = el(x); return e ? String(e.value || "").trim() : ""; };
+  const kr = {project_type: v("mxType") || null,
+              clinical_phase: clin ? (v("mxPhase") || null) : null,
+              work_scope_type: clin ? (v("mxScope") || null) : null};
+  if (id !== "pws") kr.role_name = v("mxRole") || null;
+  if (!kr.project_type) return mxSay("Choose a project type.");
+  if (clin && !kr.clinical_phase) return mxSay("Choose a clinical phase.");
+  if (id !== "pws" && !kr.role_name) return mxSay("Pick or type a role.");
+  const k = mxKey(id, kr);
+  const rows = id === "pws" ? M.raw.PeriodFTEStandard
+    : M.raw.RoleFactor.filter(r => clin === CLINICAL_TYPES.has(r.project_type));
+  const mx = (S.genView.mx[id] ||= {rows: [], cols: []});
+  if (rows.some(r => mxKey(id, r) === k) || mx.rows.some(r => mxKey(id, r) === k))
+    return mxSay("That row is already in the matrix — type into its places there.");
+  mx.rows.push(kr);
+  el("mxdlg").close();
+  keepScroll(() => renderTab("t-gen"));
+  mxFocus(id, keys => mxKey(id, keys) === k);
+  showBanner("", `A row for ${k} is in the matrix. Type a figure into any of its places to keep it — `
+    + `a row with no figure is not part of the plan.`);
+}
+
+function mxAddCol(id){
+  const D = MX_DEF[id], M = S.model, clin = D.kind === "clinical";
+  const name = String((el("mxCol") || {}).value || "").trim();
+  if (!name) return mxSay("Pick or type a period.");
+  if (mxColsShown(id).includes(name)) return mxSay("That period is already a column of this matrix.");
+  const listName = clin ? "period_name_clinical" : "period_name_others";
+  const onList = mxPeriods(D.kind).includes(name);
+  const addToList = !onList && el("mxList") && el("mxList").checked;
+  (S.genView.mx[id] ||= {rows: [], cols: []}).cols.push(name);
+  if (addToList){
+    /* A list the plan does not carry yet is the built-in one: start it from those, or the
+       built-in periods would stop being periods the plan knows the moment it existed. */
+    beginEditSession();
+    const at = new Date(), have = mxList(listName);
+    const add = (have.length ? [] : (clin ? CLINICAL_PERIODS : OTHER_PERIODS)).concat([name]);
+    for (const value of add){
+      const r = newRow("Lists", {list_name: listName, value});
+      delete r.__new;
+      S.pending.push({at, sheet: "Lists", row: r.__row, col: "(new row)", from: null,
+                      to: `${listName}: ${value}`});
+      S.editedCells.add(`Lists|${r.__row}|value`);
+    }
+    rebuild(true);
+  }
+  el("mxdlg").close();
+  if (addToList) renderKeepingTab(); else keepScroll(() => renderTab("t-gen"));
+  mxFocus(id, keys => keys.period_name === name);
+  showBanner("", `${name} is a column of ${D.title}`
+    + (addToList ? `, and on the plan's period list — that is a change waiting to be saved` : "")
+    + `. Type a figure into any of its places to keep the column.`);
 }
 
 function flashBad(tdEl, msg){

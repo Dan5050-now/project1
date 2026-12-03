@@ -111,6 +111,10 @@ def load(pg, path):
     pg.set_input_files("#picker", str(path))
     pg.wait_for_function("() => typeof S !== 'undefined' && S.model && S.model.raw", timeout=30000)
     pg.wait_for_timeout(1500)
+    # Since R-82 a card lists only the milestones inside the horizon. This test needs
+    # every milestone of PRJ-001 on screen, so it shows the whole span first.
+    pg.click("#fAll")
+    pg.wait_for_timeout(900)
 
 
 with sync_playwright() as p:

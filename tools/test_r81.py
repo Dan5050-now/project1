@@ -34,7 +34,8 @@ What is checked, with each guard shown to fail where it could pass without worki
     stated month outside it are left out and counted - and Expand to all projects brings
     every one of them back.
   * An assignment added on the tab stays on it after Save, whatever the filters say of it.
-  * The Overall tab is not changed: its person table is still each person's whole load.
+  * The Overall tab, left alone by R-81, makes the same cut since R-82: its person table
+    is the Active work too, not each person's whole load.
 
     python tools/test_r81.py
 """
@@ -293,9 +294,11 @@ with sync_playwright() as p:
     ov = pg.evaluate("""s => { const tr = document.querySelector(
         '#t-overall .panel[data-panel="table-pers"] tr.parent[data-k="s-' + s + '"]');
       return tr ? tr.lastElementChild.textContent : null; }""", SID)
-    check(ov is not None and abs(float(ov.replace(",", "")) - want["whole"]) < 0.006,
-          "THE OVERALL TAB IS NOT CHANGED: its person table is still the whole load",
-          f"{ov} = whole {want['whole']:.2f}, not {want['tot']:.2f}")
+    # R-81 left the Overall tab alone; R-82 gives it the same rule.
+    check(ov is not None and abs(float(ov.replace(",", "")) - want["tot"]) < 0.006
+          and abs(want["whole"] - want["tot"]) > 0.006,
+          "THE OVERALL TAB MAKES THE SAME CUT SINCE R-82: its person table is the Active work, "
+          "not the whole load", f"{ov} = {want['tot']:.2f}; the whole load is {want['whole']:.2f}")
     pg.click('nav button[data-tab="t-pers"]')
     pg.wait_for_timeout(800)
 

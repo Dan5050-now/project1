@@ -80,6 +80,10 @@ with sync_playwright() as pw:
     pg.goto(APP)
     pg.set_input_files("#picker", str(FIX))
     pg.wait_for_timeout(3500)
+    # Since R-82 the project's stated months are listed for the horizon too, as the
+    # assignment's are (R-81): every month, so the rows checked here are on screen.
+    pg.evaluate("() => { " + WIDE + " renderAll(); }")
+    pg.wait_for_timeout(600)
 
     # ---- the fixture's own manual rows are in force -------------------------------
     man = pg.evaluate("""() => ({
