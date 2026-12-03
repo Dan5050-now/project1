@@ -125,6 +125,10 @@ with sync_playwright() as pw:
           "the figures move at once: the new person now carries months on the project")
     pg.click("#teamClose")
     pg.wait_for_timeout(300)
+    # Expand to all projects: since R-81 the person tab lists the assignments in view, and the
+    # one moved must be in view whatever day this runs on.
+    pg.click("#fAll")
+    pg.wait_for_timeout(600)
     pg.evaluate("s => { S.selPers = s; renderAll(); showTab('t-pers'); }", new)
     pg.wait_for_timeout(1200)
     check(row_aid in pg.evaluate(MINE, new),

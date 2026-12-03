@@ -440,9 +440,10 @@ function scratchPerson(draft){
 
 function renderPersTab(){
   const M = S.model;
-  // listedPeople, not activePeople: somebody entered but not yet assigned to anything
-  // still belongs on the tab where you assign them.
-  const sids = listedPeople().sort();
+  // tabPeople, not activePeople: somebody entered but not yet assigned to anything still
+  // belongs on the tab where you assign them - until a project or role filter is set, when
+  // the tab lists the people with work it keeps (R-81).
+  const sids = tabPeople().sort();
   const cols = entryCols("Person");
   if (!sids.length){
     const drafts = M.raw.Person.filter(r => r.__new || !hasKey("Person", r));
@@ -475,6 +476,7 @@ function renderPersTab(){
 
   const prows = M.raw.Person.filter(r => keepP.has(r.person_id) || r.__new
                                       || !hasKey("Person", r) || r.person_id === sid);
+  const V = personView();
   el("t-pers").innerHTML =
     `<div class="panel" data-panel="trend">
       <div class="phead"><h2>Monthly load trend</h2>
@@ -482,8 +484,10 @@ function renderPersTab(){
       <p class="cap">One line per person, sharing one baseline, with the over-allocation ceiling
         marked. The stacked chart below the selection says what one person's month is made of;
         these lines say who is rising and who is falling.
-        <strong>Hover any line</strong> for its total, mean and peak month.</p>
-      <div class="scrollx fit">${personLines(sids)}</div></div>
+        ${V.narrowed ? `<strong>Each line is the person's work on the projects and roles the
+        filters keep</strong>, not their whole load. ` : ""}<strong>Hover any line</strong> for
+        its total, mean and peak month.</p>
+      <div class="scrollx fit">${personLines(sids, V)}</div></div>
     <div class="panel" data-panel="people">
       <div class="phead"><h2>People</h2>
         <span class="scope k">${prows.length} in the current filter</span></div>
@@ -493,28 +497,43 @@ function renderPersTab(){
     <div id="persDetail">${persDetail(sid)}</div>`;
 }
 
+/** The person's assignments as the Assignments table lists them (R-81): the ones in view -
+ *  on a project and in a role the filters keep, reaching into the horizon - and any still
+ *  being entered or added in this session, which stay where they can be finished. From raw,
+ *  not from M.assignments: the model's array is rebuilt by validate() and excludes anything
+ *  it rejected, so a row being repaired would vanish while edited. `hidden` is how many of
+ *  the person's rows the view leaves out, for the line that says so. */
+const asgListed = r => r.__new || !hasKey("Assignment", r) || S.newKeys.has(r.assignment_id)
+  || asgInView(r);
+function personAssignments(sid){
+  const all = childrenOf(S.model.raw.Assignment, "person_id", sid);
+  const shown = all.filter(asgListed);
+  return {shown, hidden: all.length - shown.length};
+}
+
 function persDetail(sid){
   const M = S.model, pe = M.people[sid];
   if (!pe) return scratchPerson(M.raw.Person.find(r => r.person_id === sid) || null);
-  // From raw, not from M.assignments: the model's array is rebuilt by validate() and
-  // excludes anything it rejected, so a row being repaired would vanish while edited.
-  const asg = childrenOf(M.raw.Assignment, "person_id", sid);
+  const {shown: asg, hidden} = personAssignments(sid);
   // PersonPeriodWeight is a child of ASSIGNMENT, not of person, so it follows the
   // assignment selected above it - the same relationship Milestones and Periods have to
   // the project selected above them. Scoping it to the person instead showed every
   // window this person carries across every project at once, which is a list of things
   // that have nothing to do with each other.
   const aid = selectedAssignment(asg);
+  const V = personView();
   return `<div class="panel" data-panel="pers-util">
       <div class="phead"><h2>Utilisation — ${esc(pe.person_name)} (${esc(sid)})</h2>
         <span class="scope k">${grid().length} months &#183; stacked by project</span></div>
       <p class="cap">Monthly load across the horizon, <strong>each bar split into the projects that
         make it up</strong> — the total says whether this person is over the ceiling, the split says
         because of what. Every project keeps the same colour here as on the Overall tab.
+        ${V.narrowed ? `<strong>Only the projects and roles the filters keep are drawn</strong>; where
+        they leave part of a month out, its pop-up says what the whole month comes to. ` : ""}
         <strong>Hover any segment</strong> for that project's milestones and share of the month, and
         for the person's total. Dashed lines are the ceiling and floor — the same two figures for
         everyone, since both thresholds are absolute.</p>
-      <div class="scrollx fit">${chartPersonStrip(sid)}</div></div>
+      <div class="scrollx fit">${chartPersonStrip(sid, V)}</div></div>
     ${persTimeline(sid)}
     ${/* ONE COLUMN, NOT TWO. These three tables were a two-column grid with Assignments
          on the left and the overrides and estimation stacked on the right, which gave
@@ -526,7 +545,8 @@ function persDetail(sid){
     <div class="stack1">
       <div class="panel" data-panel="pers-asg">
         <div class="phead"><h2>Assignments — ${esc(pe.person_name)} (${esc(sid)})</h2>
-          <span class="scope k">${asg.length} row(s)</span></div>
+          <span class="scope k">${asg.length} row(s)${hidden ? ` &#183; ${hidden} outside the view`
+            : ""}</span></div>
         <p class="cap">Fill in <code>project_name</code> — <code>project_id</code> is derived from it.
           Editing the identifier directly still works and the name follows instead.
           <strong>Clicking a row selects it</strong>, which drives the two panels below it.
@@ -534,17 +554,19 @@ function persDetail(sid){
         ${dataTable("Assignment", asg,
           ["assignment_id","project_name","project_id","role_name","assign_start_date",
            "assign_end_date","person_weight","estimation_type","note_1","note_2","note_3"],
-          "assignment_id", aid)}</div>
+          "assignment_id", aid)}
+        ${outOfViewNote(hidden, "assignment", "assignments")}</div>
       <div id="asgDetail">${overridesPanel(sid)}</div>
     </div>`;
 }
 
 /** When one person is on each of their projects: the bars the timeline draws under the
- *  rows, and the projects in timeline order. Shared with the person's card (R-67). */
+ *  rows, and the projects in timeline order. Shared with the person's card (R-67). Only the
+ *  assignments in view (R-81): the timeline beside the other sections shows what they do. */
 function personSpans(sid){
   const M = S.model, assign = {};
   for (const a of M.assignments){
-    if (a.person_id !== sid || !M.projects[a.project_id]) continue;
+    if (a.person_id !== sid || !M.projects[a.project_id] || !asgInView(a)) continue;
     (assign[a.project_id] ||= []).push({from: a.assign_start_date || null,
       to: a.assign_end_date || null, role: a.role_name, weight: a.person_weight});
   }
@@ -555,22 +577,33 @@ function personSpans(sid){
  *  timeline, cut to the projects the selected person has an assignment on - the same
  *  bands, milestones and colours - with a bar under each row for when they are on it.
  *  "What is coming up on the work I am part of" is asked of a person, and until now it
- *  could only be answered by filtering the Overall tab by hand. Every project they are
- *  on, whatever the filters above say: this is about the person, not the view. */
+ *  could only be answered by filtering the Overall tab by hand.
+ *
+ *  AND IN VIEW (R-81). It used to draw every project the person is on, whatever the
+ *  filters said; asked for from the field, the horizon and the filters apply here as to
+ *  every other section of the tab - the projects and roles they keep, drawn over the
+ *  horizon's months, so it lines up with the utilisation chart above it. */
 function persTimeline(sid){
   const M = S.model, pe = M.people[sid] || {};
   const {assign, pids} = personSpans(sid);
   const who = pe.person_name || sid;
+  const any = M.assignments.some(a => a.person_id === sid);
   return `<div class="panel" data-panel="pers-timeline">
       <div class="phead"><h2>Project timeline — ${esc(who)}</h2>
         <span class="scope k">${pids.length} project(s)</span></div>
       <p class="cap">The projects ${esc(who)} is assigned to, drawn as on the Overall tab:
         one row per project, its periods as bands and its milestones as markers.
         <strong>The bar under each row is when ${esc(who)} is on it</strong>, one per
-        assignment. The vertical line is today. Hover any band, marker or bar for detail.</p>
+        assignment. The vertical line is today. Hover any band, marker or bar for detail.
+        <strong>Drawn over the horizon</strong>, ${isoOf(S.from)} to ${isoOf(S.to)}, for the
+        projects and roles the filters keep; the dates under each name are the project's own.</p>
       ${pids.length ? `<div class="scrollx xl">${chartGantt(pids, {assign, who,
-          note: `${pids.length} project(s) ${esc(who)} has an assignment on, whatever the `
-            + `filters above say.`})}</div>`
+          window: horizonDates(),
+          note: `${pids.length} project(s) ${esc(who)} has an assignment on in view — the `
+            + `horizon ${isoOf(S.from)} to ${isoOf(S.to)} and the filters above.`})}</div>`
+        : any
+        ? `<p class="note">None of ${esc(who)}'s assignments is in view. Widen the horizon or
+            <strong>Reset filters</strong> above to see their projects.</p>`
         : `<p class="note">${esc(who)} has no assignment yet. Add one under Assignments and
             the project appears here.</p>`}</div>`;
 }
@@ -619,11 +652,14 @@ function assignmentLine(aid){
  *  boundary has to be drawn here instead. */
 function overridesPanel(sid){
   const M = S.model, pe = M.people[sid];
-  const asg = childrenOf(M.raw.Assignment, "person_id", sid);
-  const aid = selectedAssignment(asg);
-  const ppw = M.raw.PersonPeriodWeight.filter(w =>
+  const aid = selectedAssignment(personAssignments(sid).shown);
+  /* R-81: a window wholly outside the horizon is left out like everything else on the tab,
+     and said to be. One still being entered - no dates yet - always stays. */
+  const ppwMine = M.raw.PersonPeriodWeight.filter(w =>
     (aid && w.assignment_id === aid) || (w.__new && !w.assignment_id));
-  const nAll = (M.raw.PersonPeriodWeightAll || []).filter(w => w.person_id === sid).length;
+  const ppw = ppwMine.filter(w => w.__new || spanInHorizon(w.period_start, w.period_end));
+  const nAll = (M.raw.PersonPeriodWeightAll || []).filter(w => w.person_id === sid
+    && (w.__new || spanInHorizon(w.period_start, w.period_end))).length;
   /* R-79: the override for ALL of the person's assignments is kept as the one row it is,
      in a table of its own at the top of the section - so it can be seen, changed (in its
      cells, or with Edit, which reopens the dialog on it) and taken back (the cross) as one
@@ -662,8 +698,9 @@ function overridesPanel(sid){
          role_name: r => {
            const a = assignmentById(r.assignment_id);
            return a ? (a.role_name ?? "") : "";
-         }})}</div>
-    ${aid ? manualPanel("assignment", aid) : ""}`;
+         }})}
+      ${outOfViewNote(ppwMine.length - ppw.length, "window", "windows")}</div>
+    ${aid ? manualPanel("assignment", aid, {horizon: true}) : ""}`;
 }
 
 /* The assignment a window points at, and the project it names — read from RAW rather

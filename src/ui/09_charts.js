@@ -163,6 +163,15 @@ function chartGantt(pids, opts){
     if (pr.end_date) hi = Math.max(hi, pr.end_date.getTime());
   }
   if (!isFinite(lo) || !isFinite(hi)) return `<p class="note">These projects carry no dates.</p>`;
+  /* DRAWN OVER THE HORIZON WHERE THE CALLER ASKS (R-81). The person tab's timeline and the
+     person card's are cut to the months everything else beside them reports on: a band, a
+     marker or a bar wholly outside `opts.window` is not drawn, and one that runs across an
+     edge stops at it. The dates under each name stay the project's own, so how long it
+     really runs is still said. The Overall timeline, and its print, pass no window. */
+  const win = opts.window || null;
+  if (win){ lo = win[0].getTime(); hi = win[1].getTime(); }
+  const clip = (t0, t1) => !win ? [t0, t1]
+    : t1 < lo || t0 > hi ? null : [Math.max(t0, lo), Math.min(t1, hi)];
   const span = Math.max(1, (hi - lo) / DAY);
   // One project needs no row label - the panel heading already names it, and the dates go
   // in the note - so the whole gutter goes to the bands instead.
@@ -213,7 +222,9 @@ function chartGantt(pids, opts){
     }
     for (const s of (M.periods[p] || [])){
       if (!s.period_start || !s.period_end) continue;      // a row still being filled in
-      const x0 = x(s.period_start.getTime()), x1 = x(s.period_end.getTime());
+      const cut = clip(s.period_start.getTime(), s.period_end.getTime());
+      if (!cut) continue;                                   // outside the window (R-81)
+      const x0 = x(cut[0]), x1 = x(cut[1]);
       const w = Math.max(1.5, x1 - x0 - 2);
       const ms = monthsBetween(s.period_start, s.period_end);
       let tot = 0, n = 0;
@@ -248,7 +259,9 @@ function chartGantt(pids, opts){
     for (const a of ((opts.assign || {})[p] || [])){
       const s0 = a.from || pr.start_date, s1 = a.to || pr.end_date;
       if (!s0 || !s1) continue;
-      const ax0 = x(s0.getTime()), ax1 = x(s1.getTime());
+      const cut = clip(s0.getTime(), s1.getTime());
+      if (!cut) continue;
+      const ax0 = x(cut[0]), ax1 = x(cut[1]);
       const tip = `<b>${esc(opts.who || "")}</b> on ${esc(pr.project_name)}<br>`
         + `${esc(a.role || "")}<br>${ymd(s0)} to ${ymd(s1)}`
         + (a.from || a.to ? "" : `<br><span class="tr">the whole project</span>`)
@@ -259,7 +272,7 @@ function chartGantt(pids, opts){
     }
     for (const [nm, dates] of Object.entries(M.milestones[p] || {}))
       for (const d of dates){
-        if (!d) continue;
+        if (!d || !clip(d.getTime(), d.getTime())) continue;
         const xx = x(d.getTime()), key = KEY_MILESTONES.has(nm);
         /* A highlight the user asked for BEATS the DB-lock red this chart applies by
            itself: one is a standing rule about what the milestone does to the periods,
@@ -423,12 +436,16 @@ function projectLines(pids){
     {aria:"Monthly resource, one line per project",
      empty:"No project draws resource inside this horizon."});
 }
-function personLines(sids){
-  const C = S.calc, M = S.model;
+/** `V` is the view the person tab draws (R-81) - personView(): each person's work on the
+ *  projects and roles the filters keep. Without it, each person's whole load. */
+function personLines(sids, V){
+  const M = S.model, pm = (V || S.calc).persMonth;
   return chartLines(sids.map(s => [s, (M.people[s]||{}).person_name || s, persColourOf(s)]),
-    (s, k) => C.persMonth.get(s+"|"+k) || 0,
+    (s, k) => pm.get(s+"|"+k) || 0,
     {aria:"Monthly load, one line per person", rule:[M.OVER, `ceiling ${M.OVER.toFixed(2)}`],
-     empty:"Nobody draws resource inside this horizon."});
+     empty: V && V.narrowed
+       ? "Nobody draws resource on the projects and roles the filters keep, inside this horizon."
+       : "Nobody draws resource inside this horizon."});
 }
 
 function chartStacked(pids){
@@ -717,10 +734,16 @@ function milestonesIn(pid, k){
  *  The total on its own answers "is this person over the ceiling"; it cannot answer
  *  "because of what", which is the question anyone actually has next. Each segment is
  *  the project's own colour - the same colour it carries on the Overall tab - and its
- *  pop-up carries both halves: the project side of that month, and the person's total. */
-function chartPersonStrip(sid){
+ *  pop-up carries both halves: the project side of that month, and the person's total.
+ *
+ *  `V` is the view to draw (R-81): personView() on the person tab and the person's card, so
+ *  the bars are the projects and roles the filters keep. Where they leave part of the
+ *  person's month out, the pop-up says what the WHOLE month comes to as well - a ceiling
+ *  crossed by work the filters hide is still crossed, and must not look otherwise. */
+function chartPersonStrip(sid, V){
   const M = S.model, C = S.calc, G = grid();
-  const vals = G.map(k => C.persMonth.get(sid+"|"+k) || 0);
+  const pm = (V || C).persMonth, pp = (V || C).persProj, narrowed = !!(V && V.narrowed);
+  const vals = G.map(k => pm.get(sid+"|"+k) || 0);
   const person = (M.people[sid] || {}).person_name || sid;
   const cap = num((M.people[sid] || {}).capacity_fte);
 
@@ -728,7 +751,7 @@ function chartPersonStrip(sid){
   // consistently month to month instead of reshuffling wherever a project ends.
   const totals = new Map();
   for (const k of G)
-    for (const [p, v] of (C.persProj.get(sid+"|"+k) || new Map()))
+    for (const [p, v] of (pp.get(sid+"|"+k) || new Map()))
       totals.set(p, (totals.get(p) || 0) + v);
   const order = [...totals.entries()].filter(([, v]) => v > 0.004)
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(x => x[0]);
@@ -748,7 +771,11 @@ function chartPersonStrip(sid){
   }
   G.forEach((k, i) => {
     const total = vals[i];
-    const byp = C.persProj.get(sid+"|"+k) || new Map();
+    const byp = pp.get(sid+"|"+k) || new Map();
+    const whole = narrowed ? (C.persMonth.get(sid+"|"+k) || 0) : total;
+    const wholeLine = whole - total > 0.004
+      ? `<br><span class="tr">${fmt(whole)} ${unitLabel()} across all of ${esc(person)}'s work — `
+        + `the filters leave ${fmt(whole - total)} of it out</span>` : "";
     const x0 = padL + i * bw + 2, w = bw - 4;
     // The month's standing, drawn once behind the stack: a segment cannot carry it,
     // because over-allocation is a property of the TOTAL, not of any one project.
@@ -780,9 +807,11 @@ function chartPersonStrip(sid){
         + `<hr><b>${esc(person)}</b> <span class="tr">${esc(sid)}</span><br>`
         + `Total this month: <b>${fmt(total)} ${unitLabel()}</b>`
         + `<span class="tr"> across ${byp.size} project${byp.size === 1 ? "" : "s"}`
+        + (narrowed ? " in view" : "")
         + (cap ? ` &#183; capacity ${cap.toFixed(2)}` : "") + `</span>`
         + (total > M.OVER ? `<br><span class="tr">above the ${M.OVER.toFixed(2)} ceiling</span>`
-           : total < M.UNDER ? `<br><span class="tr">below the ${M.UNDER.toFixed(2)} floor</span>` : "");
+           : total < M.UNDER ? `<br><span class="tr">below the ${M.UNDER.toFixed(2)} floor</span>` : "")
+        + wholeLine;
       o.push(`<rect class="band" x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" `
         + `width="${w.toFixed(1)}" height="${Math.max(0.8, y1-y0).toFixed(1)}" `
         + `fill="${projColourOf(p)}" data-tip="${att(tip)}"${sKey(p)}></rect>`);
@@ -798,7 +827,8 @@ function chartPersonStrip(sid){
   }
   o.push(`<line class="base" x1="${padL}" y1="${base}" x2="${W-padR+4}" y2="${base}"/></svg>`);
   if (!order.length)
-    return o.join("") + `<p class="note">This person draws no resource inside the horizon.</p>`;
+    return o.join("") + `<p class="note">This person draws no resource inside the horizon`
+      + `${narrowed ? " on the projects and roles the filters keep" : ""}.</p>`;
   const leg = ['<ul class="legend">'];
   for (const p of order)
     leg.push(`<li${sLeg(p)}><span class="sw" style="background:${projColourOf(p)}"></span>`

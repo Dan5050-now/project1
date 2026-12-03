@@ -511,6 +511,9 @@ document.addEventListener("click", e => {
       if (sheet === "Project") S.selProj = nk;
       else { S.selPers = nk; S.selAsg = null; }
     }
+    /* An assignment added here stays on the person's list once it is saved, whatever the
+       filters would say of it (R-81) - one that vanished at Save would look lost. */
+    if (nk && sheet === "Assignment") S.newKeys.add(nk);
     beginEditSession();
     S.pending.push({at:new Date(), sheet, row:blank.__row, col:"(new row)",
                     from:null, to:""});

@@ -9,8 +9,10 @@ Two requests from the field:
      Monthly estimation marks the current month's row.
   2. "In Source data (person), add the project timeline, so the selected person's
      projects can be seen." A Project timeline cut to the projects the person has an
-     assignment on - whatever the filters say - with a bar under each row for when they
-     are on it.
+     assignment on, with a bar under each row for when they are on it. It was drawn
+     whatever the filters said; since R-81 the horizon and the filters apply to it as to
+     every section of the tab, so a project filtered out above leaves it too
+     (tools/test_r81.py checks the rest of that).
 
     python tools/test_now.py
 """
@@ -147,6 +149,10 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(800)
 
     print("\n3. a person's own project timeline")
+    # Over every month the plan draws, so nothing the person is on is outside the horizon:
+    # what is checked here is that the timeline is THEIR projects (R-81 cuts it to the view,
+    # which tools/test_r81.py checks).
+    pg.evaluate("() => { S.from = S.calc.lo; S.to = S.calc.hi; renderAll(); }")
     show(pg, "t-pers")
     sid = pg.evaluate("S.selPers")
     want = pg.evaluate("""s => { const a = S.model.assignments.filter(x => x.person_id === s
@@ -177,7 +183,8 @@ with sync_playwright() as pw:
         return bar ? true : false; }""", sid)
     check(span is True, "a bar names the role and the dates it covers")
 
-    # The filters above do not narrow it: it is about the person, not the view.
+    # R-81: the filters above narrow it, as every other section of the tab (until then it
+    # was drawn whatever they said).
     other = want["pids"][-1]
     pg.evaluate("p => { S.f.proj = new Set(Object.keys(S.model.projects).filter(x => x !== p));"
                 " renderAll(); showTab('t-pers'); }", other)
@@ -185,9 +192,11 @@ with sync_playwright() as pw:
     out = pg.evaluate("p => !activeProjects().includes(p)", other)
     rows = pg.evaluate("""() => [...document.querySelectorAll(
         '#t-pers .panel[data-panel="pers-timeline"] rect.band')].map(r => r.dataset.s2)""")
-    check(out and other in rows, "A PROJECT FILTERED OUT ABOVE IS STILL ON THE PERSON'S TIMELINE",
-          f"{other}: filtered out {out}, {'shown' if other in rows else 'missing'}")
-    pg.evaluate("() => { S.f.proj = new Set(); renderAll(); showTab('t-pers'); }")
+    check(out and other not in rows and len(set(rows)) == len(want["pids"]) - 1,
+          "A PROJECT FILTERED OUT ABOVE LEAVES THE PERSON'S TIMELINE TOO (R-81)",
+          f"{other}: filtered out {out}, {'shown' if other in rows else 'gone'}")
+    pg.evaluate("k => { S.f.proj = new Set(); S.from = k - 3; S.to = k + 20; renderAll(); "
+                "showTab('t-pers'); }", NOWK)
     pg.wait_for_timeout(800)
 
     lone = pg.evaluate("""() => { const busy = new Set(S.model.assignments.map(a => a.person_id));

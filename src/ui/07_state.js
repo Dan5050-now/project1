@@ -83,18 +83,26 @@ const anyOf = (set, v) => !set.size || set.has(v);
 const NO_STATUS = "(no status)";
 const statusOf = p => String((p && p.status) ?? "").trim() || NO_STATUS;
 
-function activeProjects(){
-  const M = S.model, out = [];
-  for (const [pid, p] of Object.entries(M.projects)){
-    if (!anyOf(S.f.type, p.project_type)) continue;
-    if (!anyOf(S.f.phase, p.clinical_phase)) continue;
+/** A project the PROJECT filters keep - its type, phase, work scope and status, and the
+ *  project itself. activeProjects() asks this and then whether anybody the person, role
+ *  and department filters keep is on it; one person's own work needs only this half (R-81). */
+function projectKept(pid){
+  const p = S.model.projects[pid];
+  if (!p) return false;
+  return anyOf(S.f.type, p.project_type) && anyOf(S.f.phase, p.clinical_phase)
     // Schema 7: the scope filter follows work_scope_type, the field the calculation
     // reads. outsourcing_scope_det replaced outsourcing_type and is free text - a
     // drop-down built from whatever sentences people have typed is not a filter.
-    if (!anyOf(S.f.out, p.work_scope_type)) continue;
+    && anyOf(S.f.out, p.work_scope_type)
     // R-68: a project not started yet, or already finished, is filtered out by its status.
-    if (!anyOf(S.f.status, statusOf(p))) continue;
-    if (!anyOf(S.f.proj, pid)) continue;
+    && anyOf(S.f.status, statusOf(p))
+    && anyOf(S.f.proj, pid);
+}
+
+function activeProjects(){
+  const M = S.model, out = [];
+  for (const pid of Object.keys(M.projects)){
+    if (!projectKept(pid)) continue;
     if (S.f.pers.size && !M.assignments.some(a => a.project_id === pid && S.f.pers.has(a.person_id)))
       continue;
     if (S.f.role.size && !M.assignments.some(a => a.project_id === pid && S.f.role.has(a.role_name)))
@@ -131,6 +139,122 @@ function listedPeople(){
     out.push(sid);
   }
   return out;
+}
+
+/* ONE PERSON'S WORK, AS THE FILTERS SEE IT (R-81).
+
+   ASKED FOR FROM THE FIELD: the horizon and the filters apply to every section of the
+   person tab - Monthly load trend down to Monthly estimation - and to everything on a
+   person's card. Until then they decided WHO was listed there and nothing about what was
+   drawn for them: narrow the page to the active projects, or to one role, and each person
+   still showed their whole load, every project's bar, every assignment, every window.
+
+   So a person's work is cut the way the filters cut it. An assignment is KEPT when its
+   project passes the project filters (type, phase, work scope, status, project) and its
+   role passes the role filter; it is IN VIEW when it is kept and its months reach into the
+   horizon. The figures are the calculation's own - the same lines, the same cells - added
+   up over the assignments kept: nothing is recalculated, so nothing can drift from the
+   arithmetic behind it, and with no project or role filter set they ARE the calculation's
+   maps. The person and department filters still decide who is listed.
+
+   What a filter can never do is hide a row somebody is still entering: an assignment whose
+   project cannot be found yet, or with no role yet, is kept - otherwise the row being typed
+   would vanish at the moment it was half-finished, with nothing saying why. */
+
+/** Whether the filters narrow a person's WORK, not only who is listed. */
+const workNarrowed = () => !!(S.f.type.size || S.f.phase.size || S.f.out.size
+  || S.f.status.size || S.f.proj.size || S.f.role.size);
+
+/** The horizon as two dates: the first day of From and the last day of To, in UTC like every
+ *  date the model holds. */
+function horizonDates(){
+  return [new Date(Date.UTC(Math.floor(S.from / 12), S.from % 12, 1)),
+          new Date(Date.UTC(Math.floor(S.to / 12), S.to % 12 + 1, 0))];
+}
+/** Whether a month key - or a 'YYYY-MM' month - is inside the horizon. */
+function inHorizon(k){
+  if (typeof k !== "number"){
+    const m = String(k ?? "").match(/^(\d{4})-(\d{2})/);
+    if (!m) return true;                    // not a month yet: a row being typed stays in view
+    k = (+m[1]) * 12 + (+m[2]) - 1;
+  }
+  return k >= S.from && k <= S.to;
+}
+/** Whether a stretch of dates reaches into the horizon. Either end not yet a date: in. */
+function spanInHorizon(s, e){
+  if (!(s instanceof Date) || !(e instanceof Date)) return true;
+  const [h0, h1] = horizonDates();
+  return s <= h1 && e >= h0;
+}
+
+/** An assignment the project and role filters keep. */
+function asgKept(a){
+  if (!S.model.projects[a.project_id]) return true;           // still being entered
+  if (!projectKept(a.project_id)) return false;
+  return String(a.role_name ?? "").trim() === "" || anyOf(S.f.role, a.role_name);
+}
+/** Kept, and its months - its own dates, or its project's where it leaves one open
+ *  (REQ-CAL-15) - reach into the horizon. */
+function asgInView(a){
+  if (!asgKept(a)) return false;
+  const M = S.model, pr = M.projects[a.project_id];
+  if (!pr) return true;
+  const [s, e] = assignmentWindow(M, pr, a);
+  return spanInHorizon(s, e);
+}
+
+/** A person's months as the filters see them: `persMonth` (person|month -> FTE) and
+ *  `persProj` (person|month -> project -> FTE) over the assignments kept, for the months of
+ *  the horizon - the two maps the person charts read. Built once per filter setting and
+ *  calculation; with nothing narrowing the work, the calculation's own maps. */
+let PVIEW = null;
+function personView(){
+  const C = S.calc, M = S.model;
+  if (!workNarrowed()) return {persMonth: C.persMonth, persProj: C.persProj, narrowed: false};
+  const sig = `${S.from}|${S.to}|` + Object.entries(S.f).map(([k, s]) => k + ":" + [...s].sort().join(","))
+    .join(";");
+  if (PVIEW && PVIEW.calc === C && PVIEW.sig === sig) return PVIEW.v;
+  const G = grid(), persMonth = new Map(), persProj = new Map(), done = new Set();
+  for (const a of M.assignments){
+    if (!asgKept(a)) continue;
+    // A cell holds every row of one person on one project in one role, so each such
+    // triple is added once however many assignments it has.
+    const t = [a.project_id, a.person_id, a.role_name].join("|");
+    if (done.has(t)) continue;
+    done.add(t);
+    for (const k of G){
+      const v = C.cell.get(t + "|" + k);
+      if (!v) continue;
+      const pk = a.person_id + "|" + k;
+      persMonth.set(pk, (persMonth.get(pk) || 0) + v);
+      if (!persProj.has(pk)) persProj.set(pk, new Map());
+      const m = persProj.get(pk);
+      m.set(a.project_id, (m.get(a.project_id) || 0) + v);
+    }
+  }
+  PVIEW = {calc: C, sig, v: {persMonth, persProj, narrowed: true}};
+  return PVIEW.v;
+}
+
+/** Everyone the person tab lists: listedPeople(), and - once a project or role filter
+ *  narrows the work - only those with an assignment it keeps. Somebody with no assignment
+ *  at all is listed while nothing narrows the work, so a person just entered can be given
+ *  their first one. */
+function tabPeople(){
+  const base = listedPeople();
+  if (!workNarrowed()) return base;
+  const has = new Set();
+  for (const a of S.model.assignments) if (asgKept(a)) has.add(a.person_id);
+  return base.filter(s => has.has(s));
+}
+
+/** What the filters leave out of one of the person's lists, as one quiet line - so a row
+ *  that is not drawn is never a row that seems to have gone. Empty when nothing is. */
+function outOfViewNote(n, one, many){
+  if (!n) return "";
+  return `<p class="note oov">${n} ${n === 1 ? `${one} is` : `${many} are`} outside the horizon `
+    + `or the filters above, and not shown. <strong>Expand to all projects</strong> widens the `
+    + `horizon to every month the plan draws; <strong>Reset filters</strong> clears the filters.</p>`;
 }
 /* WHAT AN EXPORTED FILE IS CALLED (R-56). The date AND the local time, so two exports
    made the same day do not share a name and a folder listed by name lists them in the

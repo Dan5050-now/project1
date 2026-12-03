@@ -350,7 +350,8 @@ function tabCounts(){
   const M = S.model;
   for (const [id, shown, all, what] of [
       ["projCount", () => activeProjects().length, () => Object.keys(M.projects).length, "project"],
-      ["persCount", () => listedPeople().length, () => Object.keys(M.people).length, "person"]]){
+      // tabPeople, as the tab itself lists them - a project or role filter narrows it (R-81)
+      ["persCount", () => tabPeople().length, () => Object.keys(M.people).length, "person"]]){
     const b = el(id);
     if (!b) continue;
     if (!M){ b.hidden = true; continue; }

@@ -114,6 +114,11 @@ with sync_playwright() as pw:
 
     pg.click('nav button[data-tab="t-pers"]')
     pg.wait_for_timeout(900)
+    # The horizon over every month the plan draws (Expand to all projects): since R-81 the
+    # person tab lists only the assignments in view, and ASG-001 must be one whatever day
+    # this runs on.
+    pg.click("#fAll")
+    pg.wait_for_timeout(700)
     pg.evaluate("""() => { S.selPers = 'PSN-001'; S.selAsg = 'ASG-001'; renderKeepingTab(); }""")
     pg.wait_for_timeout(900)
     panels = pg.evaluate("""() => [...document.querySelectorAll('table.data-t[data-sheet="MonthlyEstimate"]')]

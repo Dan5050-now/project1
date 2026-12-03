@@ -128,9 +128,35 @@ ISSUE_NOTES = {
         "O-15 and G-14 amended: no lost click in the team dialog; V-31 May keep with its fill (R-78).",
     "PRAP_UI_Component_List_v2.23.xlsx":
         "S-11 (the overrides for all assignments, kept) and O-19 (the status beside a project's name) are new; S-10 and G-14 amended (R-79).",
+    "PRAP_UI_Component_List_v2.24.xlsx":
+        "S-12 (every section of the person tab in view) is new; S-08, S-09 and O-19 amended - the person's timeline in view, the card in view with each assignment's project status (R-81).",
 }
 
 RELEASES = {
+    "1.79": {
+        "change": "R-81",
+        "changed": ("The horizon and the filters apply to every section of the person tab - "
+                        "Monthly load trend to Monthly estimation - and to the person's card: "
+                        "each person's figures and charts are their work on the projects and "
+                        "roles the filters keep, over the horizon; the timeline, assignments, "
+                        "weight overrides and stated months list what is in view, each saying "
+                        "how many it leaves out. On the card, each assignment carries its "
+                        "project's status."),
+        "limited": ("The Overall tab is unchanged: its person figures are still each "
+                        "person's whole load. The project tab and the project card are "
+                        "unchanged too. Nothing is recalculated and no file changes: with no "
+                        "project or role filter set the figures are exactly what they were. "
+                        "The lists now follow the horizon, so a past assignment is out of "
+                        "view under the default horizon until it is widened."),
+        "considered": ("The person tab used to draw a person's whole load whatever the "
+                           "filters said - R-65 drew their timeline that way on purpose. Asked "
+                           "for from the field, the view now decides. Over-allocation is a "
+                           "fact of the whole load, so a month the filters cut still says in "
+                           "its pop-up what the whole month comes to. A row being entered, or "
+                           "an assignment added on the tab in the session, is never hidden by "
+                           "a filter; Monthly estimation still reports missing and stray months "
+                           "for every month, and Switch and Fill still act on every month."),
+    },
     "1.78": {
         "change": "R-80",
         "changed": ("The repository keeps, for each document and workbook family, the "

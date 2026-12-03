@@ -379,13 +379,21 @@ function assignmentLabel(aid){
  *  the assumptions alone would have produced, and the difference. A manual plan whose
  *  panel did not show what it departed from would be a set of numbers with no argument
  *  attached to them. */
-function manualPanel(scope, id){
+function manualPanel(scope, id, opt){
   const row = estRow(scope, id);
   if (!row) return "";
   const on = estType(row) === "manual";
   const {now, auto} = monthlyOf(scope, id);
-  const rows = estRows(scope, id);
-  const mine = rows.filter(r => r.scope === scope);
+  /* CUT TO THE HORIZON ON THE PERSON TAB (R-81), where every other section is: the months
+     listed and the totals quoted are the horizon's. What the panel REPORTS about the data -
+     months with no stated figure (V-31), figures outside the work's own months - is still
+     said of every month, because a fault is not out of view because its month is; and
+     Switch and Fill still act on every month, since they change the plan, not the view. */
+  const H = !!(opt && opt.horizon);
+  const inV = mm => !H || inHorizon(mm);
+  const rowsAll = estRows(scope, id);
+  const rows = rowsAll.filter(r => r.__new || inV(r.month));
+  const mine = rowsAll.filter(r => r.scope === scope);
   const missing = [...now.keys()].filter(mm => !mine.some(r => r.month === mm));
   const stray = mine.filter(r => r.month && !now.has(r.month));
   const what = scope === "project" ? "project" : "assignment";
@@ -397,8 +405,11 @@ function manualPanel(scope, id){
   // to tell a genuine 1.00 from the 1.00 a missing row falls back to, and that lookup is
   // keyed on the project's type, phase and work scope.
   const ownProj = ownPid ? (S.model.projects[ownPid] || null) : null;
-  const totalNow = [...now.values()].reduce((a, b) => a + b, 0);
-  const totalAuto = [...auto.values()].reduce((a, b) => a + b, 0);
+  const sumIn = m => [...m].filter(([mm]) => inV(mm)).reduce((a, [, v]) => a + v, 0);
+  const totalNow = sumIn(now), totalAuto = sumIn(auto);
+  const nIn = [...now.keys()].filter(inV).length;
+  const cut = H && nIn !== now.size;           // the horizon leaves some of its months out
+  const across = `${nIn} month(s)${cut ? ` in the horizon, of the ${now.size} it covers` : ""}`;
 
   /* A project is named by its NAME (asked for from the field): "PRJ-007" is not what
      anybody calls a trial. The identifier stays beside it, quieter, because it is what
@@ -416,8 +427,8 @@ function manualPanel(scope, id){
         ? `<button class="btn tiny" data-act="estfill" data-scope="${att(scope)}"
              data-id="${att(id)}" data-tip="${att(HELP.estfill)}"
              >Fill ${missing.length} missing month(s)</button>` : ""}
-      <span class="scope k">${on ? `${mine.length} stated month(s)`
-                                 : `${now.size} calculated month(s)`}</span></div>
+      <span class="scope k">${on ? statedChip(mine, inV)
+                                 : `${nIn} calculated month(s)${cut ? ` in view, of ${now.size}` : ""}`}</span></div>
     ${/* WHICH assignment this is, under the title. The heading names the assignment_id
          and nothing else, and ASG-203 is not a fact anybody carries around - the
          project, the role, the window and the weight are what make one of a person's
@@ -439,11 +450,11 @@ function manualPanel(scope, id){
             + "among the people on it, and this is this person's share of it. The share is "
             + "<strong>(role factor ÷ sharers) × person weight × month coverage</strong> "
             + "measured against everyone else's, so the shares always add to one."}
-        ${totalAuto.toFixed(2)} FTE-months across ${now.size} month(s). Change an
+        ${totalAuto.toFixed(2)} FTE-months across ${across}. Change an
         assumption and every one of them follows.</p>
       <p class="note">Switch to <strong>manual</strong> if you have better information
         than the assumptions do — a ${what} part way through, where what it has actually
-        taken is known. Switching copies these ${now.size} figures across as they stand,
+        taken is known. Switching copies ${cut ? "all " : "these "}${now.size} figures across as they stand,
         rounded to two places — 0.01 FTE is ${(S.model.HOURS / 100).toFixed(1)} hours, and
         there is no useful edit finer than that — so nothing jumps, and you then edit the
         ones you know better. The application asks before it does either.</p>
@@ -489,7 +500,7 @@ function manualPanel(scope, id){
           + "and it replaces the share they would otherwise have been given."}
       <code>automatic_fte</code> beside it is what the assumptions alone would have said,
       so the departure is readable: <strong>${totalNow.toFixed(2)}</strong> stated against
-      <strong>${totalAuto.toFixed(2)}</strong> calculated across ${now.size} month(s).
+      <strong>${totalAuto.toFixed(2)}</strong> calculated across ${across}.
       <code>period</code> carries the <strong>whole derivation of that month, term by
       term</strong> — the period it falls in, the standard that period selects, this
       project's weight and how much of the month it ran${scope === "project" ? "" :
@@ -533,7 +544,15 @@ function manualPanel(scope, id){
          if (!f || !f.sharers) return "";
          return `${f.sharers}` + (f.sharers === 1 ? " (only holder)" : " share this role");
        }})}
+    ${outOfViewNote(rowsAll.length - rows.length, "stated month", "stated months")}
     ${manualElsewhere(scope, id)}</div>`;
+}
+
+/** The stated-months count in the panel's head: all of them, or - cut to the horizon on
+ *  the person tab (R-81) - those in view, with the whole count beside it. */
+function statedChip(mine, inV){
+  const n = mine.filter(r => inV(r.month)).length;
+  return `${n} stated month(s)${n !== mine.length ? ` in view, of ${mine.length}` : ""}`;
 }
 
 /** Which OTHER level is manual on the same work.

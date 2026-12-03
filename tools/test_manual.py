@@ -48,6 +48,11 @@ import prap_io                                                       # noqa: E40
 
 fails = []
 
+# The horizon over every month the plan draws, before a look at the person tab: since R-81
+# it lists the assignments in view, and the ones checked here must be in view whatever day
+# this runs on.
+WIDE = "S.from = S.calc.lo; S.to = Math.min(S.calc.hi, S.calc.lo + 120); writeHorizon();"
+
 
 def check(ok, label, detail=""):
     print(f"  {'ok  ' if ok else 'FAIL'} {label}{'   ' + detail if detail else ''}")
@@ -243,8 +248,8 @@ with sync_playwright() as pw:
                                    || {}).person_id""", MA)
     pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(1000)
-    pg.evaluate("([s, a]) => { S.selPers = s; S.selAsg = a; renderAll(); showTab('t-pers'); }",
-                [sid, MA])
+    pg.evaluate("([s, a]) => { " + WIDE + " S.selPers = s; S.selAsg = a; renderAll(); "
+                "showTab('t-pers'); }", [sid, MA])
     pg.wait_for_timeout(1400)
     badge = pg.eval_on_selector_all("#t-pers .est", "es => es.map(e => e.textContent.trim())")
     ptxt = pg.inner_text("#t-pers")
@@ -294,8 +299,8 @@ with sync_playwright() as pw:
     # in the file belonging to something that no longer exists.
     pg.click("nav >> text=Source data (person)")
     pg.wait_for_timeout(800)
-    pg.evaluate("([s, a]) => { S.selPers = s; S.selAsg = a; renderAll(); showTab('t-pers'); }",
-                [sid, MA])
+    pg.evaluate("([s, a]) => { " + WIDE + " S.selPers = s; S.selAsg = a; renderAll(); "
+                "showTab('t-pers'); }", [sid, MA])
     pg.wait_for_timeout(1200)
     arow = pg.evaluate("""(aid) => (S.model.raw.Assignment.find(a => a.assignment_id === aid)
                                     || {}).__row""", MA)
@@ -435,6 +440,7 @@ with sync_playwright() as pw:
     pg.evaluate("""() => { const a = S.model.assignments.find(
         x => x.assignment_id === S.calc.lines.find(L => L.overridden_by_project)
                                   .assignment_id);
+      """ + WIDE + """
       S.selPers = a.person_id; S.selAsg = a.assignment_id;
       showTab('t-pers'); renderKeepingTab(); }""")
     pg.wait_for_timeout(800)

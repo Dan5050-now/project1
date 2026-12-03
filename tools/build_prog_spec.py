@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.58"
+DOC_VERSION = "1.59"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.89.xlsx"
+PLAN = "PRAP_Development_Plan_v2.90.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,31 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.59", "2026-12-03", "Claude Code", "Dan",
+         "R-81: REQ-DSH-42 new, REQ-DSH-22 and REQ-DSH-41 amended. No schema change, no change to "
+         "the calculation; the application is 1.79. ui/07_state.js: projectKept(pid) - the project "
+         "filters alone, which activeProjects() now asks first; workNarrowed() - a project or role "
+         "filter is set; horizonDates(), inHorizon(k or 'YYYY-MM'), spanInHorizon(s, e) - an end "
+         "that is not a date counts as inside; asgKept(a) - project and role filters, an assignment "
+         "whose project cannot be found or with no role yet kept; asgInView(a) - kept, and its "
+         "assignmentWindow() reaching into the horizon; personView() - persMonth and persProj over "
+         "the horizon's months, each (project, person, role) cell of a kept assignment added once, "
+         "memoised on the calculation and the filter signature, and THE CALCULATION'S OWN MAPS when "
+         "workNarrowed() is false; tabPeople() - listedPeople(), narrowed to people with a kept "
+         "assignment while workNarrowed(); outOfViewNote(). ui/09_charts.js: personLines(sids, V) "
+         "and chartPersonStrip(sid, V) draw V; the strip's pop-up adds the whole month from "
+         "S.calc.persMonth where V leaves some of it out. chartGantt(pids, opts): opts.window "
+         "[from, to] clips periods, assignment bars and milestones to it and spans the axis over "
+         "it; the Overall timeline and its print pass none. ui/11_tabs.js: renderPersTab() lists "
+         "tabPeople(); personAssignments(sid) / asgListed() - in view, or __new, keyless, or in "
+         "S.newKeys (an assignment added with + row is added there, 14b_wiring.js); persTimeline() "
+         "and personSpans() in view, over horizonDates(); overridesPanel() and overrideAllTable() "
+         "leave out windows wholly outside the horizon. ui/12b_manual.js: manualPanel(scope, id, "
+         "{horizon:true}) on the person tab lists the horizon's months and quotes its totals; V-31 "
+         "and stray months are still reported for every month, and Switch and Fill act on every "
+         "month. ui/13e_card.js cardPerson(): personView(), 'Projects in view', this month only "
+         "inside the horizon, asgListed() assignments with statusPill() beside each project, the "
+         "timeline over horizonDates(). ui/13f_issues.js tabCounts(): persCount is tabPeople().", "Draft"],
         ["1.58", "2026-12-03", "Claude Code", "Dan",
          "R-80: REQ-VC-05 new, traced to 08_Versioning. No schema change and no change to how "
          "the application behaves; its version is 1.78. tools/version_retention.py: FAMILIES "
@@ -1911,7 +1936,8 @@ r = note(ws, r, "The reference lines are RELATIVE, and that is the whole design.
 r = section(ws, r, "Tab 3 - Source data (person)")
 t3 = [
     ["Person table", "All 12 Person columns, sortable and filterable. Editable.", "REQ-DSH-04, REQ-IMP-07"],
-    ["Assignment sub-table", "The selected person's assignments: project, role, dates, person_weight.", "REQ-PSN-02, REQ-PSN-03"],
+    ["Assignment sub-table", "The selected person's assignments: project, role, dates, person_weight. Since R-81 the ones in view, with a line counting the rest.", "REQ-PSN-02, REQ-PSN-03, REQ-DSH-42"],
+    ["In view (R-81)", "THE HORIZON AND THE FILTERS APPLY TO EVERY SECTION, Monthly load trend to Monthly estimation, and to the person's card. An assignment is KEPT when its project passes the project filters (type, phase, work scope, status, project) and its role the role filter; IN VIEW when it is kept and its window - its own dates, or its project's where it leaves one open - reaches into the horizon. The trend, the utilisation strip and the card's figures draw each person's kept work over the horizon: the calculation's own (project, person, role, month) cells added up over the kept assignments, never recalculated - with no project or role filter set they are the calculation's maps, and nothing moves. A month the filters cut says in its pop-up what the whole month comes to. The People table and the tab's count list the people with a kept assignment while a project or role filter is set; with none, everyone (a person entered with no assignment can be given one). The Project timeline, the Assignment and Override sub-tables, the overrides for all assignments and the Monthly estimation rows list what is in view - the timeline drawn over the horizon's months - and each says how many it leaves out. A row being entered (no key, no project, no role, no dates yet) and an assignment added with + row in the session are never left out. What Monthly estimation reports about the data (V-31, stray months) is still said of every month, and Switch and Fill act on every month. The Overall tab is not affected.", "REQ-DSH-42, REQ-DSH-22"],
     ["Override sub-table", "PersonPeriodWeight windows for the selected assignment.", "REQ-PSN-05"],
     ["Utilisation strip", "The person's monthly FTE across the horizon with both absolute thresholds marked, and capacity_fte shown alongside for context.", "REQ-DSH-08"],
     ["Monthly estimation panel", "The assignment-level half of the same panel as tab 2, for the selected assignment, with the same two decimals, the same override table and the same soft stop. Its derivation column adds a SECOND LINE - this person's claim on the month: role factor / sharers x person weight x month coverage, ending in the percentage of the month it won (see sheet 05 for why the two halves are closed off separately). It also carries ONE column tab 2's does not: the sharer count on its own, where it can be sorted and filtered - the divisor in (role factor / sharers), and the usual explanation for a share that halved with nothing of the person's own changing. Tab 2's panel deliberately omits it: a project month is divided between several roles, each with its own count, so one number there would average things that do not compare.", "REQ-CAL-18, REQ-CAL-20, REQ-DSH-14"],

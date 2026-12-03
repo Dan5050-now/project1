@@ -128,7 +128,7 @@
 <div class="wrap">
 
 <header>
-  <p class="kicker">PM_APP 1.52 · Windows</p>
+  <p class="kicker">PM_APP 1.53 · Windows</p>
   <h1>PM_APP 배포와 첫 실행</h1>
   <p class="dek">어느 PC에 어떤 폴더를 두고, 어떤 순서로 실행하는지. <strong>사용자 PC에는 아무것도 설치하지 않습니다</strong> — 파이썬이 없는 PC도 포함해서입니다.</p>
   <dl class="facts">
@@ -138,6 +138,10 @@
     <div><dt>사용자 1인 소요</dt><dd>2~3분</dd></div>
   </dl>
 </header>
+
+<div class="note"><span class="lbl">1.53에서 달라진 것</span>
+<p><strong>Horizon and filters 의 조건이 Source data (person) 탭의 모든 섹션과 인원 카드에 적용됩니다.</strong> 1.52 까지는 필터가 탭에 <em>누가</em> 나오는지만 정하고, 그 사람의 부하·막대·배정·가중치·월별 추정은 필터와 관계없이 전부 보였습니다. 이제는 Monthly load trend 부터 Monthly estimation 까지, 그리고 이름을 눌러 여는 인원 카드까지, 필터가 남긴 과제·역할의 배정만으로 수치와 차트를 그리고(필터를 걸지 않으면 예전과 숫자가 같습니다), Project timeline 은 기간(From–To) 안만 그립니다. Assignments · Weight overrides · Monthly estimation 은 기간과 필터 안에 있는 것만 보이고, 빠진 것이 몇 개인지 한 줄로 알려 줍니다 — <strong>Expand to all projects</strong> 로 기간을 넓히거나 <strong>Reset filters</strong> 로 필터를 풀면 다시 보입니다. 필터로 잘린 달은 차트 팝업에 그 사람의 전체 부하도 함께 적습니다. Overall 탭은 예전 그대로입니다.</p>
+<p><strong>인원 카드의 Assignments 에 과제 상태가 보입니다.</strong> 배정마다 과제 이름 옆에 상태(Planned · Active · On hold · Completed)가 색으로 표시됩니다.</p></div>
 
 <div class="note"><span class="lbl">1.52에서 달라진 것</span>
 <p><strong>기능 변화는 없습니다.</strong> 문서와 예제 엑셀의 이전 판은 각 문서의 현재 판과 그 앞 3개 판(그리고 승인된 기준판)만 저장소에 두고, 그보다 오래된 판은 git 이력에만 남겼습니다. 대신 <strong>버전 이력 파일</strong> <code>docs/PRAP_Version_History.xlsx</code> 에 애플리케이션 판마다 무엇이 바뀌었는지 · 무엇이 제한되는지 · 무엇을 고려했는지와, 모든 문서 판의 이력과 되살리는 명령을 담았습니다. 배포 묶음의 3_documents 에도 들어 있습니다.</p></div>
@@ -334,7 +338,7 @@
   <li><div>
     <b>런타임을 앱 폴더에 넣고 압축본 만들기</b>
     <pre><code>python tools\bundle_runtime.py python-3.13.15-embed-amd64.zip --zip</code></pre>
-    <p><code>dist\PM_APP_python_v1.52_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
+    <p><code>dist\PM_APP_python_v1.53_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
     <p><strong>파이썬 압축을 푸는 일은 여기서 끝납니다.</strong> 이 명령이 1번에서 받은 zip 을 앱 폴더 안 <code>runtime\</code> 으로 풀어 넣고, 그 상태를 통째로 다시 압축합니다. 사용자 PC에서는 파이썬을 다시 풀 일이 없습니다.</p>
     <div class="note stop"><span class="lbl">이 순서를 반드시 지키십시오</span>
     <p><code>build_python_app.py --zip</code> 으로 압축하지 마십시오. 그 명령은 <strong>먼저 다시 빌드</strong>하는데, 다시 빌드하면 앱 폴더가 비워지면서 <strong>런타임도 함께 지워집니다.</strong> 그렇게 만든 압축본에는 런타임이 없고, 아무 경고도 없습니다.</p>
@@ -369,7 +373,7 @@
 <ol class="steps">
   <li><div>
     <b>압축본을 내 PC로 복사</b>
-    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.52_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
+    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.53_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
   </div></li>
 
   <li><div>
@@ -401,7 +405,7 @@
   <li><div>
     <b>PM_APP.cmd 더블클릭</b>
     <p>검은 창이 뜨고 브라우저가 열립니다. 창에는 이렇게 나옵니다.</p>
-    <pre class="out"><code>  version      1.52
+    <pre class="out"><code>  version      1.53
   application  C:\Users\...\Documents\PM_APP
   your data    C:\Users\...\Documents\PM_APP\data\users\&lt;내계정&gt;
   chosen by    3 - writable data\ beside the application
@@ -534,7 +538,7 @@
 <p><strong>폴더를 지우면 끝입니다.</strong> 레지스트리에 남는 것도, PATH에 더해진 것도, 시작 프로그램에 등록된 것도 없습니다. 공유 폴더의 계획서는 그대로 남습니다.</p>
 
 <footer>
-  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.52 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
+  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.53 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
 </footer>
 
 </div>

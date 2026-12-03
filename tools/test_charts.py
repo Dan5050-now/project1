@@ -443,6 +443,11 @@ with sync_playwright() as pw:
     print("app/PRAP.html — Weight overrides follows the selected assignment")
     pg.click("#discardBtn")
     pg.wait_for_timeout(900)
+    # Expand to all projects: since R-81 a window wholly outside the horizon is left out of
+    # the section (tools/test_r81.py checks that), and this check is about whose windows they
+    # are - so every one of them must be in view, whatever day this runs on.
+    pg.click("#fAll")
+    pg.wait_for_timeout(700)
     pg.locator("#t-pers .data-t[data-sheet='Person'] tbody tr").first \
       .locator("td[data-col='person_id']").first.click()
     pg.wait_for_timeout(900)

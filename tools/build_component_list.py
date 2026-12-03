@@ -30,7 +30,7 @@ rendering budget; so X-04 is now NOT BUILT AND NOT REQUIRED, with its figures. M
 
     python tools/build_component_list.py
 
-Output: docs/PRAP_UI_Component_List_v2.23.xlsx
+Output: docs/PRAP_UI_Component_List_v<VERSION>.xlsx
 """
 
 from pathlib import Path
@@ -40,8 +40,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.23"
-DATE = "2026-12-02"
+VERSION = "2.24"
+DATE = "2026-12-03"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
 
@@ -398,6 +398,19 @@ C = [
      "assignment returns to its own weight). 'None' with the way to add one when there is "
      "none. The per-assignment windows follow under 'For one assignment'.",
      "REQ-PSN-08", A, "", "R-79."),
+    ("S-12", "Person tab", "[NEW v2.24] Every section in view",
+     "The horizon and the filters apply to every section of the tab, Monthly load trend to "
+     "Monthly estimation, and to the person's card (S-09). An assignment is kept when its "
+     "project passes the project filters and its role the role filter, in view when it also "
+     "reaches into the horizon. Monthly load trend (S-02's line chart) and Utilisation (S-02) "
+     "draw each person's kept work - with no project or role filter set, the whole load as "
+     "before - and a month the filters cut says in its pop-up what the whole month comes to. "
+     "The People table (S-01) and the tab's count list the people with kept work while a "
+     "project or role filter is set. The Project timeline (S-08), Assignments (S-03), Weight "
+     "overrides (S-11, S-04) and Monthly estimation (S-06) list what is in view, each with a "
+     "quiet line counting what it leaves out and naming Expand to all projects and Reset "
+     "filters; a row being entered, or an assignment added on the tab in the session, stays.",
+     "REQ-DSH-42", A, "", "R-81."),
     ("S-04", "Person tab", "Override sub-table", "PersonPeriodWeight windows for the selected assignment.",
      "REQ-PSN-05", K, "", "Unchanged except for gaining the insert control (X-06)."),
     ("S-05", "Person tab", "Export visible table", "Current table to .xlsx.",
@@ -693,8 +706,9 @@ C = [
      "Overall tab's Project timeline (O-10, after the name on the row label; the label column "
      "is wider for it), in Resource by project (O-07) and in Resource by person under each "
      "person (O-09b), and on the person's Project timeline (S-08). Its pointer says where it "
-     "comes from. Nothing is shown for a project with no status.",
-     "REQ-DSH-41", A, "", "R-79."),
+     "comes from. Nothing is shown for a project with no status. [CHANGED v2.24, R-81] And "
+     "beside each project's name in the Assignments of the person's card (S-09).",
+     "REQ-DSH-41", A, "", "R-79, R-81."),
     ("O-18", "Overall", "[NEW v2.17] Print / PDF of the Project timeline",
      "A button at the top right of the Project timeline, before Full screen. It opens the "
      "browser's print dialog - Save as PDF makes the file - with the projects the filters "
@@ -742,8 +756,12 @@ C = [
      "month, peak month, months over the ceiling, months under the floor; the Monthly load "
      "chart and their own Project timeline; every assignment with role, window, weight and "
      "what it puts on them, each project name opening that project's card; and every field of "
-     "the Person row. Back, Previous and Next, and Show on Source data (person).",
-     "REQ-DSH-25", A, "", "R-67."),
+     "the Person row. Back, Previous and Next, and Show on Source data (person). "
+     "[CHANGED v2.24, R-81] Each assignment carries its project's status beside the name "
+     "(O-19). The figures, the assignments, the Monthly load chart and the Project timeline are "
+     "in view (S-12): 'Projects in view', this month only inside the horizon, the assignments "
+     "the filters keep with the rest counted, the timeline over the horizon's months.",
+     "REQ-DSH-25, REQ-DSH-41, REQ-DSH-42", A, "", "R-67, R-81."),
     ("X-17", "Layout", "[NEW v2.11] The page is the window",
      "No fixed column: everything under the title runs the width of the window less a "
      "gutter. Every chart is drawn to the width it is shown at - the extra width goes to the "
@@ -804,10 +822,13 @@ C = [
     ("S-08", "Person tab", "[NEW v2.9] Project timeline (the selected person's)",
      "The Overall tab's Project timeline cut to the projects the selected person has an "
      "assignment on - the same bands, milestones and colours - with a bar under each row for "
-     "when they are on it, one per assignment, naming the role and dates. Every project they "
-     "are on, whatever the filters above say: this is about the person, not the view. A "
-     "person with no assignment is told so.",
-     "REQ-DSH-22", A, "", "R-65."),
+     "when they are on it, one per assignment, naming the role and dates. A person with no "
+     "assignment is told so. [CHANGED v2.24, R-81] No longer 'whatever the filters say': the "
+     "projects of the assignments in view (S-12), drawn over the horizon's months - a band, "
+     "marker or bar outside it is not drawn, one across an edge stops at it - with the "
+     "project's own dates still under its name. A person whose assignments are all out of "
+     "view is told that, and how to widen the view.",
+     "REQ-DSH-22, REQ-DSH-42", A, "", "R-65, R-81."),
     ("E-04", "Editing", "[NEW v2.0] Calendar panel on date cells",
      "A month opens beside the cell being edited, on that cell's own month. The cell never "
      "stops accepting keys - what you type moves the calendar. Today, and the month and year "

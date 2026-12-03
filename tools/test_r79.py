@@ -69,6 +69,10 @@ def load(pg, path=FIX):
     pg.wait_for_function("() => typeof S !== 'undefined' && S.model && S.model.raw && S.calc",
                          timeout=30000)
     pg.wait_for_timeout(1200)
+    # Expand to all projects: since R-81 the person tab lists the overrides in view, and the
+    # months used here (2027) must be in view whatever day this runs on.
+    pg.click("#fAll")
+    pg.wait_for_timeout(600)
 
 
 ROWS = """() => S.model.raw.PersonPeriodWeightAll.map(w => [w.person_id, ymd(w.period_start),

@@ -271,8 +271,16 @@ and — for an issue no longer here — the one command that brings it back
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.89.xlsx` — **current.** 118 requirements, 43 live
-  validation rules, source schema version **19**. The latest change is **R-80**: **only the
+- `docs/PRAP_Development_Plan_v2.90.xlsx` — **current.** 119 requirements, 43 live
+  validation rules, source schema version **19**. The latest change is **R-81**: **the
+  horizon and the filters apply to every section of the person tab and to the person's
+  card** — Monthly load trend to Monthly estimation: each person's figures and charts are
+  their work on the projects and roles the filters keep, over the horizon (with no project
+  or role filter set, the whole load as before); the Project timeline is drawn over the
+  horizon for the projects in view; Assignments, Weight overrides and Monthly estimation
+  list what is in view, each saying how many it leaves out (`REQ-DSH-42`, `REQ-DSH-22`);
+  and **each assignment on the person's card carries its project's status**
+  (`REQ-DSH-41`). The Overall tab is unchanged. Before it, **R-80**: **only the
   issues needed for rollback stay in the working tree** — each family's current issue, the
   three before it and the approved baseline — and **`docs/PRAP_Version_History.xlsx`
   records every release and every issue** instead: what changed, what it is limited to,
@@ -495,7 +503,11 @@ and — for an issue no longer here — the one command that brings it back
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.58.xlsx` — **current specification.** Schema 19.
+- `docs/PRAP_Programming_Specification_v1.59.xlsx` — **current specification.** Schema 19.
+  Records what "in view" means on the person tab and the person's card — `projectKept()`,
+  `asgKept()`, `asgInView()`, `personView()`, `tabPeople()` — and the timeline's horizon
+  window (R-81).
+- `docs/PRAP_Programming_Specification_v1.58.xlsx` — superseded specification. Schema 19.
   Records the retention rule (`tools/version_retention.py`) and how
   `tools/build_version_history.py` reads the releases and issues from git (R-80).
 - `docs/PRAP_Programming_Specification_v1.57.xlsx` — superseded specification. Schema 19.
@@ -505,18 +517,16 @@ and — for an issue no longer here — the one command that brings it back
 - `docs/PRAP_Programming_Specification_v1.56.xlsx` — superseded specification. Schema 18.
   Records the team dialog's change queue (`TEAM_Q`, `teamFlush`), and `V-31` as
   conditional with its fill offered on Data issues (R-78).
-- `docs/PRAP_Programming_Specification_v1.55.xlsx` — superseded specification.
-  Records how the team dialog notes where the focus was going and gives it back after the
-  redraw, and `V-36` in the Python reference's class register (R-77).
-- `docs/PRAP_UI_Component_List_v2.23.xlsx` — **current component list.** `S-11` (the
+- `docs/PRAP_UI_Component_List_v2.24.xlsx` — **current component list.** `S-12` (every
+  section of the person tab in view) is new; `S-08`, `S-09` and `O-19` amended — the
+  person's timeline and card in view, each assignment's project status on the card (R-81).
+- `docs/PRAP_UI_Component_List_v2.23.xlsx` — superseded component list. `S-11` (the
   overrides for all assignments, kept) and `O-19` (the status beside a project's name) are
   new; `S-10` and `G-14` amended (R-79).
 - `docs/PRAP_UI_Component_List_v2.22.xlsx` — superseded component list. `O-15` and
   `G-14` amended: no lost click in the team dialog; `V-31` May keep with its fill (R-78).
 - `docs/PRAP_UI_Component_List_v2.21.xlsx` — superseded component list. `O-15` amended:
   the team dialog keeps the caret where it was going (R-77).
-- `docs/PRAP_UI_Component_List_v2.20.xlsx` — superseded component list. `G-14` amended:
-  a period name not on the list is May keep, and its fix is the period list (R-76).
 - `docs/PRAP_Development_Plan_v2.0.xlsx` — **THE APPROVED BASELINE** (Dan, 2026-08-02),
   superseding v1.3. It carries the nine changes made across the review rounds:
   R-05 (`project_type` splits into `NewDrug CT` and `Biosimilar CT`, schema version 3),

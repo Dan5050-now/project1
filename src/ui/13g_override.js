@@ -277,11 +277,16 @@ function applyOverrideAll(plan, why, row){
  *  it back. */
 function overrideAllTable(sid){
   const M = S.model;
-  const rows = (M.raw.PersonPeriodWeightAll || [])
-    .filter(w => w.person_id === sid || (w.__new && !w.person_id))
-    .slice().sort((a, b) => (a.period_start || 0) - (b.period_start || 0));
+  const mine = (M.raw.PersonPeriodWeightAll || [])
+    .filter(w => w.person_id === sid || (w.__new && !w.person_id));
+  /* R-81: a stretch of months wholly outside the horizon is left out, like everything else
+     on the tab - and said to be, so an override kept here never seems to have gone. */
+  const rows = mine.filter(w => w.__new || spanInHorizon(w.period_start, w.period_end))
+    .sort((a, b) => (a.period_start || 0) - (b.period_start || 0));
+  const gone = outOfViewNote(mine.length - rows.length, "override for all assignments",
+    "overrides for all assignments");
   if (!rows.length)
-    return `<p class="note pwnone">None. <strong>All assignments&#8230;</strong> above adds one —
+    return gone || `<p class="note pwnone">None. <strong>All assignments&#8230;</strong> above adds one —
       part-time for a stretch of months, a leave, a secondment.</p>`;
   const live = (M.ppwAll || {})[sid] || [];
   const covers = w => {
@@ -314,5 +319,5 @@ function overrideAllTable(sid){
       + `Edit&#8230;</button></td>`
       + cardDel("PersonPeriodWeightAll", w, "override for all assignments — the assignments go "
         + "back to their own weights")
-      + `</tr>`).join("")}</tbody></table></div>`;
+      + `</tr>`).join("")}</tbody></table></div>${gone}`;
 }

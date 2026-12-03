@@ -96,6 +96,12 @@ def load(pg, path):
     pg.wait_for_timeout(200)
     pg.set_input_files("#picker", str(path))
     pg.wait_for_timeout(4500)
+    # The horizon over every month the plan draws (Expand to all projects): since R-81 the
+    # person tab's tables list only what is in view, and the rows probed here must be on
+    # screen whatever day this runs on.
+    if pg.locator("#fAll").is_visible():
+        pg.click("#fAll")
+        pg.wait_for_timeout(600)
 
 
 def fill(pg, loc, row, values):

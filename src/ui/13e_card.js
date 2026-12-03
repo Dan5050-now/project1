@@ -642,26 +642,40 @@ function cardPersonSub(sid){
 
 function cardPerson(sid){
   const M = S.model, C = S.calc, pe = M.people[sid], G = grid(), U = unitLabel();
+  /* EVERYTHING ON THE CARD IS IN VIEW (R-81), as on the person tab it opens from: the
+     projects and roles the filters keep, over the horizon's months. The figures, the
+     assignments, the chart and the timeline all make the same cut. */
+  const V = personView();
   let tot = 0, peak = 0, peakK = null, over = 0, under = 0;
   for (const k of G){
-    const v = C.persMonth.get(sid + "|" + k) || 0;
+    const v = V.persMonth.get(sid + "|" + k) || 0;
     tot += v;
     if (v > peak){ peak = v; peakK = k; }
     if (v > M.OVER) over++;
     else if (v > 0.004 && v < M.UNDER) under++;
   }
-  const nk = nowKey(), nowV = C.persMonth.get(sid + "|" + nk) || 0;
-  const mine = M.assignments.filter(a => a.person_id === sid);
+  // The current month is a month like any other: outside the horizon, it is not drawn.
+  const nk = nowKey(), nowIn = inHorizon(nk);
+  const nowV = nowIn ? (V.persMonth.get(sid + "|" + nk) || 0) : 0;
+  const mine = M.assignments.filter(a => a.person_id === sid && asgInView(a));
   const pids = [...new Set(mine.map(a => a.project_id))].filter(p => M.projects[p]);
-  const nowOn = [...(C.persProj.get(sid + "|" + nk) || new Map())].filter(([, v]) => v > 0.004).length;
+  const nowOn = nowIn
+    ? [...(V.persProj.get(sid + "|" + nk) || new Map())].filter(([, v]) => v > 0.004).length : 0;
+  const whole = V.narrowed && nowIn ? (C.persMonth.get(sid + "|" + nk) || 0) : nowV;
 
   const kpis = `<div class="kpis">`
-    + cardKpi("Projects", pids.length, `${mine.length} assignment(s) &#183; ${nowOn} active now`)
-    + cardKpi("This month", fmt(nowV), `${keyToLabel(nk)}`
-        + `<span class="kmeter">${cardMeter(nowV, peak)}</span>`,
-        nowV > M.OVER ? "over now" : nowV > 0.004 && nowV < M.UNDER ? "under now" : "now",
+    + cardKpi("Projects in view", pids.length, `${mine.length} assignment(s)`
+        + (nowIn ? ` &#183; ${nowOn} active now` : ""), "",
+        "<b>Projects in view</b><br>The projects this person has an assignment on that the "
+        + "filters above keep, in the roles they keep, reaching into the horizon.")
+    + cardKpi("This month", nowIn ? fmt(nowV) : "—", `${keyToLabel(nk)}`
+        + (nowIn ? `<span class="kmeter">${cardMeter(nowV, peak)}</span>`
+                 : ` &#183; outside the horizon`),
+        !nowIn ? "" : nowV > M.OVER ? "over now" : nowV > 0.004 && nowV < M.UNDER ? "under now" : "now",
         `<b>${keyToLabel(nk)}</b><br>This person's load in the current month, against the `
-        + `${M.UNDER.toFixed(2)} floor and the ${M.OVER.toFixed(2)} ceiling marked on the bar.`)
+        + `${M.UNDER.toFixed(2)} floor and the ${M.OVER.toFixed(2)} ceiling marked on the bar.`
+        + (whole - nowV > 0.004 ? `<br>${fmt(whole)} ${U} across all of their work — the filters `
+          + `leave ${fmt(whole - nowV)} of it out.` : ""))
     + cardKpi("Average a month", fmt(G.length ? tot / G.length : 0), `${U} over ${G.length} months in view`)
     + cardKpi("Peak month", fmt(peak), peakK !== null && peak > 0.004 ? keyToLabel(peakK) : "nothing in view",
         peak > M.OVER ? "over" : "")
@@ -671,13 +685,16 @@ function cardPerson(sid){
         `month(s) below ${M.UNDER.toFixed(2)} FTE`, under ? "under" : "ok")
     + `</div>`;
 
-  const {assign} = personSpans(sid);
+  const {assign, pids: tpids} = personSpans(sid);
   const raw = (M.raw.Person || []).find(x => x.person_id === sid);
   /* Their assignments as rows to change in place - role, window, weight - with the
-     project as the way to its own card. */
-  const asg2 = (M.raw.Assignment || []).filter(a => a.person_id === sid)
+     project as the way to its own card, and its status beside it (R-81). Those in view,
+     as on the tab; the line under the table counts the rest. */
+  const asgAll = (M.raw.Assignment || []).filter(a => a.person_id === sid);
+  const asg2 = asgAll.filter(asgListed)
     .sort((a, b) => (M.projects[a.project_id] && M.projects[b.project_id]
       ? byRank(a.project_id, b.project_id) : String(a.project_id).localeCompare(String(b.project_id))));
+  const asgOut = asgAll.length - asg2.length;
   const asgRows = asg2.map(a => {
     const pr = M.projects[a.project_id] || {};
     let t = 0;
@@ -687,6 +704,7 @@ function cardPerson(sid){
         ? `<button type="button" class="plink" data-card="project" data-cid="${att(a.project_id)}">`
           + `<span class="mono xs sq" style="--card-tint:${projColourOf(a.project_id)}">`
           + `${esc(monogram(pr.project_name || a.project_id))}</span>${esc(pr.project_name || a.project_id)}</button>`
+          + statusPill(a.project_id)
         : `<span class="muted">${esc(a.project_id || "no project yet")}</span>`}`
       + `<span class="sub">${esc(a.assignment_id || "")} &#183; ${esc(a.project_id || "")}`
       + `${manual ? ` &#183; <span class="estb manual sm">manual</span>` : ""}</span></td>`
@@ -705,19 +723,24 @@ function cardPerson(sid){
       ["Capacity", ["capacity_fte", "employment_start", "employment_end"]],
       ["Notes", ["note_1", "note_2", "note_3", "note_4", "note_5"]],
     ]) : `<p class="note">This person's row could not be found.</p>`, "editable")}
-    ${cardSec("Assignments", `${asg2.length}`,
+    ${cardSec("Assignments", `${asg2.length}${asgOut ? ` &#183; ${asgOut} outside the view` : ""}`,
       asgRows ? `<div class="ctwrap"><table class="ct cedit"><thead><tr><th>Project</th><th>Role</th>
         <th>From</th><th>To</th><th class="num">Weight</th><th class="num">${U} a month<span class="sub">avg in view</span></th>
         <th class="num">${U}-months<span class="sub">in view</span></th></tr></thead>
         <tbody>${asgRows}</tbody></table></div>
         <p class="note">Role, dates and weight change here. To put this person on another project,
-          open that project and use <strong>Change team</strong>.</p>`
+          open that project and use <strong>Change team</strong>.</p>
+        ${outOfViewNote(asgOut, "assignment", "assignments")}`
+      : asgOut ? outOfViewNote(asgOut, "assignment", "assignments")
       : `<p class="note">No assignment yet. Open a project and use <strong>Change team</strong> to add one.</p>`,
       "editable")}
-    ${cardSec("Monthly load", `${G.length} months &#183; stacked by project`,
-      `<div class="scrollx fit">${chartPersonStrip(sid)}</div>`)}
-    ${cardSec("Project timeline", `${pids.length} project(s)`,
-      pids.length ? `<div class="scrollx fit">${chartGantt(pids.slice().sort(byRank), {assign,
-          who: pe.person_name || sid, note: `The bar under each row is when ${esc(pe.person_name || sid)} is on it.`})}</div>`
-      : `<p class="note">No assignment yet.</p>`)}`;
+    ${cardSec("Monthly load", `${G.length} months &#183; stacked by project`
+        + (V.narrowed ? " &#183; the projects and roles in view" : ""),
+      `<div class="scrollx fit">${chartPersonStrip(sid, V)}</div>`)}
+    ${cardSec("Project timeline", `${tpids.length} project(s) &#183; ${isoOf(S.from)} to ${isoOf(S.to)}`,
+      tpids.length ? `<div class="scrollx fit">${chartGantt(tpids, {assign, window: horizonDates(),
+          who: pe.person_name || sid, note: `The bar under each row is when ${esc(pe.person_name || sid)} `
+            + `is on it. Drawn over the horizon, for the projects and roles the filters keep.`})}</div>`
+      : `<p class="note">${M.assignments.some(a => a.person_id === sid)
+          ? "None of this person's assignments is in view." : "No assignment yet."}</p>`)}`;
 }
