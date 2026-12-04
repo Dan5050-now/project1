@@ -18,6 +18,7 @@
 
 let TEAM = null;                  // the project the dialog is open on
 let TEAM_DRAWN = null;            // the project its form was last drawn for
+let TEAM_DEL = null;              // the row Remove was pressed once on, rows of its own named (R-83)
 
 /* A CHANGE IS APPLIED ONCE WHAT CAUSED IT IS OVER (R-78), AND THE CARET GOES WHERE IT WAS
    GOING (R-77).
@@ -90,7 +91,7 @@ function teamDialog(){
   d.querySelector("#teamSave").onclick = () => {
     teamFlush(); d.close(); el("saveBtn") && el("saveBtn").click();
   };
-  d.addEventListener("close", () => { TEAM = null; TEAM_DRAWN = null; });
+  d.addEventListener("close", () => { TEAM = null; TEAM_DRAWN = null; TEAM_DEL = null; });
   /* See TEAM_Q: a change waits for the press, or the Tab, that caused it to be over. A
      press that never ends - released outside the window - is given two seconds. */
   let pressing = false;
@@ -122,6 +123,7 @@ function teamDialog(){
 function openTeam(pid){
   if (!S.model || !S.model.projects[pid]) return;
   TEAM = pid;
+  TEAM_DEL = null;
   const d = teamDialog();
   drawTeam();
   if (!d.open) d.showModal();
@@ -191,7 +193,8 @@ function drawTeam(){
       <td><input type="number" step="0.05" min="0" data-tm="person_weight" data-row="${a.__row}"
         value="${a.person_weight ?? ""}" aria-label="Person weight"></td>
       <td class="num">${fmt(share)}</td>
-      <td><button class="btn tiny danger" data-tmdel="${a.__row}">Remove</button></td></tr>`;
+      <td><button class="btn tiny danger${TEAM_DEL === a.__row ? " sure" : ""}" data-tmdel="${a.__row}"
+        >${TEAM_DEL === a.__row ? "Remove with them" : "Remove"}</button></td></tr>`;
   }).join("");
 
   const members = new Set(rows.map(a => a.person_id));
@@ -246,6 +249,7 @@ function teamField(f){
 }
 
 function teamSet(r, col, v){
+  TEAM_DEL = null;                  // another change: a Remove half-asked is asked afresh
   const before = r[col];
   const same = (before instanceof Date && v instanceof Date) ? +before === +v : before === v;
   if (same) return true;
@@ -272,6 +276,7 @@ function teamSet(r, col, v){
 }
 
 function teamAdd(){
+  TEAM_DEL = null;
   const M = S.model, pid = TEAM;
   const person = el("tmP").value, role = el("tmR").value;
   if (!person) return teamSay("bad", "Choose who to add.");
@@ -312,20 +317,56 @@ function teamAdd(){
     + `(${id}). Press Save changes to keep it.`);
 }
 
+/* TAKING SOMEBODY OFF A PROJECT IS ALWAYS POSSIBLE (R-83) - the last of its people too,
+   and somebody who has rows of their own on it. Asked for from the field: a planner takes
+   the last person off to put somebody else on later, and the project's open demand is
+   then a data issue to follow up (V-36, or V-32 for a manual project's stated months),
+   never a reason to refuse.
+   Until R-83 an assignment with weight windows or stated months of its own was refused
+   here, with a pointer to another tab: a delete is never cascaded (V-17), because one
+   keystroke must not take fourteen rows nobody looked at. That holds - so Remove names
+   those rows in the dialog first, and only a second press, on the button now reading
+   'Remove with them', takes them off WITH the assignment. They are the assignment's own
+   (its windows, its stated months) and mean nothing without it; nothing the project or
+   another assignment owns is touched. Every row goes as a pending change of its own, so
+   the change log lists each one and Leave without change puts them all back. */
 function teamRemove(rowNum){
   const M = S.model;
   const r = (M.raw.Assignment || []).find(x => x.__row === rowNum);
   if (!r) return;
-  /* An assignment with weight windows or stated months is not deleted from here: those
-     rows would be left pointing at nothing, and a delete is never cascaded (deleteRow
-     says the same). Said IN the dialog - the page banner is behind it. */
-  const held = REFS.assignment_id.map(([s, c]) => [s, (M.raw[s] || []).filter(x => x[c] === r.assignment_id).length])
-    .filter(([, n]) => n);
-  if (held.length)
-    return teamSay("bad", `${r.assignment_id} cannot be removed here: ${held.map(([s, n]) => `${n} row(s) in ${s}`)
-      .join(" and ")} belong to it. Remove those first on Source data (person), or set its To date `
-      + `to end it instead.`);
+  const aid = r.assignment_id;
+  const own = (s, x) => s !== "MonthlyEstimate" || String(x.scope || "").toLowerCase() === "assignment";
+  const held = aid ? REFS.assignment_id.map(([s, c]) =>
+      [s, (M.raw[s] || []).filter(x => x[c] === aid && own(s, x))]).filter(([, xs]) => xs.length) : [];
   const who = (M.people[r.person_id] || {}).person_name || r.person_id;
-  deleteRow("Assignment", rowNum);
-  teamSay("ok", `${who} is off the team (${r.assignment_id}). Press Save changes to keep it.`);
+  const last = !(M.raw.Assignment || []).some(a => a !== r && a.project_id === r.project_id && !a.__new);
+  if (held.length && TEAM_DEL !== rowNum){
+    TEAM_DEL = rowNum;
+    drawTeam();
+    return teamSay("warn", `${who} (${aid}) has rows of their own on this project: `
+      + held.map(([s, xs]) => `${xs.length} in ${SECTION[s] || s}`).join(" and ")
+      + `. Press Remove with them to take them off together — or set the To date to end the `
+      + `assignment instead. Nothing is kept until Save changes, and Leave without change puts `
+      + `it all back.`);
+  }
+  TEAM_DEL = null;
+  if (held.length){
+    beginEditSession();
+    for (const [s, xs] of held) for (const x of xs){
+      const i = M.raw[s].indexOf(x);
+      if (i < 0) continue;
+      M.raw[s].splice(i, 1);
+      for (const k of [...S.editedCells]) if (k.startsWith(`${s}|${x.__row}|`)) S.editedCells.delete(k);
+      S.pending.push({at: new Date(), sheet: s, row: x.__row, col: "(deleted row)",
+        from: s === "MonthlyEstimate" ? `${aid} ${x.month ?? ""}`.trim()
+          : `${aid} ${ymd(x.period_start) || "?"}..${ymd(x.period_end) || "?"}`, to: null});
+    }
+  }
+  deleteRow("Assignment", rowNum);                 // rebuilds once, and redraws this dialog
+  const n = held.reduce((t, [, xs]) => t + xs.length, 0);
+  teamSay("ok", `${who} is off the team (${aid})`
+    + (n ? `, with ${n} row(s) of their own` : "") + `. `
+    + (last ? `Nobody is on this project now — it stays in the plan, and what it needs is `
+      + `followed up on Data issues until somebody is put on. ` : "")
+    + `Press Save changes to keep it.`);
 }

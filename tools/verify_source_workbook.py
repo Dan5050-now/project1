@@ -247,7 +247,10 @@ def main(path):
 
     # ---- period coverage, ordering, naming (V-06, V-12, V-15, V-18) ----
     for pid, proj in P.items():
-        segs = sorted(PER.get(pid, []), key=lambda r: r["period_seq"])
+        # In the order the periods RUN (R-83): by start, end, then period_seq. period_seq
+        # orders a table's rows; walking it compared periods that were never neighbours.
+        segs = sorted(PER.get(pid, []), key=lambda r: (d(r["period_start"]), d(r["period_end"]),
+                                                       r["period_seq"]))
         if not segs:
             errors.append(f"V-12 {pid}: no periods")
             continue
@@ -264,20 +267,23 @@ def main(path):
         seqs = [s["period_seq"] for s in segs]
         if len(seqs) != len(set(seqs)):
             errors.append(f"V-18 {pid}: duplicate period_seq")
-        prev_end = None
+        reach = None                       # the period reaching furthest so far
         for s in segs:
             if s["period_name"] not in allowed:
                 errors.append(f"V-15 {pid}: '{s['period_name']}' not in the {proj['project_type']} set")
             ps, pe = d(s["period_start"]), d(s["period_end"])
             if pe < ps:
                 errors.append(f"V-05 {pid} seq {s['period_seq']}: end before start")
-            if prev_end is not None:
-                gap = (ps - prev_end).days
+            if reach is not None:
+                gap = (ps - d(reach["period_end"])).days
                 if gap > 1:
-                    errors.append(f"V-12 {pid}: {gap - 1}-day GAP before seq {s['period_seq']}")
+                    errors.append(f"V-12 {pid}: {gap - 1}-day GAP between "
+                                  f"'{reach['period_name']}' and '{s['period_name']}'")
                 elif gap < 1:
-                    errors.append(f"V-06 {pid}: OVERLAP at seq {s['period_seq']}")
-            prev_end = pe
+                    errors.append(f"V-06 {pid}: OVERLAP - '{reach['period_name']}' and "
+                                  f"'{s['period_name']}'")
+            if reach is None or pe > d(reach["period_end"]):
+                reach = s
         pstart, pend = d(proj["start_date"]), d(proj["end_date"])
         if d(segs[0]["period_start"]) > pstart:
             warnings.append(f"V-12 {pid}: periods start after the project does")

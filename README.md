@@ -271,8 +271,17 @@ and — for an issue no longer here — the one command that brings it back
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.91.xlsx` — **current.** 120 requirements, 43 live
-  validation rules, source schema version **19**. The latest change is **R-82**: **the same
+- `docs/PRAP_Development_Plan_v2.92.xlsx` — **current.** 120 requirements, 43 live
+  validation rules, source schema version **19**. The latest change is **R-83**: **a period
+  overlap that was not there** — Save was refused with "periods overlap at Conduct (final)"
+  for periods that ran end to end, because the check walked them by their order number and
+  a period added after the others gets the next one; gaps and overlaps are now read off the
+  dates, in the application, the Python reference and the workbook verifier, and the message
+  names both periods (`V-06`, `V-12`). And **a project's last person can be taken off** — a
+  manual project's stated months with nobody on them (`V-32`) are Still to come on Data
+  issues, with *Change team* beside them, not Must fix; *Remove* in the team dialog takes off
+  somebody with rows of their own too, after naming them (`REQ-DSH-23`). Before it,
+  **R-82**: **the same
   rule on the Overall tab and the project side** — stated about work (one person on one
   project in one role, kept when its project, its role and its person pass the filters):
   every figure on the Overall tab, Source data (project) and the project's card is the kept
@@ -515,7 +524,11 @@ and — for an issue no longer here — the one command that brings it back
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.60.xlsx` — **current specification.** Schema 19.
+- `docs/PRAP_Programming_Specification_v1.61.xlsx` — **current specification.** Schema 19.
+  Records `periodsByDate()` and the date-ordered walk of `V-06` / `V-12` (with
+  `periods_by_date()` in the Python reference), `V-32` as incomplete, and the team dialog's
+  *Remove with them* (`TEAM_DEL`) (R-83).
+- `docs/PRAP_Programming_Specification_v1.60.xlsx` — superseded specification. Schema 19.
   Records the rule stated about work — `personKept()`, `cellKept()`, `workView()` (with
   the project maps), `projReaches()`, `stickyRow()` — on the Overall tab, the project side,
   the print and the export (`buildResults()`'s `keep`), and the matrices' *+ Row* and
@@ -527,11 +540,10 @@ and — for an issue no longer here — the one command that brings it back
 - `docs/PRAP_Programming_Specification_v1.58.xlsx` — superseded specification. Schema 19.
   Records the retention rule (`tools/version_retention.py`) and how
   `tools/build_version_history.py` reads the releases and issues from git (R-80).
-- `docs/PRAP_Programming_Specification_v1.57.xlsx` — superseded specification. Schema 19.
-  Records `PersonPeriodWeightAll` and how `weightOf()` applies it, `V-42`, the rewritten
-  override dialog and table (`ui/13g_override.js`), the status mark, accepting a must-fix,
-  and the desktop edition's save of what was confirmed (R-79).
-- `docs/PRAP_UI_Component_List_v2.25.xlsx` — **current component list.** `O-20` (every
+- `docs/PRAP_UI_Component_List_v2.26.xlsx` — **current component list.** `O-15` and `G-14`
+  amended: *Remove* takes anybody off, rows of their own named first; `V-32` under Still to
+  come; period gaps and overlaps by date (R-83).
+- `docs/PRAP_UI_Component_List_v2.25.xlsx` — superseded component list. `O-20` (every
   figure of the Overall tab and the project side in view) and `A-09` (*+ Row* and
   *+ Column* on the matrices) are new; `O-10`, `O-18`, `P-10`, `S-12` and `A-06` amended
   (R-82).
@@ -541,8 +553,6 @@ and — for an issue no longer here — the one command that brings it back
 - `docs/PRAP_UI_Component_List_v2.23.xlsx` — superseded component list. `S-11` (the
   overrides for all assignments, kept) and `O-19` (the status beside a project's name) are
   new; `S-10` and `G-14` amended (R-79).
-- `docs/PRAP_UI_Component_List_v2.22.xlsx` — superseded component list. `O-15` and
-  `G-14` amended: no lost click in the team dialog; `V-31` May keep with its fill (R-78).
 - `docs/PRAP_Development_Plan_v2.0.xlsx` — **THE APPROVED BASELINE** (Dan, 2026-08-02),
   superseding v1.3. It carries the nine changes made across the review rounds:
   R-05 (`project_type` splits into `NewDrug CT` and `Biosimilar CT`, schema version 3),

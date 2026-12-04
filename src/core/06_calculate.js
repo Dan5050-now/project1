@@ -624,14 +624,25 @@ function reportManual(M, lines){
     if (!orphan.has(id)) orphan.set(id, []);
     orphan.get(id).push(mon);
   }
-  for (const [id, months] of orphan)
+  /* Classed INCOMPLETE since R-83, beside V-36 (RULE_CLASS): taking a manual project's
+     last person off - to put somebody else on later - leaves exactly this, and it answers
+     itself once anybody is assigned to those months. So it says what is kept and what
+     will happen, and how much is waiting, rather than telling the planner to undo it. */
+  for (const [id, months] of orphan){
+    months.sort();
+    const total = months.reduce((t, mon) =>
+      fromCents(toCents(t) + toCents(num(M.manual[`project|${id}|${mon}`]) || 0)), 0);
     M.findings.push({sev:"error", rule:"V-32", sheet:"MonthlyEstimate", row:"",
       msg:`Project ${id} has a manual figure for ${months.length} month(s) `
         + `(${months.slice(0, 6).join(", ")}${months.length > 6 ? ", …" : ""}) in which `
-        + `nobody is assigned to it. A project's month is shared out among the people on `
-        + `it, so there is nobody to give this to and it has NOT been applied — the `
-        + `project would otherwise show a total that none of its people account for. `
-        + `Assign somebody to those months, or remove the figure.`});
+        + `nobody is assigned to it — ${total.toFixed(2)} FTE-months stated and waiting. A `
+        + `project's month is shared out among the people on it, so until somebody is `
+        + `assigned to those months the figures are kept but NOT applied — the project would `
+        + `otherwise show a total that none of its people account for. Assign somebody to `
+        + `those months (Change team) and they are shared out as stated, or remove the `
+        + `figures. Still to come, not a fault: taking a project's last person off is `
+        + `allowed, and this never refuses an edit or questions a save.`});
+  }
 
   /* V-33: A PERSON'S STATED FIGURE THAT THE PROJECT'S OWN FIGURE OVERRODE.
      REQ-CAL-18 makes the project figure the mother figure: it is the whole month, and

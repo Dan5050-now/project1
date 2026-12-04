@@ -743,7 +743,11 @@ function deleteRow(sheet, rowNum){
       showBanner("bad", `${val} cannot be deleted — ${total} row(s) still refer to it: `
         + `${Object.entries(by).map(([s2, n]) => `${n} in ${s2}`).join(", ")}. `
         + `Delete or re-point those first. A delete is never cascaded, because losing them to `
-        + `one keystroke could not be undone.`);
+        + `one keystroke could not be undone.`
+        // R-83: taking somebody off a project is always possible - in one place, named first.
+        + (sheet === "Assignment" && r.project_id
+          ? ` To take this person off ${r.project_id} with those rows, use Change team on the `
+            + `project: Remove names them and Remove with them takes them off together.` : ""));
       return;
     }
   }

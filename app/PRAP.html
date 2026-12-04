@@ -1547,6 +1547,11 @@ td.cell.gapnew:focus:empty::before{content:""}
   font-weight:600;background:var(--fill)}
 .tmmsg.bad{background:var(--overbg);color:var(--crit)}
 .tmmsg.ok{background:color-mix(in srgb,var(--good) 12%,transparent);color:var(--good)}
+/* Remove pressed once on somebody with rows of their own (R-83): what goes is named above,
+   and the button says what a second press does. */
+.tmmsg.warn{background:var(--underbg);color:var(--underink)}
+.tmt .btn.danger.sure{background:var(--crit);color:#fff;border-color:var(--crit);
+  white-space:normal;max-width:6.5em;line-height:1.2}   /* two short lines, in the column's width */
 .tmadd{border-top:1px solid var(--hairline);padding-top:10px}
 .tmadd h3{margin:0 0 8px;font-size:var(--t-lg)}
 .tmform{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
@@ -2269,7 +2274,7 @@ p.pwnone{margin:2px 0 4px}
 
 <script>
 "use strict";
-const APP_VERSION = "1.80";
+const APP_VERSION = "1.81";
 const SCHEMA_EXPECTED = 19;
 
 /* The controlled documents this build was written against (REQ-VC-01: plan,
@@ -2278,11 +2283,11 @@ const SCHEMA_EXPECTED = 19;
    tools/check_consistency.py - a provenance label nobody verifies is one that quietly
    goes stale, which is the whole failure mode it exists to prevent. */
 const BUILT_AGAINST = [
-  {what:"Development plan",       file:"PRAP_Development_Plan_v2.91.xlsx",          ver:"2.91",
+  {what:"Development plan",       file:"PRAP_Development_Plan_v2.92.xlsx",          ver:"2.92",
    status:"Baseline v2.0 APPROVED by Dan, 2026-08-02; v2.40 amends REQ-CAL-19 — a project-month IS its standard, and the people on it divide it"},
-  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.60.xlsx", ver:"1.60",
+  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.61.xlsx", ver:"1.61",
    status:"v1.0 APPROVED by Dan, 2026-08-02; v1.14 makes the month the demand and the people its shares — this document governs the code"},
-  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.25.xlsx",          ver:"2.25",
+  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.26.xlsx",          ver:"2.26",
    status:"v1.0 APPROVED by Dan, 2026-08-02 — Step 3 gate closed; v2.0 catches the list up with "
           + "R-13 to R-46, which added 22 components and made five of the old entries wrong; "
           + "v2.1 closes X-04 — row virtualisation is not built and, at the volume REQ-NFR-03 now "
@@ -4384,11 +4389,19 @@ function absorbedInto(M, proj, periodName, roleName){
    under Must fix, which promises a refusal it could not give, and a Save that grew a
    project into such a month went through without a word. As conditional, Save names it
    and asks - and the month it lacks may exist only once that Save has made it, so asking
-   is the only honest thing Save can do; Data issues offers to fill it. */
+   is the only honest thing Save can do; Data issues offers to fill it.
+   V-32 is INCOMPLETE from R-83, beside V-36. A manual project's stated month with nobody
+   on it is the state the project is in once its last person is taken off - which a
+   planner does on purpose, to put somebody else on later - and it answers itself the
+   moment anybody is assigned to those months. Left at the default it was filed under
+   Must fix, whose promise is that "Save is held while one stands": taking the last
+   person off a manual project read as refused, when the rule, raised by the calculation
+   after the edit, never could refuse anything. As incomplete it is listed under Still
+   to come, named once at Save, and never asks. */
 const RULE_CLASS = {"V-03":"conditional", "V-23":"conditional", "V-15":"conditional",
                     "V-31":"conditional",
                     "V-12":"incomplete",  "V-16":"incomplete",
-                    "V-36":"incomplete"};
+                    "V-32":"incomplete",  "V-36":"incomplete"};
 function ruleClass(rule){ return RULE_CLASS[rule] || "must"; }
 const isErr = f => f.sev === "error" || f.sev === "fatal";
 /** True when this finding refuses. Fatal is always must: the workbook could not be
@@ -4398,6 +4411,21 @@ function refuses(f){ return isErr(f) && ruleClass(f.rule) === "must"; }
 function conditional(f){ return isErr(f) && ruleClass(f.rule) === "conditional"; }
 /** An error about a row that is not finished yet. Reported, never questioned. */
 function incomplete(f){ return isErr(f) && ruleClass(f.rule) === "incomplete"; }
+
+/** A project's periods in the order they RUN: by start date, then end date, then
+ *  period_seq (R-83). period_seq orders the rows of a table - a period added after the
+ *  others is given the next number, whenever it runs - so the order of the dates is not
+ *  the order of the numbers, and a check that walked the numbers compared periods that
+ *  were never neighbours. With `datedOnly`, the rows carrying both dates, which are the
+ *  only ones that can be placed; otherwise every row, an undated one after the dated. */
+function periodsByDate(segs, datedOnly = true){
+  const t = d => d instanceof Date ? d.getTime() : Infinity;
+  return (segs || []).filter(s => !datedOnly
+      || (s.period_start instanceof Date && s.period_end instanceof Date))
+    .slice().sort((a, b) => (t(a.period_start) - t(b.period_start) || 0)
+      || (t(a.period_end) - t(b.period_end) || 0)
+      || (num(a.period_seq) ?? 0) - (num(b.period_seq) ?? 0));
+}
 
 function buildModel(sheets){
   const F = [];
@@ -4696,7 +4724,8 @@ function buildModel(sheets){
       }
     }
   }
-  for (const k of Object.keys(M.periods)) M.periods[k].sort((a,b) => a.period_seq - b.period_seq);
+  // In the order they run (R-83): anything that reads "the periods in order" means when.
+  for (const k of Object.keys(M.periods)) M.periods[k] = periodsByDate(M.periods[k], false);
 
   validate(M, F);
   recomputeDerived(M, F);
@@ -5008,7 +5037,6 @@ function validate(M, F){
     const seqs = segs.map(s => s.period_seq);
     if (new Set(seqs).size !== seqs.length)
       add("error","V-18","ProjectPeriod","",`Project ${pid}: period_seq is duplicated.`);
-    let prevEnd = null;
     for (const s of segs){
       /* A NAME THE LISTS DO NOT HAVE IS KEPT, AND SAID (R-76): a team may add a period of
          its own to a project, and the row is sound. What the name has not got is an
@@ -5031,21 +5059,37 @@ function validate(M, F){
       }
       if (s.period_end < s.period_start)
         add("error","V-05","ProjectPeriod","",`Project ${pid} period ${s.period_seq}: end before start.`);
-      if (prevEnd){
-        const gap = Math.round((s.period_start - prevEnd) / DAY);
-        if (gap > 1) add("warning","V-12","ProjectPeriod","",
-          `Project ${pid}: ${gap-1} day(s) before period ${s.period_seq} belong to no period. `
-          + `Those months are calculated at weight 1.00.`);
-        else if (gap < 1) add("error","V-06","ProjectPeriod","",
-          `Project ${pid}: periods overlap at ${s.period_name}.`);
-      }
-      prevEnd = s.period_end;
       if (listed && CLINICAL_TYPES.has(proj.project_type) && proj.clinical_phase &&
           stdWeight(M, proj, s.period_name) === undefined)
         add("error","V-19","PeriodFTEStandard","",
           `Project ${pid}: no standard weight for ${proj.project_type} / ${proj.clinical_phase} / `
           + `${proj.work_scope_type || "any scope"} / ${s.period_name}. Add a row for that scope, `
           + `or one with work_scope_type empty to cover every scope.`);
+    }
+    /* GAPS AND OVERLAPS ARE READ OFF THE DATES (R-83). They were read in period_seq order,
+       so a period added after the others - which is given the next number - was compared
+       with the wrong neighbour: Conduct (final) typed last, after the close-outs, was
+       "overlapping" the period numbered before it although every date was end to end, the
+       Save was refused, and a gap of hundreds of days was reported that did not exist.
+       period_seq orders the rows in a table; WHEN a period runs is its dates, and that is
+       all the calculation ever reads (periodAt). So the periods are walked by start date,
+       each against the one reaching furthest so far - a period inside another overlaps it
+       too - and the message names both, with their dates. A row without both dates cannot
+       be placed and is left to the rules that ask for them. */
+    let reach = null;
+    for (const s of periodsByDate(segs)){
+      if (reach){
+        const gap = Math.round((s.period_start - reach.period_end) / DAY);
+        const both = `'${reach.period_name}' (${ymd(reach.period_start)} to ${ymd(reach.period_end)}) `
+          + `and '${s.period_name}' (${ymd(s.period_start)} to ${ymd(s.period_end)})`;
+        if (gap > 1) add("warning","V-12","ProjectPeriod","",
+          `Project ${pid}: ${gap-1} day(s) between ${both} belong to no period. `
+          + `Those months are calculated at weight 1.00.`);
+        else if (gap < 1) add("error","V-06","ProjectPeriod","",
+          `Project ${pid}: periods overlap at ${s.period_name} - ${both} share `
+          + `${Math.min(1 - gap, Math.round((s.period_end - s.period_start) / DAY) + 1)} day(s).`);
+      }
+      if (!reach || s.period_end > reach.period_end) reach = s;
     }
   }
 
@@ -5954,14 +5998,25 @@ function reportManual(M, lines){
     if (!orphan.has(id)) orphan.set(id, []);
     orphan.get(id).push(mon);
   }
-  for (const [id, months] of orphan)
+  /* Classed INCOMPLETE since R-83, beside V-36 (RULE_CLASS): taking a manual project's
+     last person off - to put somebody else on later - leaves exactly this, and it answers
+     itself once anybody is assigned to those months. So it says what is kept and what
+     will happen, and how much is waiting, rather than telling the planner to undo it. */
+  for (const [id, months] of orphan){
+    months.sort();
+    const total = months.reduce((t, mon) =>
+      fromCents(toCents(t) + toCents(num(M.manual[`project|${id}|${mon}`]) || 0)), 0);
     M.findings.push({sev:"error", rule:"V-32", sheet:"MonthlyEstimate", row:"",
       msg:`Project ${id} has a manual figure for ${months.length} month(s) `
         + `(${months.slice(0, 6).join(", ")}${months.length > 6 ? ", …" : ""}) in which `
-        + `nobody is assigned to it. A project's month is shared out among the people on `
-        + `it, so there is nobody to give this to and it has NOT been applied — the `
-        + `project would otherwise show a total that none of its people account for. `
-        + `Assign somebody to those months, or remove the figure.`});
+        + `nobody is assigned to it — ${total.toFixed(2)} FTE-months stated and waiting. A `
+        + `project's month is shared out among the people on it, so until somebody is `
+        + `assigned to those months the figures are kept but NOT applied — the project would `
+        + `otherwise show a total that none of its people account for. Assign somebody to `
+        + `those months (Change team) and they are shared out as stated, or remove the `
+        + `figures. Still to come, not a fault: taking a project's last person off is `
+        + `allowed, and this never refuses an edit or questions a save.`});
+  }
 
   /* V-33: A PERSON'S STATED FIGURE THAT THE PROJECT'S OWN FIGURE OVERRODE.
      REQ-CAL-18 makes the project figure the mother figure: it is the whole month, and
@@ -11554,7 +11609,11 @@ function deleteRow(sheet, rowNum){
       showBanner("bad", `${val} cannot be deleted — ${total} row(s) still refer to it: `
         + `${Object.entries(by).map(([s2, n]) => `${n} in ${s2}`).join(", ")}. `
         + `Delete or re-point those first. A delete is never cascaded, because losing them to `
-        + `one keystroke could not be undone.`);
+        + `one keystroke could not be undone.`
+        // R-83: taking somebody off a project is always possible - in one place, named first.
+        + (sheet === "Assignment" && r.project_id
+          ? ` To take this person off ${r.project_id} with those rows, use Change team on the `
+            + `project: Remove names them and Remove with them takes them off together.` : ""));
       return;
     }
   }
@@ -13812,6 +13871,7 @@ function clearReview(){
 
 let TEAM = null;                  // the project the dialog is open on
 let TEAM_DRAWN = null;            // the project its form was last drawn for
+let TEAM_DEL = null;              // the row Remove was pressed once on, rows of its own named (R-83)
 
 /* A CHANGE IS APPLIED ONCE WHAT CAUSED IT IS OVER (R-78), AND THE CARET GOES WHERE IT WAS
    GOING (R-77).
@@ -13884,7 +13944,7 @@ function teamDialog(){
   d.querySelector("#teamSave").onclick = () => {
     teamFlush(); d.close(); el("saveBtn") && el("saveBtn").click();
   };
-  d.addEventListener("close", () => { TEAM = null; TEAM_DRAWN = null; });
+  d.addEventListener("close", () => { TEAM = null; TEAM_DRAWN = null; TEAM_DEL = null; });
   /* See TEAM_Q: a change waits for the press, or the Tab, that caused it to be over. A
      press that never ends - released outside the window - is given two seconds. */
   let pressing = false;
@@ -13916,6 +13976,7 @@ function teamDialog(){
 function openTeam(pid){
   if (!S.model || !S.model.projects[pid]) return;
   TEAM = pid;
+  TEAM_DEL = null;
   const d = teamDialog();
   drawTeam();
   if (!d.open) d.showModal();
@@ -13985,7 +14046,8 @@ function drawTeam(){
       <td><input type="number" step="0.05" min="0" data-tm="person_weight" data-row="${a.__row}"
         value="${a.person_weight ?? ""}" aria-label="Person weight"></td>
       <td class="num">${fmt(share)}</td>
-      <td><button class="btn tiny danger" data-tmdel="${a.__row}">Remove</button></td></tr>`;
+      <td><button class="btn tiny danger${TEAM_DEL === a.__row ? " sure" : ""}" data-tmdel="${a.__row}"
+        >${TEAM_DEL === a.__row ? "Remove with them" : "Remove"}</button></td></tr>`;
   }).join("");
 
   const members = new Set(rows.map(a => a.person_id));
@@ -14040,6 +14102,7 @@ function teamField(f){
 }
 
 function teamSet(r, col, v){
+  TEAM_DEL = null;                  // another change: a Remove half-asked is asked afresh
   const before = r[col];
   const same = (before instanceof Date && v instanceof Date) ? +before === +v : before === v;
   if (same) return true;
@@ -14066,6 +14129,7 @@ function teamSet(r, col, v){
 }
 
 function teamAdd(){
+  TEAM_DEL = null;
   const M = S.model, pid = TEAM;
   const person = el("tmP").value, role = el("tmR").value;
   if (!person) return teamSay("bad", "Choose who to add.");
@@ -14106,22 +14170,58 @@ function teamAdd(){
     + `(${id}). Press Save changes to keep it.`);
 }
 
+/* TAKING SOMEBODY OFF A PROJECT IS ALWAYS POSSIBLE (R-83) - the last of its people too,
+   and somebody who has rows of their own on it. Asked for from the field: a planner takes
+   the last person off to put somebody else on later, and the project's open demand is
+   then a data issue to follow up (V-36, or V-32 for a manual project's stated months),
+   never a reason to refuse.
+   Until R-83 an assignment with weight windows or stated months of its own was refused
+   here, with a pointer to another tab: a delete is never cascaded (V-17), because one
+   keystroke must not take fourteen rows nobody looked at. That holds - so Remove names
+   those rows in the dialog first, and only a second press, on the button now reading
+   'Remove with them', takes them off WITH the assignment. They are the assignment's own
+   (its windows, its stated months) and mean nothing without it; nothing the project or
+   another assignment owns is touched. Every row goes as a pending change of its own, so
+   the change log lists each one and Leave without change puts them all back. */
 function teamRemove(rowNum){
   const M = S.model;
   const r = (M.raw.Assignment || []).find(x => x.__row === rowNum);
   if (!r) return;
-  /* An assignment with weight windows or stated months is not deleted from here: those
-     rows would be left pointing at nothing, and a delete is never cascaded (deleteRow
-     says the same). Said IN the dialog - the page banner is behind it. */
-  const held = REFS.assignment_id.map(([s, c]) => [s, (M.raw[s] || []).filter(x => x[c] === r.assignment_id).length])
-    .filter(([, n]) => n);
-  if (held.length)
-    return teamSay("bad", `${r.assignment_id} cannot be removed here: ${held.map(([s, n]) => `${n} row(s) in ${s}`)
-      .join(" and ")} belong to it. Remove those first on Source data (person), or set its To date `
-      + `to end it instead.`);
+  const aid = r.assignment_id;
+  const own = (s, x) => s !== "MonthlyEstimate" || String(x.scope || "").toLowerCase() === "assignment";
+  const held = aid ? REFS.assignment_id.map(([s, c]) =>
+      [s, (M.raw[s] || []).filter(x => x[c] === aid && own(s, x))]).filter(([, xs]) => xs.length) : [];
   const who = (M.people[r.person_id] || {}).person_name || r.person_id;
-  deleteRow("Assignment", rowNum);
-  teamSay("ok", `${who} is off the team (${r.assignment_id}). Press Save changes to keep it.`);
+  const last = !(M.raw.Assignment || []).some(a => a !== r && a.project_id === r.project_id && !a.__new);
+  if (held.length && TEAM_DEL !== rowNum){
+    TEAM_DEL = rowNum;
+    drawTeam();
+    return teamSay("warn", `${who} (${aid}) has rows of their own on this project: `
+      + held.map(([s, xs]) => `${xs.length} in ${SECTION[s] || s}`).join(" and ")
+      + `. Press Remove with them to take them off together — or set the To date to end the `
+      + `assignment instead. Nothing is kept until Save changes, and Leave without change puts `
+      + `it all back.`);
+  }
+  TEAM_DEL = null;
+  if (held.length){
+    beginEditSession();
+    for (const [s, xs] of held) for (const x of xs){
+      const i = M.raw[s].indexOf(x);
+      if (i < 0) continue;
+      M.raw[s].splice(i, 1);
+      for (const k of [...S.editedCells]) if (k.startsWith(`${s}|${x.__row}|`)) S.editedCells.delete(k);
+      S.pending.push({at: new Date(), sheet: s, row: x.__row, col: "(deleted row)",
+        from: s === "MonthlyEstimate" ? `${aid} ${x.month ?? ""}`.trim()
+          : `${aid} ${ymd(x.period_start) || "?"}..${ymd(x.period_end) || "?"}`, to: null});
+    }
+  }
+  deleteRow("Assignment", rowNum);                 // rebuilds once, and redraws this dialog
+  const n = held.reduce((t, [, xs]) => t + xs.length, 0);
+  teamSay("ok", `${who} is off the team (${aid})`
+    + (n ? `, with ${n} row(s) of their own` : "") + `. `
+    + (last ? `Nobody is on this project now — it stays in the plan, and what it needs is `
+      + `followed up on Data issues until somebody is put on. ` : "")
+    + `Press Save changes to keep it.`);
 }
 /* ============================================ one project or one person, on one card (R-67)
 
@@ -15593,7 +15693,8 @@ function issueQuick(it){
       + `data-id="${att(id)}" data-tip="${att("<b>Switch how the figures are made</b><br>Asks first, "
         + "and copies the months across so nothing jumps.")}">Switch to automatic&#8230;</button>`);
   }
-  if (pr && it.cat === "std")
+  // V-32 (R-83): the stated months wait for somebody to be put on - that is its fix too.
+  if (pr && (it.cat === "std" || r === "V-32"))
     out.push(`<button class="btn tiny" data-team="${att(pid)}">Change team</button>`);
   const g = r === "V-03" || r === "V-23" || r === "V-29" ? ISSUE_GEN_PANEL.RoleFactor
     : r === "V-19" || r === "V-27" ? ISSUE_GEN_PANEL.PeriodFTEStandard

@@ -181,10 +181,13 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(600)
         pg.click(f"#teamBody [data-tmdel='{held[1]}']")
         pg.wait_for_timeout(600)
-        check("cannot be removed" in pg.inner_text("#teamMsg")
+        # R-83: no longer refused - the first press names the rows that are theirs and takes
+        # nothing; 'Remove with them' would take them off together (tools/test_r83.py).
+        check("rows of their own" in pg.inner_text("#teamMsg")
+              and pg.inner_text(f"#teamBody [data-tmdel='{held[1]}']").strip() == "Remove with them"
               and pg.evaluate("a => S.model.raw.Assignment.some(x => x.assignment_id === a)", held[2]),
-              "one with weight windows or stated months is not deleted - and says why",
-              pg.inner_text("#teamMsg")[:90])
+              "one with weight windows or stated months is not deleted at the first press - it says "
+              "what is theirs, and asks", pg.inner_text("#teamMsg")[:90])
 
     print("\n4. Leave without change, and Save")
     pending = pg.evaluate("S.pending.length")

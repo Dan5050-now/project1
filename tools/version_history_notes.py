@@ -132,9 +132,39 @@ ISSUE_NOTES = {
         "S-12 (every section of the person tab in view) is new; S-08, S-09 and O-19 amended - the person's timeline in view, the card in view with each assignment's project status (R-81).",
     "PRAP_UI_Component_List_v2.25.xlsx":
         "O-20 (every figure of the Overall tab and the project side in view) and A-09 (+ Row and + Column on the matrices) are new; O-10, O-18, P-10, S-12 and A-06 amended (R-82).",
+    "PRAP_UI_Component_List_v2.26.xlsx":
+        "O-15 and G-14 amended: Remove takes anybody off, rows of their own named first; V-32 under Still to come; period gaps and overlaps by date (R-83).",
 }
 
 RELEASES = {
+    "1.81": {
+        "change": "R-83",
+        "changed": ("A project's periods are checked by their dates. Save was refused with "
+                        "'periods overlap at Conduct (final)' for periods that ran end to end: "
+                        "the check walked them by their order number, and a period added after "
+                        "the others gets the next number, so it was compared with the wrong "
+                        "neighbour. Now gaps and overlaps are read off the dates, and the "
+                        "message names both periods with their dates. A project's last person "
+                        "can be taken off: a manual project's stated months with nobody on them "
+                        "are listed under Still to come on Data issues, with Change team beside "
+                        "them, instead of Must fix; and Remove in the team dialog takes "
+                        "somebody with weight windows or stated months of their own off too, "
+                        "after naming those rows."),
+        "limited": ("The order number of a period (period_seq) is kept as typed - it orders "
+                        "the rows of a table and nothing else; nothing renumbers it. A delete "
+                        "outside the team dialog still never takes other rows with it (V-17) - it "
+                        "says to use Change team. A project with nobody on it still shows its "
+                        "not-staffed months from its standard, as before. No figure moves: the "
+                        "calculation always read a month's period off the dates."),
+        "considered": ("Renumbering the periods by date at Save was considered and left: the "
+                           "number is the user's, and with the dates read everywhere it no longer "
+                           "matters. A project with nobody on it is the state a planner puts it "
+                           "in on purpose, so V-32 joins V-36 as incomplete - it answers itself "
+                           "once somebody is assigned - rather than being a must-fix, whose promise "
+                           "that Save is held it never kept. Taking an assignment's own rows with it "
+                           "is asked for once, in the dialog, naming them, because a delete must "
+                           "never take rows nobody looked at."),
+    },
     "1.80": {
         "change": "R-82",
         "changed": ("The rule of 1.79 now runs the whole page. It is stated about work - one "

@@ -1530,6 +1530,11 @@ td.cell.gapnew:focus:empty::before{content:""}
   font-weight:600;background:var(--fill)}
 .tmmsg.bad{background:var(--overbg);color:var(--crit)}
 .tmmsg.ok{background:color-mix(in srgb,var(--good) 12%,transparent);color:var(--good)}
+/* Remove pressed once on somebody with rows of their own (R-83): what goes is named above,
+   and the button says what a second press does. */
+.tmmsg.warn{background:var(--underbg);color:var(--underink)}
+.tmt .btn.danger.sure{background:var(--crit);color:#fff;border-color:var(--crit);
+  white-space:normal;max-width:6.5em;line-height:1.2}   /* two short lines, in the column's width */
 .tmadd{border-top:1px solid var(--hairline);padding-top:10px}
 .tmadd h3{margin:0 0 8px;font-size:var(--t-lg)}
 .tmform{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}

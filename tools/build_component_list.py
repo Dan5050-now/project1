@@ -40,8 +40,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.25"
-DATE = "2026-12-03"
+VERSION = "2.26"
+DATE = "2026-12-04"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
 
@@ -666,8 +666,12 @@ C = [
      "[CHANGED v2.23, R-79] Accept is offered for a must-fix too, and an accepted must-fix "
      "stays listed and counted under Must fix - on the tab and in the band - marked "
      "'Accepted ... - still to be fixed', so it is noticed until it is put right; Undo takes "
-     "the acceptance back. A may-keep, warning or note accepted leaves the count as before.",
-     "REQ-DSH-29", A, "", "R-69, R-76, R-78, R-79."),
+     "the acceptance back. A may-keep, warning or note accepted leaves the count as before. "
+     "[CHANGED v2.26, R-83] A manual project's stated months with nobody on them (V-32) are "
+     "listed under Still to come, not Must fix, with Change team beside them; the gap and "
+     "overlap of a project's periods (V-12, V-06) are read off their dates and name both "
+     "periods.",
+     "REQ-DSH-29", A, "", "R-69, R-76, R-78, R-79, R-83."),
     ("G-15", "Global", "[NEW v2.13] Version information",
      "The first section of General assumptions: the application's version, the controlled "
      "documents it was built against, and the loaded workbook's schema against the one it "
@@ -835,8 +839,14 @@ C = [
      "pressed, or staying on a list just chosen from. [CHANGED v2.22, R-78] A change is "
      "applied once the press or Tab that caused it is over, and Remove, Add to team, a "
      "'Most room' name, Save changes and Close apply it first - a click straight after a "
-     "change is never lost; Add somebody keeps what is typed in it across a redraw.",
-     "REQ-DSH-23", A, "", "R-66, R-75, R-77, R-78."),
+     "change is never lost; Add somebody keeps what is typed in it across a redraw. "
+     "[CHANGED v2.26, R-83] Remove takes anybody off - the last person too, and the dialog "
+     "then says the project stays and is followed up on Data issues until somebody is put on. "
+     "Somebody with rows of their own (weight windows, stated months) was refused here; now "
+     "the first press names those rows and the button reads 'Remove with them', and the "
+     "second takes them off together, each a pending change Leave without change puts back. "
+     "Any other change in between asks again.",
+     "REQ-DSH-23", A, "", "R-66, R-75, R-77, R-78, R-83."),
     ("O-14", "Overall", "[NEW v2.8] Manager review (in the month dialog)",
      "Opened by clicking any short, over or not-staffed month in Resource by project, or its "
      "row in the list. A decision - Confirmed - no issue, Accepted, To be fixed - with the "

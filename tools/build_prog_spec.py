@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.60"
+DOC_VERSION = "1.61"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.91.xlsx"
+PLAN = "PRAP_Development_Plan_v2.92.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,25 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.61", "2026-12-04", "Claude Code", "Dan",
+         "R-83: V-06, V-12 and V-32 amended, REQ-DSH-23 amended. No schema change; the application "
+         "is 1.81. core/05_model.js: periodsByDate(segs, datedOnly) - by period_start, then "
+         "period_end, then period_seq (an undated row after the dated ones, or left out); "
+         "M.periods[pid] is held in that order (it was period_seq order). validate(): V-06 and "
+         "V-12 on ProjectPeriod walk periodsByDate(segs), each period against the one reaching "
+         "furthest so far ('reach'); V-12 names the two periods the gap lies between, V-06 both "
+         "periods, their dates and the days they share. tools/prap_io.py: periods_by_date() and "
+         "the same walk and messages; Model holds the periods in that order. "
+         "tools/verify_source_workbook.py: the periods sorted by (start, end, seq), the same walk. "
+         "RULE_CLASS (and prap_io.RULE_CLASS): V-32 'incomplete'. core/06_calculate.js "
+         "reportManual(): V-32 names the FTE-months stated and waiting and says it never refuses. "
+         "ui/13d_team.js teamRemove(): rows of the assignment's own (PersonPeriodWeight, "
+         "MonthlyEstimate with scope 'assignment') are named on a first press (TEAM_DEL, the "
+         "button reads 'Remove with them'); a second press splices them, each with its own "
+         "S.pending entry, then deleteRow('Assignment'); any other change in the dialog resets "
+         "TEAM_DEL; the last person's removal says the project is followed up on Data issues. "
+         "ui/12_editing.js deleteRow(): still never cascades; for an Assignment it names Change "
+         "team. ui/13f_issues.js issueQuick(): Change team beside V-32.", "Draft"],
         ["1.60", "2026-12-03", "Claude Code", "Dan",
          "R-82: REQ-DSH-43 new; REQ-DSH-42, REQ-DSH-40 and REQ-DSH-31 amended. No schema change, no "
          "change to the calculation; the application is 1.80. ui/07_state.js: the rule is stated about "
@@ -1409,13 +1428,13 @@ rules = [
     ["V-03", "Error", "Assignment.role_name appears nowhere in RoleFactor for that project's type.", "Assignment ASG-014: role 'Main staff' is not valid for a project of type 'NewDrug CT'. Valid roles for this type: ..."],
     ["V-04", "Warning", "project_category empty on either clinical trial type.", "Project PRJ-003 is a clinical trial with no product category."],
     ["V-05", "Error", "An end date precedes its start date.", "Project PRJ-003: end_date 2026-01-01 is before start_date 2026-06-01."],
-    ["V-06", "Error", "Two periods of one project, or two override windows of one assignment, overlap.", "ASG-902: override windows overlap - 2026-07-01..2026-09-30 and 2026-08-15..2026-11-30. Which weight applies in the shared months would depend on row order."],
+    ["V-06", "Error", "Two periods of one project, or two override windows of one assignment, overlap. Periods are read off their DATES (R-83) - taken in the order they run, each against the one reaching furthest so far - never in period_seq order, which a period added later breaks.", "ASG-902: override windows overlap - 2026-07-01..2026-09-30 and 2026-08-15..2026-11-30. Which weight applies in the shared months would depend on row order. / Project PRJ-003: periods overlap at Conduct (final) - 'Close-out (interim)' (2027-09-01 to 2027-10-31) and 'Conduct (final)' (2027-10-15 to 2029-03-31) share 17 day(s)."],
     ["V-07", "Warning", "Assignment dates fall outside the project's own dates.", "Assignment ASG-014 runs to 2029-06-30, after project PRJ-005 ends on 2029-03-31."],
     ["V-08", "Error", "A duplicate identifier.", "person_id PSN-004 appears on rows 5 and 12."],
     ["V-09", "Warning", "Config.schema_version differs from the expected version.", "This file is schema version 2; this application expects version 1. Some columns may be ignored."],
     ["V-10", "Warning", "A clinical trial missing clinical_phase or any *_setup value.", "Project PRJ-004 has no RBQM_setup recorded."],
     ["V-11", "Warning", "A list-typed value not found in the Lists sheet.", "Project PRJ-002: outsourcing_type 'Partial in house' is not a known value. Did you mean 'Full In-house'?"],
-    ["V-12", "Warning", "A project's periods leave a gap or do not cover its full span.", "Project PRJ-006: 2026-07-01 to 2026-07-31 belongs to no period. Those months are calculated at weight 1.00."],
+    ["V-12", "Warning", "A project's periods leave a gap or do not cover its full span. Read off the dates since R-83, as V-06 is.", "Project PRJ-003: 14 day(s) between 'Close-out (interim)' (2027-09-01 to 2027-10-31) and 'Conduct (final)' (2027-11-15 to 2029-03-31) belong to no period. Those months are calculated at weight 1.00."],
     ["V-13", "Warning", "A denormalised name does not match its master row.", "Assignment ASG-014 records person_name 'Kim' but PSN-001 is 'Kim S.'. The master value is used."],
     ["V-14", "Error / Warning", "A boundary milestone is out of chronological order, or a milestone falls outside the project window.", "Project PRJ-003: 'First SIV' 2025-12-01 precedes 'CTA submission' 2026-01-15, so periods cannot be derived."],
     ["V-15", "Error (conditional, R-76)", "A period_name not in the period list for that project's kind on General assumptions - the plan's Lists, else the built-in set. Kept as entered; no V-19 beside it.", "Project PRJ-006 has a period named 'Hand-over', which is not one of the periods of an 'Others' project on General assumptions (Planning, Develop, Close). It is kept as entered. [Before R-76: 'Project PRJ-006 is type 'Others' but has a period named 'Conduct (final)'. Valid: Planning, Develop, Close.']"],
@@ -1431,7 +1450,7 @@ rules = [
     ["V-26", "Error", "A project carries a project_type that schema 6 retired.", "Project PRJ-003: project_type 'Biosimilar CT' was split in schema 6. Change it to Biosimilar CT (Healthy) or Biosimilar CT (Patient)."],
     ["V-22", "Warning", "Person.capacity_fte is below config.under_allocation_fte.", "PSN-018: capacity 0.50 FTE is below the under-allocation floor of 0.60, so this person can never clear it however fully they are booked. Lower the floor or raise the capacity."],
     ["V-31", "Error (conditional, R-78)", "A project or assignment set to estimation_type = 'manual' has months it covers with no MonthlyEstimate row. Raised by the calculation; named at Save and asked about.", "Project PRJ-019 is set to MANUAL but MonthlyEstimate has no figure for 3 of its month(s): 2028-01, 2028-02, 2028-03. Those months are counted as 0.00. ... - fill it from the calculation (Fill missing month(s)), type a figure in, or switch this back to automatic."],
-    ["V-32", "Error", "A manual PROJECT has a figure for a month in which nobody is assigned to it, so there is nobody to share it out to.", "Project PRJ-019 has a manual figure for 2 month(s) in which nobody is assigned to it. It has NOT been applied - the project would otherwise show a total that none of its people account for."],
+    ["V-32", "Error", "A manual PROJECT has a figure for a month in which nobody is assigned to it, so there is nobody to share it out to. Classed INCOMPLETE since R-83 (Still to come, with Change team on Data issues) - it never refuses and never asks: taking a project's last person off is allowed.", "Project PRJ-019 has a manual figure for 2 month(s) in which nobody is assigned to it. It has NOT been applied - the project would otherwise show a total that none of its people account for."],
     ["V-37", "Warning", "Milestone.milestone_highlight names no colour the application can draw. The value comes from the Lists sheet and what is read is the COLOUR WORD inside it - one of the thirteen of REQ-PRJ-17, standing as a word - so a team may write what their colour means beside it and keep both. The rule fires only when no such word is there at all. The milestone is drawn unmarked, exactly as an empty column would draw it, and no figure changes.", "Project PRJ-004: milestone_highlight 'Hilight (Read)' names no colour this application can draw, so 'Inspection' is left unmarked. Valid: Highlight (Red), Highlight (Yellow), Highlight (Blue), Highlight (Green), Highlight (Orange)."],
     ["V-36", "Information", "A project that has periods and NO assignment rows at all. Raised from the CALCULATION, one finding per project. Classed INCOMPLETE, so it never refuses and never asks. Skipped where the project has no periods (V-12 or V-16 already says so, and there is no demand to state) or where its status is Completed (history, not a gap - a finding that will never answer itself does not belong in the INCOMPLETE class). Every term is the one an assignment with blank dates would get (REQ-CAL-15), so the figure it names is to the hundredth the figure the project shows once somebody is assigned.", "Project PRJ-099 has periods but NOBODY ASSIGNED TO IT. It is listed in Resource by project and drawn on the timeline, but EVERY ONE OF ITS MONTHS IS EMPTY, and it adds nothing to the demand charts - a row of blanks, which reads as a project that costs nothing rather than one nobody has been put on yet. Its own standard says it needs 38.05 FTE-months across 24 month(s), from 2025-03, peaking at 1.86 FTE in 2026-10. That demand is real and unallocated: a project-month IS its standard and the people on it divide it (REQ-CAL-19), so having nobody on it does not make the figure nought - it leaves it unstated. Assign somebody and the project fills in across every table and chart, at exactly these figures. This is a note, not a fault: it is the state every project is in until its first assignment, so it never refuses an edit and never questions a save."],
     ["V-35", "Error", "Person.capacity_fte outside 0.00 to 1.00, in either direction. REFUSES - the only rule added this year that does.", "PSN-001: capacity 1.50 FTE is outside 0.00 to 1.00. capacity_fte is how much of ONE PERSON there is, so 1.00 is full-time and 0.50 is half a week - there is no such thing as 1.50 of a person. A figure above 1.00 is usually hours typed into an FTE column: 1.50 hours a month is 0.01 FTE. Somebody who does the work of two people is TWO ASSIGNMENTS, or a person weight above 1.00 on one of them - not a capacity above 1.00."],

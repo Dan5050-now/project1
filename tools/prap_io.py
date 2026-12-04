@@ -494,6 +494,23 @@ CLINICAL_PERIODS = ["Before-Start-up", "Start-up", "Conduct (interim)", "Close-o
 OTHER_PERIODS = ["Planning", "Develop", "Close"]
 
 
+def periods_by_date(segs, dated_only=True):
+    """A project's periods in the order they RUN - by start date, then end date, then
+    period_seq (R-83). Mirrors periodsByDate() in src/core/05_model.js. period_seq orders
+    a table's rows; a period added after the others gets the next number whenever it runs.
+    With `dated_only`, the rows carrying both dates; otherwise every row, undated last."""
+    far = date.max
+
+    def key(s):
+        st, en = s.get("period_start"), s.get("period_end")
+        seq = s.get("period_seq")
+        return (st if isinstance(st, date) else far, en if isinstance(en, date) else far,
+                seq if isinstance(seq, (int, float)) else 0)
+    rows = [s for s in (segs or []) if not dated_only
+            or (isinstance(s.get("period_start"), date) and isinstance(s.get("period_end"), date))]
+    return sorted(rows, key=key)
+
+
 def period_order(lists, ptype):
     """The periods of a type in the order a project lives through them - the plan's own
     list where it has one. Mirrors periodOrder() in src/core/04_derive.js."""
@@ -751,8 +768,9 @@ class Model:
                     self.add("error", "V-16", "Project", proj.get("__row", ""),
                              f"Project {pid} has no periods and cannot derive them - it is "
                              f"missing CTA submission or a DB lock.")
+        # In the order they run (R-83), as the browser holds them: by start, end, period_seq.
         for pid in self.periods:
-            self.periods[pid].sort(key=lambda s: (s.get("period_seq") or 0))
+            self.periods[pid] = periods_by_date(self.periods[pid], dated_only=False)
 
         # Manual monthly figures (REQ-CAL-18). A workbook written before schema 9 has no
         # MonthlyEstimate sheet at all, which simply means it carries none.
@@ -816,7 +834,8 @@ def recompute_derived(M):
 #   incomplete   the row is still being built - reported, never questioned
 RULE_CLASS = {"V-03": "conditional", "V-23": "conditional", "V-15": "conditional",
               "V-31": "conditional",
-              "V-12": "incomplete", "V-16": "incomplete", "V-36": "incomplete"}
+              "V-12": "incomplete", "V-16": "incomplete",
+              "V-32": "incomplete", "V-36": "incomplete"}       # V-32 from R-83
 
 
 def rule_class(rule):
@@ -1060,7 +1079,6 @@ def validate(M):
         if len(set(seqs)) != len(seqs):
             M.add("error", "V-18", "ProjectPeriod", "",
                   f"Project {pid}: period_seq is duplicated.")
-        prev_end = None
         for s in segs:
             listed = s.get("period_name") in allowed
             if not listed:
@@ -1073,16 +1091,6 @@ def validate(M):
             if s.get("period_end") and s.get("period_start") and s["period_end"] < s["period_start"]:
                 M.add("error", "V-05", "ProjectPeriod", "",
                       f"Project {pid} period {s.get('period_seq')}: end before start.")
-            if prev_end and s.get("period_start"):
-                gap = (s["period_start"] - prev_end).days
-                if gap > 1:
-                    M.add("warning", "V-12", "ProjectPeriod", "",
-                          f"Project {pid}: {gap - 1} day(s) before period "
-                          f"{s.get('period_seq')} belong to no period.")
-                elif gap < 1:
-                    M.add("error", "V-06", "ProjectPeriod", "",
-                          f"Project {pid}: periods overlap at {s.get('period_name')}.")
-            prev_end = s.get("period_end")
             if (listed and proj.get("project_type") in CLINICAL_TYPES and proj.get("clinical_phase")
                     and std_weight(M, proj, s.get("period_name")) is None):
                 M.add("error", "V-19", "PeriodFTEStandard", "",
@@ -1090,6 +1098,27 @@ def validate(M):
                       f"{proj['clinical_phase']} / "
                       f"{proj.get('work_scope_type') or 'any scope'} / "
                       f"{s.get('period_name')}.")
+        # Gaps and overlaps are read off the DATES (R-83), each period against the one
+        # reaching furthest so far - not in period_seq order, which put a period added after
+        # the others beside the wrong neighbour. Messages as the browser words them.
+        reach = None
+        for s in periods_by_date(segs):
+            if reach is not None:
+                gap = (s["period_start"] - reach["period_end"]).days
+                both = (f"'{reach.get('period_name')}' ({reach['period_start']} to "
+                        f"{reach['period_end']}) and '{s.get('period_name')}' "
+                        f"({s['period_start']} to {s['period_end']})")
+                if gap > 1:
+                    M.add("warning", "V-12", "ProjectPeriod", "",
+                          f"Project {pid}: {gap - 1} day(s) between {both} belong to no period. "
+                          f"Those months are calculated at weight 1.00.")
+                elif gap < 1:
+                    span = (s["period_end"] - s["period_start"]).days + 1
+                    M.add("error", "V-06", "ProjectPeriod", "",
+                          f"Project {pid}: periods overlap at {s.get('period_name')} - {both} "
+                          f"share {min(1 - gap, span)} day(s).")
+            if reach is None or s["period_end"] > reach["period_end"]:
+                reach = s
 
     seen = set()
     for a in M.raw["Assignment"]:

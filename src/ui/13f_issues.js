@@ -698,7 +698,8 @@ function issueQuick(it){
       + `data-id="${att(id)}" data-tip="${att("<b>Switch how the figures are made</b><br>Asks first, "
         + "and copies the months across so nothing jumps.")}">Switch to automatic&#8230;</button>`);
   }
-  if (pr && it.cat === "std")
+  // V-32 (R-83): the stated months wait for somebody to be put on - that is its fix too.
+  if (pr && (it.cat === "std" || r === "V-32"))
     out.push(`<button class="btn tiny" data-team="${att(pid)}">Change team</button>`);
   const g = r === "V-03" || r === "V-23" || r === "V-29" ? ISSUE_GEN_PANEL.RoleFactor
     : r === "V-19" || r === "V-27" ? ISSUE_GEN_PANEL.PeriodFTEStandard

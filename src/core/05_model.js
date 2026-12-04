@@ -100,11 +100,19 @@ function absorbedInto(M, proj, periodName, roleName){
    under Must fix, which promises a refusal it could not give, and a Save that grew a
    project into such a month went through without a word. As conditional, Save names it
    and asks - and the month it lacks may exist only once that Save has made it, so asking
-   is the only honest thing Save can do; Data issues offers to fill it. */
+   is the only honest thing Save can do; Data issues offers to fill it.
+   V-32 is INCOMPLETE from R-83, beside V-36. A manual project's stated month with nobody
+   on it is the state the project is in once its last person is taken off - which a
+   planner does on purpose, to put somebody else on later - and it answers itself the
+   moment anybody is assigned to those months. Left at the default it was filed under
+   Must fix, whose promise is that "Save is held while one stands": taking the last
+   person off a manual project read as refused, when the rule, raised by the calculation
+   after the edit, never could refuse anything. As incomplete it is listed under Still
+   to come, named once at Save, and never asks. */
 const RULE_CLASS = {"V-03":"conditional", "V-23":"conditional", "V-15":"conditional",
                     "V-31":"conditional",
                     "V-12":"incomplete",  "V-16":"incomplete",
-                    "V-36":"incomplete"};
+                    "V-32":"incomplete",  "V-36":"incomplete"};
 function ruleClass(rule){ return RULE_CLASS[rule] || "must"; }
 const isErr = f => f.sev === "error" || f.sev === "fatal";
 /** True when this finding refuses. Fatal is always must: the workbook could not be
@@ -114,6 +122,21 @@ function refuses(f){ return isErr(f) && ruleClass(f.rule) === "must"; }
 function conditional(f){ return isErr(f) && ruleClass(f.rule) === "conditional"; }
 /** An error about a row that is not finished yet. Reported, never questioned. */
 function incomplete(f){ return isErr(f) && ruleClass(f.rule) === "incomplete"; }
+
+/** A project's periods in the order they RUN: by start date, then end date, then
+ *  period_seq (R-83). period_seq orders the rows of a table - a period added after the
+ *  others is given the next number, whenever it runs - so the order of the dates is not
+ *  the order of the numbers, and a check that walked the numbers compared periods that
+ *  were never neighbours. With `datedOnly`, the rows carrying both dates, which are the
+ *  only ones that can be placed; otherwise every row, an undated one after the dated. */
+function periodsByDate(segs, datedOnly = true){
+  const t = d => d instanceof Date ? d.getTime() : Infinity;
+  return (segs || []).filter(s => !datedOnly
+      || (s.period_start instanceof Date && s.period_end instanceof Date))
+    .slice().sort((a, b) => (t(a.period_start) - t(b.period_start) || 0)
+      || (t(a.period_end) - t(b.period_end) || 0)
+      || (num(a.period_seq) ?? 0) - (num(b.period_seq) ?? 0));
+}
 
 function buildModel(sheets){
   const F = [];
@@ -412,7 +435,8 @@ function buildModel(sheets){
       }
     }
   }
-  for (const k of Object.keys(M.periods)) M.periods[k].sort((a,b) => a.period_seq - b.period_seq);
+  // In the order they run (R-83): anything that reads "the periods in order" means when.
+  for (const k of Object.keys(M.periods)) M.periods[k] = periodsByDate(M.periods[k], false);
 
   validate(M, F);
   recomputeDerived(M, F);
@@ -724,7 +748,6 @@ function validate(M, F){
     const seqs = segs.map(s => s.period_seq);
     if (new Set(seqs).size !== seqs.length)
       add("error","V-18","ProjectPeriod","",`Project ${pid}: period_seq is duplicated.`);
-    let prevEnd = null;
     for (const s of segs){
       /* A NAME THE LISTS DO NOT HAVE IS KEPT, AND SAID (R-76): a team may add a period of
          its own to a project, and the row is sound. What the name has not got is an
@@ -747,21 +770,37 @@ function validate(M, F){
       }
       if (s.period_end < s.period_start)
         add("error","V-05","ProjectPeriod","",`Project ${pid} period ${s.period_seq}: end before start.`);
-      if (prevEnd){
-        const gap = Math.round((s.period_start - prevEnd) / DAY);
-        if (gap > 1) add("warning","V-12","ProjectPeriod","",
-          `Project ${pid}: ${gap-1} day(s) before period ${s.period_seq} belong to no period. `
-          + `Those months are calculated at weight 1.00.`);
-        else if (gap < 1) add("error","V-06","ProjectPeriod","",
-          `Project ${pid}: periods overlap at ${s.period_name}.`);
-      }
-      prevEnd = s.period_end;
       if (listed && CLINICAL_TYPES.has(proj.project_type) && proj.clinical_phase &&
           stdWeight(M, proj, s.period_name) === undefined)
         add("error","V-19","PeriodFTEStandard","",
           `Project ${pid}: no standard weight for ${proj.project_type} / ${proj.clinical_phase} / `
           + `${proj.work_scope_type || "any scope"} / ${s.period_name}. Add a row for that scope, `
           + `or one with work_scope_type empty to cover every scope.`);
+    }
+    /* GAPS AND OVERLAPS ARE READ OFF THE DATES (R-83). They were read in period_seq order,
+       so a period added after the others - which is given the next number - was compared
+       with the wrong neighbour: Conduct (final) typed last, after the close-outs, was
+       "overlapping" the period numbered before it although every date was end to end, the
+       Save was refused, and a gap of hundreds of days was reported that did not exist.
+       period_seq orders the rows in a table; WHEN a period runs is its dates, and that is
+       all the calculation ever reads (periodAt). So the periods are walked by start date,
+       each against the one reaching furthest so far - a period inside another overlaps it
+       too - and the message names both, with their dates. A row without both dates cannot
+       be placed and is left to the rules that ask for them. */
+    let reach = null;
+    for (const s of periodsByDate(segs)){
+      if (reach){
+        const gap = Math.round((s.period_start - reach.period_end) / DAY);
+        const both = `'${reach.period_name}' (${ymd(reach.period_start)} to ${ymd(reach.period_end)}) `
+          + `and '${s.period_name}' (${ymd(s.period_start)} to ${ymd(s.period_end)})`;
+        if (gap > 1) add("warning","V-12","ProjectPeriod","",
+          `Project ${pid}: ${gap-1} day(s) between ${both} belong to no period. `
+          + `Those months are calculated at weight 1.00.`);
+        else if (gap < 1) add("error","V-06","ProjectPeriod","",
+          `Project ${pid}: periods overlap at ${s.period_name} - ${both} share `
+          + `${Math.min(1 - gap, Math.round((s.period_end - s.period_start) / DAY) + 1)} day(s).`);
+      }
+      if (!reach || s.period_end > reach.period_end) reach = s;
     }
   }
 
