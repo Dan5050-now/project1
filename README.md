@@ -1055,6 +1055,14 @@ schema the other follows. The data is seeded: every sheet rebuilds byte-for-byte
 `.xlsx` container does not, because openpyxl stamps the build time into
 `docProps/core.xml`.
 
+**For trying who may do what (R-84):** `templates/PRAP_SourceData_AccessTest_v1.0.xlsx`
+(`python tools/build_access_test_workbook.py`) is the 10×10 dummy with users and a project
+nobody is on. It opens with no access control — its App admin, Kim S. (`test.admin`), is
+inactivated — and each role has a seat (`seat.manager`, `seat.allprojects`, `seat.member`):
+put your own Windows sign-in in a seat on the Users tab, reactivate Kim S. in the same save,
+and you are that role. `SEP-111 Phase 2` (PRJ-011) carries *No assignment*. The steps are
+at the top of its `00_README` sheet.
+
 Validate any of them with:
 
 ```bash
