@@ -394,7 +394,9 @@ function gapRefresh(){
   gapsRefresh();
 }
 
-function drawGap(){
+/** The dialog, and then what this user may not change in it turned off (R-84). */
+function drawGap(){ drawGapBody(); accessDom(el("gapdlg")); }
+function drawGapBody(){
   const M = S.model, {pid, k, dir} = GAP_AT;
   const pr = M.projects[pid] || {};
   const g = gapOf(pid, k);
@@ -684,8 +686,9 @@ function reviewPanel(pid, k, dir){
       : `Not reviewed yet. This month is ${words} by <b>${Math.abs(now.gap).toFixed(2)}</b> FTE.`}</p>
     <div class="revform">
       <label class="ctl"><span>Decision</span><select id="revStatus">${opts}</select></label>
-      <label class="ctl"><span>Manager</span><input id="revBy" type="text"
-        placeholder="who confirmed it" value="${att(rv && rv.by ? rv.by : knownWho())}"></label>
+      <label class="ctl"><span>Manager</span><output id="revBy" data-tip="${att(
+        "Recorded as the person signed in — it cannot be typed (R-84).")}">${esc(reviewerName()
+        || "(not stated)")}</output></label>
       <label class="ctl wide"><span>Reason (shown to anybody who opens this issue)</span>
         <textarea id="revWhy" rows="2">${esc(rv ? rv.rationale : "")}</textarea></label>
       ${run.length > 1 ? `<label class="chk"><input type="checkbox" id="revRun"${rv ? "" : " checked"}>
@@ -729,7 +732,9 @@ function saveReview(){
     el("revWhy").focus();
     return;
   }
-  const by = el("revBy") ? el("revBy").value.trim() : "";
+  if (accDeny(manageProject(pid))) return;
+  // Who confirmed it is who is signed in - never typed, so never anybody else (R-84).
+  const by = reviewerName();
   const months = el("revRun") && el("revRun").checked ? issueRun(pid, k, dir) : [k];
   beginEditSession();
   const p2 = n => String(n).padStart(2, "0"), d = new Date();
@@ -741,7 +746,7 @@ function saveReview(){
     if (!now) continue;
     const mm = isoMonth(m);
     const want = {status, rationale: why || null, gap_fte: Math.round(now.gap * 100) / 100,
-                  reviewed_by: by || knownWho() || null, reviewed_at: at};
+                  reviewed_by: by || null, reviewed_at: at};
     let r = S.model.raw.IssueReview.find(x => x.project_id === pid
       && String(x.month).slice(0, 7) === mm && String(x.issue).trim().toLowerCase() === dir);
     if (!r){

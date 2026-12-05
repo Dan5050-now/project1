@@ -38,6 +38,8 @@ const cardKind = sheet => sheet === "Project" ? "project" : sheet === "Person" ?
 function cardRecord(kind, id){
   const M = S.model;
   if (!M || !CARD_OF[kind]) return null;
+  // R-84: a project or person this user may not see has no card for them.
+  if (kind === "project" ? !seeProject(id) : !seePerson(id)) return null;
   return (kind === "project" ? M.projects : M.people)[id] || null;
 }
 
@@ -84,6 +86,7 @@ function cardLink(kind, id, name, cls){
 function startRename(td){
   if (!td || td.isContentEditable || !td.dataset.sheet) return;
   const r = (S.model.raw[td.dataset.sheet] || []).find(x => x.__row === +td.dataset.row);
+  if (!r || !mayEditCell(td.dataset.sheet, r, td.dataset.col)) return;        // R-84
   td.dataset.link = td.innerHTML;
   td.textContent = r && r[td.dataset.col] !== null && r[td.dataset.col] !== undefined
     ? String(r[td.dataset.col]) : "";
@@ -194,7 +197,13 @@ function cardDialog(){
 /** Open the card of one project or one person. `across` is set when it is opened from
  *  inside the card, which is what gives Back somewhere to go. */
 function openCard(kind, id, across){
-  if (!cardRecord(kind, id)) return;
+  if (!cardRecord(kind, id)){
+    // R-84: there, but not this user's to open - said, rather than a click that does nothing.
+    if (S.model && (kind === "project" ? S.model.projects : S.model.people)[id])
+      showBanner("warn", `${kind === "project" ? "That project" : "That person"} is outside `
+        + `what you can open. ${accWhy()}`);
+    return;
+  }
   const back = across && CARD && !(CARD.kind === kind && CARD.id === id)
     ? [...CARD.back, [CARD.kind, CARD.id]] : across && CARD ? CARD.back : [];
   const d = cardDialog();
@@ -281,7 +290,8 @@ function drawCard(){
   el("cardHead").innerHTML = `<span class="mono${isP ? " sq" : ""}" aria-hidden="true">`
     + `${esc(monogram(name))}</span><div class="card-tt"><span class="card-kind">`
     + `${isP ? "Project" : "Person"}</span><strong id="cardTitle">${esc(name)}</strong>`
-    + `<span class="card-sub">${isP ? cardProjectSub(CARD.id) : cardPersonSub(CARD.id)}</span></div>`;
+    + `<span class="card-sub">${isP ? cardProjectSub(CARD.id) : cardPersonSub(CARD.id)}</span></div>`
+    + (isP ? resBadge(CARD.id, "card") : "");                 // R-84
   const ids = cardOrder(CARD.kind), i = ids.indexOf(CARD.id);
   el("cardPrev").disabled = i <= 0;
   el("cardNext").disabled = i < 0 || i >= ids.length - 1;
@@ -291,6 +301,7 @@ function drawCard(){
   go.textContent = `Show on ${isP ? "Source data (project)" : "Source data (person)"}`;
   go.title = "Close the card and select this row on its tab, with its own panels in view";
   cardSaveState();
+  accessDom(d);                     // what this user may not change, turned off (R-84)
   cueScrollers();
 }
 
@@ -745,6 +756,9 @@ function cardPerson(sid){
     ${cardSec("Details", "click any value to change it", raw ? cardFields("Person", raw, [
       ["Identity", ["person_id", "person_name", "department", "primary_role"]],
       ["Capacity", ["capacity_fte", "employment_start", "employment_end"]],
+      // R-84: the person as a user - changed by an App admin, on this card or on Users.
+      ["Team and access", ["team_name", "team_role", "team_joined", "team_left", "user_id",
+                           "user_status", "app_role", "all_projects"]],
       ["Notes", ["note_1", "note_2", "note_3", "note_4", "note_5"]],
     ]) : `<p class="note">This person's row could not be found.</p>`, "editable")}
     ${cardSec("Assignments", `${asg2.length}${asgOut ? ` &#183; ${asgOut} outside the view` : ""}`,

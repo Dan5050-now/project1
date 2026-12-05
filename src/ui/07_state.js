@@ -107,6 +107,7 @@ function activeProjects(){
   const M = S.model, out = [];
   for (const pid of Object.keys(M.projects)){
     if (!projectKept(pid)) continue;
+    if (!seeProject(pid)) continue;                 // R-84: not one this user may see
     if (S.f.pers.size && !M.assignments.some(a => a.project_id === pid && S.f.pers.has(a.person_id)))
       continue;
     if (S.f.role.size && !M.assignments.some(a => a.project_id === pid && S.f.role.has(a.role_name)))
@@ -128,6 +129,7 @@ function activePeople(){
     if (!anyOf(S.f.pers, sid)) continue;
     if (!anyOf(S.f.dept, p.department)) continue;
     if (!has.has(sid)) continue;
+    if (!seePerson(sid)) continue;                  // R-84
     out.push(sid);
   }
   return out;
@@ -143,6 +145,7 @@ function listedPeople(){
     if (!anyOf(S.f.dept, p.department)) continue;
     if (S.f.role.size && !M.assignments.some(a => a.person_id === sid && S.f.role.has(a.role_name)))
       continue;
+    if (!seePerson(sid)) continue;                  // R-84: a Manager's own team, a Member themselves
     out.push(sid);
   }
   return out;

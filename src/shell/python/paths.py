@@ -96,6 +96,22 @@ def account_name(env=None):
     return re.sub(r"[^A-Za-z0-9._-]", "_", raw) or "user"
 
 
+def user_name(env=None):
+    """The Windows sign-in as Windows spells it - what Person.user_id is compared with
+    (R-84). account_name() is the same name made safe for a FILE name, which changes a
+    space or an accent; the two are offered together and either matches, without regard
+    to case."""
+    env = os.environ if env is None else env
+    raw = (env.get("USERNAME") or env.get("USER") or "").strip()
+    if not raw:
+        try:
+            import getpass
+            raw = getpass.getuser().strip()
+        except Exception:
+            raw = ""
+    return raw or account_name(env)
+
+
 def default_app_dir(env=None):
     """The folder the application is in - the one holding PM_APP.py."""
     env = os.environ if env is None else env

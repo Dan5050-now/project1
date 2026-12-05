@@ -48,7 +48,7 @@ except ImportError:                     # playwright is a TEST dependency, not t
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PKG = ROOT / "dist" / "PM_APP_py"
-DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.26.xlsx"
+DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.27.xlsx"
 # WHERE CHROMIUM IS, or None to let playwright find its own. A hardcoded path is how
 # this file used to mean "runs on my machine": it named a Linux build, so on the
 # Windows PC that actually prepares the release it could not have worked even with
@@ -134,7 +134,9 @@ def main():
 
     proc = subprocess.Popen([sys.executable, str(app_dir / "PM_APP.py"), "--no-browser"],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                            env={**os.environ, "DISPLAY": ""})
+                            # R-84: who is using it is the Windows sign-in, never typed.
+                            env={**os.environ, "DISPLAY": "", "USERNAME": "Test Person",
+                                 "USER": "Test Person"})
     url = key = None
     deadline = time.time() + 30
     while time.time() < deadline:
@@ -269,8 +271,11 @@ def main():
                   "the window chrome is there - menu and status strip")
             check("Project Management APP" in pg.inner_text("h1"),
                   "and it calls itself by its own name (NR-APP-08)")
-            who = pg.inner_text("#pm-who")
-            check("Test Person" in who, "who is at the keyboard is on screen", who)
+            who = pg.inner_text("#pm-who").strip()
+            me = pg.evaluate("window.__pm.call('identity/get')")
+            check(who and who == me.get("user") and pg.locator("[data-name]").count() == 0,
+                  "who is at the keyboard is on screen - the Windows sign-in, never asked (R-84)",
+                  who)
 
             # ---- import: Python reads the file, the page never asks --------
             print("\nimporting, without the browser seeing a file")
@@ -396,8 +401,8 @@ def main():
             doc = json.loads(pathlib.Path(plan).read_text(encoding="utf-8"))
             check(doc["format"] == "prap-source-data" and doc["format_version"] == 1,
                   "in the interchange format both applications read")
-            check(doc["workspace"]["last_saved_by"]["name"] == "Test Person",
-                  "stamped with who saved it")
+            check(doc["workspace"]["last_saved_by"]["name"] == "Test_Person",
+                  "stamped with who saved it - the Windows account (R-84)")
 
             pg.evaluate("""async (p) => {
                 const w = await window.__pm.call('ws/open', {ref: p});
@@ -418,8 +423,8 @@ def main():
             check(took["ok"] and os.path.exists(plan + ".lock"),
                   "taking the claim writes a marker beside the plan")
             held = json.loads(pathlib.Path(plan + ".lock").read_text(encoding="utf-8"))
-            check(held["name"] == "Test Person" and held["department"] == "Verification",
-                  "which names the person a blocked colleague should ask",
+            check(held["name"] == "Test_Person",
+                  "which names the person a blocked colleague should ask - the Windows account",
                   f"{held['name']} ({held['department']})")
             holds = pg.evaluate("(p) => window.__pm.call('claim/holds', {ref: p})", plan)
             check(holds["holds"], "and the page can see that it holds it")
@@ -527,7 +532,7 @@ def main():
                   "(NR-STO-14, Q-N16)", banner2.strip()[:90])
             took = pg.evaluate("() => window.__pm.takeClaimOnEdit()")
             held_by = json.loads(pathlib.Path(plan + ".lock").read_text(encoding="utf-8"))
-            check(took is True and held_by["name"] == "Test Person"
+            check(took is True and held_by["name"] == "Test_Person"
                   and (held_by.get("displaced") or {}).get("name") == "A Colleague",
                   "and acting on that offer really does hand the plan over",
                   f"displaced {(held_by.get('displaced') or {}).get('name')}")
@@ -567,7 +572,7 @@ def main():
             # The trigger is not "private" - most private plans are private on purpose
             # and a bar on every one of them would be furniture within a week.
             quiet = pg.evaluate("() => window.__pm.checkShared("
-                                "{name: 'Test Person', department: 'Verification'})")
+                                "{name: 'Test_Person', department: ''})")
             check(quiet is False,
                   "a plan of your own that only you have saved is NOT nagged about")
 

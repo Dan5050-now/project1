@@ -16,10 +16,11 @@ it must NOT do:
      believed until a grace period has passed without anybody saying hello again. If it
      were, F5 would be a way of losing your work.
   3. NOT WHILE ANOTHER PAGE IS STILL OPEN. Two tabs, close one, it carries on.
-  4. NOT WHILE SOMEBODY IS STILL SIGNING IN. Liveness is registered BEFORE the
-     start-up awaits, because one of those waits is a person typing their name - and
-     "open it, look at it, close it again" is the case the complaint is actually
-     about. Registering afterwards would mean that case never registered at all.
+  4. NOT WHILE THE PAGE IS STILL STARTING. Liveness is registered BEFORE the start-up
+     awaits - "open it, look at it, close it again" is the case the complaint is actually
+     about, and registering afterwards would mean a slow start never registered at all.
+     (One of those waits used to be a person typing their name; since R-84 nobody is
+     asked - the name is the Windows sign-in.)
   5. NOT AT ALL, with --keep-running, for a headless run or for somebody who wants to
      shut one browser window and open another.
 
@@ -111,14 +112,14 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(2500)
 
     print("\n2. a page is open, and liveness does not wait for the person")
-    check(pg.locator("[data-name]").count() > 0,
-          "a first run stops at the sign-in card, which waits on a HUMAN")
+    check(pg.locator("[data-name]").count() == 0,
+          "a first run goes straight on - there is no sign-in card any more (R-84)")
     check(still_up(proc, 8),
-          "and it stays up while that card is showing — registered before the "
-          "start-up awaits, or 'open it, look at it, close it' would never register")
+          "and it stays up with the page open — registered before the start-up awaits, or "
+          "'open it, look at it, close it' would never register")
     sign_in(pg)
     check(pg.evaluate("() => !!(window.__pm && window.__pm.pageId)"),
-          "once signed in the bridge is up and the page has an identity of its own")
+          "the bridge is up and the page has an identity of its own")
     check(still_up(proc, 6), "and it stays up while the page is open")
 
     print("\n3. a RELOAD must not kill it")

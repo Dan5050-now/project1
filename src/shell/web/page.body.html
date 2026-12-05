@@ -5,6 +5,8 @@
   <h1>Project Resource Assignment Program</h1>
   <span class="vers" id="vers"></span>
   <span class="file" id="fileline">no workbook loaded</span>
+  <!-- Who the plan says is signed in, and as what (R-84). Shown while access is controlled. -->
+  <span class="accwho" id="accWho" hidden></span>
   <input type="file" id="picker" accept=".xlsx,.json" hidden>
   <button class="btn" id="loadBtn">Load workbook</button>
   <!-- One menu, because the two exports answer different questions and picking between
@@ -31,7 +33,8 @@
 <div class="panel" id="filterbar" hidden>
   <h2>Horizon and filters <span class="scope">applies to every tab</span></h2>
   <p class="cap">One setting drives the whole page — the charts, both Overall tables and
-    the source-data tabs.</p>
+    the source-data tabs. It opens on a year before this month and two years after it;
+    <strong>Reset filters</strong> goes back to that.</p>
   <div class="controls">
     <div class="ctl"><label for="fFrom">From</label><input id="fFrom" size="8" inputmode="numeric" placeholder="YYYY-MM"></div>
     <div class="ctl"><label for="fTo">To</label><input id="fTo" size="8" inputmode="numeric" placeholder="YYYY-MM"></div>
@@ -115,6 +118,7 @@
   <button role="tab" aria-selected="false" data-tab="t-pers">Source data (person)<span class="tabcount n" id="persCount" hidden></span></button>
   <button role="tab" aria-selected="false" data-tab="t-issues">Data issues<span class="tabcount" id="issueCount" hidden></span></button>
   <button role="tab" aria-selected="false" data-tab="t-gen">General assumptions</button>
+  <button role="tab" aria-selected="false" data-tab="t-users" hidden>Users</button>
 </nav>
 </div>
 
@@ -154,6 +158,8 @@
 <section class="tab" id="t-pers" hidden></section>
 <section class="tab" id="t-issues" hidden></section>
 <section class="tab" id="t-gen" hidden></section>
+<section class="tab" id="t-users" hidden></section>
+<div id="acclock" hidden></div>
 </div>
 
 <div id="tip" class="tip" hidden></div>

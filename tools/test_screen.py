@@ -46,7 +46,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "app" / "PRAP.html").as_uri()
-DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
+DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.19.xlsx"
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 
 fails = []
@@ -96,10 +96,15 @@ with sync_playwright() as pw:
     print("app/PRAP.html — 1. the Utilisation charts over a long horizon")
     pg.click('nav button[data-tab="t-proj"]')
     pg.wait_for_timeout(600)
+    # The two years the page used to open on. Since R-84 it opens a year earlier as well -
+    # 37 months - and a chart over 37 months is, by the rule below, already wider.
+    pg.evaluate("() => { S.from = nowKey(); S.to = nowKey() + 23; writeHorizon(); "
+                "renderAll(); showTab('t-proj'); }")
+    pg.wait_for_timeout(600)
     short = probe(pg, UTIL, "t-proj")
     months_short = probe(pg, "() => S.to - S.from + 1", fallback=0)
     check(short and short["minw"] == 1080,
-          "1a. at the default horizon the project chart is the width it always was",
+          "1a. over two years the project chart is the width it always was",
           "" if not short else f"{months_short} months, min-width {short['minw']:.0f}px")
 
     # Everything the data covers, which for this workbook is several years.

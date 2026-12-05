@@ -40,7 +40,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
+DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.19.xlsx"
 PKG = ROOT / "dist" / "PM_APP_py"
 
 fails = []
@@ -213,6 +213,8 @@ else:
                           "() => el('whobox').hidden"),
                       "it knows who without asking — the browser's control never appears",
                       pg.evaluate("() => S.who"))
+                # R-84: who is the Windows sign-in, read by the server - never typed.
+                WHO = pg.evaluate("() => S.identity && S.identity.user")
                 pg.evaluate("""async (p) => {
                     const r = await window.__pm.call('file/openSource', {path: p});
                     await window.__pm.adoptBytes(r.name,
@@ -260,9 +262,10 @@ else:
                       f"{len(body) - 1} entries under 1 header")
                 check(sum(1 for ln in body if ln.startswith("timestamp_utc")) == 1,
                       "the second save appended rather than rewriting the file")
-                check(all("Kim Soo-jin" in ln for ln in body[1:])
+                check(WHO and all(f",{WHO}," in ln for ln in body[1:])
                       and "PRJ-001" in body[1] and "PRJ-002" in body[2],
-                      "each line names who, and which record", body[1][:88])
+                      "each line names who - the Windows sign-in (R-84) - and which record",
+                      body[1][:88])
     finally:
         proc.kill()
 

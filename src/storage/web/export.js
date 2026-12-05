@@ -1,5 +1,8 @@
 
 function exportWorkbook(asJson){
+  // R-84: while access is controlled, the whole plan leaves only with an App admin.
+  if (!accFull()){ showBanner("bad", "Only an App admin exports the plan while its access is "
+    + "controlled."); return; }
   if (S.pending.length){
     showBanner("bad", `Export held — ${S.pending.length} change${S.pending.length===1?" is":"s are"} `
       + `not yet saved. Press Save to keep them, or Leave without change to discard them, then export.`);
@@ -62,6 +65,9 @@ function exportWorkbook(asJson){
      * it does not clear the saved-changes marker. Nothing has been written back to
        the plan, so the plan is no less in need of exporting than it was before. */
 function exportResults(){
+  // R-84: while access is controlled, the whole plan leaves only with an App admin.
+  if (!accFull()){ showBanner("bad", "Only an App admin exports the plan while its access is "
+    + "controlled."); return; }
   const M = S.model, C = S.calc;
   if (!M || !C){ showBanner("bad", "Nothing to export yet — load a workbook first."); return; }
   const months = grid();

@@ -36,7 +36,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
+FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.19.xlsx"
 sys.path.insert(0, str(ROOT / "tools"))
 import version_retention as VR                                        # noqa: E402
 # A schema-15 workbook, from git once it has left the working tree (R-80).
@@ -198,7 +198,12 @@ with sync_playwright() as pw:
     gaps = pg.evaluate(f"""() => Object.fromEntries({run}.map(k => [k,
         Math.round(gapOf('PRJ-001', k).gap * 100) / 100]))""")
     pg.fill("#revWhy", "Planned surge before the interim lock.")
-    pg.fill("#revBy", "Lee M.")
+    # R-84: who confirmed it is who is signed in - shown, never typed. In a browser that is the
+    # name given once (askWho); the desktop edition's is the Windows sign-in.
+    check(pg.evaluate("el('revBy').tagName") == "OUTPUT"
+          and pg.locator("#gapdlg input#revBy").count() == 0,
+          "the reviewer is shown, with nothing to type a name into (R-84)")
+    pg.evaluate("setWho('Lee M.')")
     check(pg.is_checked("#revRun"), "the whole run is offered, and ticked", str(run))
     pg.click("#gapdlg [data-revsave]")
     pg.wait_for_timeout(900)

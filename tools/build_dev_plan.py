@@ -19,11 +19,11 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-DOC_VERSION = "2.92"
-DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.81, source schema 19 - Gate 4 "
+DOC_VERSION = "2.93"
+DOC_STATUS = ("Baseline v2.0 + Step 4 progress. Application v1.82, source schema 20 - Gate 4 "
               "refinements, the work scope and the biosimilar split, the shared-role division, "
-              "the delivered default assumptions, milestone and period highlighting, and the "
-              "manager's review of issues.")
+              "the delivered default assumptions, milestone and period highlighting, the "
+              "manager's review of issues, and who may do what in a plan.")
 DOC_DATE = "2026-07-31"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_Development_Plan_v{DOC_VERSION}.xlsx"
 
@@ -400,6 +400,48 @@ rows = [
      "from 731 to 4,334 FTE-months, which is the demand it always described and never "
      "showed.",
      "Superseded by v2.41"],
+    [f"{MARK_NEW}2.93", "2026-12-05", "Claude Code", "Pending",
+     "R-84, THREE REQUESTS FROM THE FIELD. (1) REQ-ACC-01 TO REQ-ACC-05 ARE NEW, SCHEMA 20 - "
+     "WHO IS USING THE PLAN, AND WHAT THEY MAY DO. 'Do not allow the user name to change at "
+     "log-in or at any step of a data change or confirmation, so that users cannot hide their "
+     "activities; use the identity of the Windows account, and make a user management tab to "
+     "assign, revoke and detail access rights.' The desktop application reads the Windows "
+     "sign-in and the page is told it - no sign-in card, no 'Change who you are', and a request "
+     "to set a name is refused; the review forms show who is signed in instead of a box to type "
+     "it into, and every change, review and acceptance is recorded under the plan's name for the "
+     "sign-in with the sign-in beside it (REQ-ACC-01). A user is a PERSON of the plan: Person "
+     "gains user_id, team_name (held to the team_name list - V-43), team_role (offered from the "
+     "team_role list, any text accepted), team_joined, team_left, user_status (Active or "
+     "Inactivated), app_role and all_projects, and the new sheet ProjectAccess grants a project "
+     "to a person (REQ-ACC-02; V-44, V-45, V-05 for the team dates). Three roles: App admin - "
+     "everything, users and General assumptions included; Manager - the projects granted, or "
+     "every project and the right to create them with All projects (a project they create is "
+     "granted to them as it is saved), and the people of their own team only; Member (read-"
+     "only) - the projects they are on or granted, and nothing they can change (REQ-ACC-03). "
+     "While no active App admin is registered there is no control at all - anyone may do "
+     "anything, including making themselves the first App admin (REQ-ACC-04). The rights in "
+     "force are the ones last saved; every cell and control a user may not use is turned off, "
+     "the edit and delete paths refuse, Save refuses a change outside them and asks before one "
+     "that turns control on or off or takes the App admin away from whoever saves it; somebody "
+     "the plan does not let in - an unknown sign-in, an inactivated user, a user with no role, "
+     "or any web browser, which cannot read the Windows sign-in - sees a lock and nothing of "
+     "the plan; and the whole plan leaves (export, a copy) only with an App admin (REQ-ACC-05). "
+     "A new Users tab holds it all, with what each role may do, function by function. Enforced "
+     "by the application; the file is protected by its folder's permissions. (2) REQ-DSH-44 IS "
+     "NEW - 'NO ASSIGNMENT' AND 'INSUFFICIENT ASSIGNMENT'. A highlighted button on a project "
+     "wherever it is worked on - above the Projects table, beside the project's timeline, on its "
+     "card and on Resource by project - opening a table of the roles and months whose people "
+     "commit less than the standard's share for the role, from this month on, never for a "
+     "Completed project; a decision recorded there (kind 'insufficient' on IssueReview, or "
+     "'unstaffed' for a month nobody is on) closes those months until the shortfall moves "
+     "(V-40). (3) REQ-CAL-01 AMENDED - the horizon opens a year before the current month and "
+     "runs default_horizon_months after it, and Reset filters goes back there. tools/"
+     "test_r84.py and test_r84_desktop.py are new; test_audit, test_card, test_python_app "
+     "and test_shutdown are turned round where they asserted a typed name or a 24-month "
+     "opening. Also found: Leave without change kept a row added by '+ row' when that was the "
+     "session's first change - the snapshot is now taken before the row goes in. Python "
+     "edition 1.56.",
+     "Issued for review"],
     [f"{MARK_NEW}2.92", "2026-12-04", "Claude Code", "Pending",
      "R-83, TWO REPORTS FROM THE FIELD. (1) V-06 AND V-12 AMENDED - A PERIOD OVERLAP THAT WAS "
      "NOT THERE. 'Save refused - periods overlap at Conduct (final)' for a project whose "
@@ -425,7 +467,7 @@ rows = [
      "them back; a delete elsewhere still never cascades (V-17) and says where it can be "
      "done. tools/test_r83.py is new; test_team.py is turned round where it asserted the "
      "refusal. Python edition 1.55.",
-     "Issued for review"],
+     "Superseded by v2.93"],
     [f"{MARK_NEW}2.91", "2026-12-03", "Claude Code", "Pending",
      "R-82, TWO REQUESTS FROM THE FIELD. (1) REQ-DSH-43 IS NEW, REQ-DSH-42 AND REQ-DSH-40 "
      "AMENDED - THE SAME RULE ON THE OVERALL TAB AND THE PROJECT SIDE. R-81 gave the person tab "
@@ -2914,6 +2956,7 @@ users = [
     ["Resource planner / manager", "Primary", "Loads the workbook, reviews monthly simulation, spots over- and under-allocation, tries timeline scenarios."],
     ["Project lead", "Secondary", "Checks the resource profile of their own project and who is assigned in which role."],
     ["Data maintainer", "Secondary", "Keeps the source workbook accurate; may be the same person as the planner."],
+    ["App admin / Manager / Member", "Since R-84", "The users of a plan, by their rights: an App admin keeps the users and the assumptions; a Manager their projects and their team's people; a Member reads their projects (REQ-ACC-03)."],
 ]
 r = table(ws, r, ["User", "Type", "What they do with the application"], users, [28, 12, 96], wrap_cols=(3,))
 
@@ -2955,8 +2998,14 @@ reqs = [
     ["REQ-PSN-07", "Person data", "One person may hold assignments on several projects simultaneously, and may hold more than one role on the same project.", "Must", "Derived", "2"],
     [f"{MARK_NEW}REQ-PSN-08", "Person data", "ONE WEIGHT OVERRIDE FOR ALL OF A PERSON'S ASSIGNMENTS, KEPT AS ONE ASSUMPTION. For a stretch of months - part-time, leave, a secondment - the person's weight on every assignment may be overridden in one step: each assignment's weight multiplied by a factor, or each set to one figure, with a reason. What it does to each assignment is shown first. Since R-79 it is KEPT as the one row it is (PersonPeriodWeightAll) and applied by the calculation on top of the weight each assignment would otherwise have in those months - its own window, else person_weight - so it covers an assignment added later too and never touches the assignments' own windows. It stays in the Weight overrides section, where it is changed in its cells or reopened in the dialog, and taken back as one thing. Two of one person over the same months are refused (V-06); a row that cannot apply is V-42.", "Should", "R-72, R-79", "4"],
 
-    [f"{MARK_CHG}REQ-CAL-01", "Calculation", "Resource is simulated on a monthly grid, default horizon 24 months, expandable to the latest project end date.", "Must", "Q-11", "4"],
+    [f"{MARK_CHG}REQ-CAL-01", "Calculation", "Resource is simulated on a monthly grid. The horizon a plan OPENS ON runs from a year before the current month to default_horizon_months (24) after it - December 2026 opens on December 2025 to December 2028 - and Reset filters goes back there (R-84; until then it opened on the current month). Expandable to the latest project end date.", "Must", "Q-11, R-84", "4"],
     [f"{MARK_CHG}REQ-CAL-02", "Calculation", "Monthly load for an assignment = project period weight x (role factor / people sharing that role) x person weight x fraction of the month covered. There is no separate base allocation. The role factor is selected by project type, clinical phase, WORK SCOPE, the period the month falls in, and the role - so a role's burden can vary across the life of a project and with how much of the work is kept in-house.", "Must", "Q-01, R-10, R-12, R-13", "2,4"],
+    [f"{MARK_NEW}REQ-ACC-01", "Access", "WHO IS USING THE APPLICATION IS WHAT WINDOWS SAYS, AND IT CANNOT BE RESTATED. The desktop application reads the Windows sign-in of the PC it runs on and hands it to the page; nothing asks for a name and nothing offers to change it - no sign-in card, no 'Change who you are', and a request to set one is refused. Every change, every review of an issue, every acceptance and the change log are recorded under the plan's name for the sign-in with the sign-in beside it - 'Kim S. (kim.s)' - or the sign-in alone where the plan has no record of it; the review forms show it and have nothing to type it into. A web browser cannot read the Windows sign-in: there, the name given once is used, and a plan with access control is not opened (REQ-ACC-05). Asked for so that nobody can hide what they did.", "Must", "R-84", "4"],
+    [f"{MARK_NEW}REQ-ACC-02", "Access", "A USER IS A PERSON OF THE PLAN. Person carries, besides the person's record, user_id (the Windows sign-in; unique whatever its case), team_name (only a name on the team_name list - V-43), team_role (from the team_role list, or any text), team_joined and team_left, user_status (Active or Inactivated; blank is Active), app_role (App admin, Manager, Member (read-only)) and all_projects (Yes/No, for a Manager). ProjectAccess grants a project to a person. The two lists are kept on General assumptions. A Users tab lists every person with these fields, which projects each user reaches and how, and what each role may do; an App admin assigns a role, grants projects (Projects...), revokes (inactivates) and reactivates there. Schema 20.", "Must", "R-84", "4"],
+    [f"{MARK_NEW}REQ-ACC-03", "Access", "THREE ROLES. App admin: everything - every project and person, the users and their rights, and General assumptions. Manager: the projects granted on ProjectAccess, or every project with all_projects = Yes, which also lets them create projects - each one they create is granted to them as it is saved; on those projects everything - the record, milestones, periods, figures, the team, and confirming or accepting the project's issues; and the people of THEIR OWN TEAM only - they add them (into their team), change them and remove them, and do not see anybody else's; not the user columns or the team. Member (read-only): the projects they are assigned to - automatically, the moment a manager puts them on one - and any granted to them, and themselves; nothing they can change. Everyone sees the projects they are on. A Manager sees another team's people only as names on their own projects' teams.", "Must", "R-84", "4"],
+    [f"{MARK_NEW}REQ-ACC-04", "Access", "NO APP ADMIN, NO CONTROL. While no Person has a user_id, the App admin role and Active status, there is no access control at all: anyone who opens the plan may do anything - which is the plan before its first admin is registered, and the way back in when the last one is removed. The Users tab says so and offers whoever is signed in 'Make me the App admin'. A save that turns control off - the last active App admin revoked - is asked about first.", "Must", "R-84", "4"],
+    [f"{MARK_NEW}REQ-ACC-05", "Access", "THE RIGHTS ARE HELD. The rights in force are the ones last SAVED, worked out when a plan is opened and after every save. Every cell and control a user may not use is turned off on the page, the edit, insert and delete paths refuse, and Save refuses any change outside the rights, naming it; it asks before a save that would turn control on or off, or take the App admin away from whoever is saving. Somebody the plan does not let in - a sign-in it does not know, an inactivated user, a user with no role, or any web browser - sees a lock that says why and names the App admins, and nothing of the plan, its findings included. While control is on, only an App admin exports the plan or saves a copy of it. Enforced by the application; the file itself is protected by the permissions of the folder it is kept in.", "Must", "R-84", "4"],
+    [f"{MARK_NEW}REQ-DSH-44", "Dashboard", "A PROJECT'S RESOURCE ISSUE IS ON ITS NAME. A highlighted button - 'No assignment' (red) for a project nobody is on, 'Insufficient assignment' (amber) for one whose people commit less than its standard asks - above the Projects table on Source data (project), beside the project's timeline, on its card and beside it on Resource by project. It opens a table: per role and run of months, from and to, how many months, what the role needs a month (the month's standard divided between the roles by their factors, an unstaffed role's share moved to the role covering it), what its people commit (weight x capacity x the part of the month they are on it), and the FTE-months short. From the current month on; never for a Completed project. A manager of the project records a decision there for the rows ticked - recorded as who is signed in (REQ-ACC-01) - as IssueReview rows of kind 'insufficient', or 'unstaffed' for a month nobody is on; Confirmed or Accepted closes those months and the button goes, until the shortfall moves (V-40).", "Should", "R-84", "4"],
     [f"{MARK_NEW}REQ-DSH-43", "Dashboard", "THE HORIZON AND THE FILTERS APPLY TO THE OVERALL TAB, TO SOURCE DATA (PROJECT) AND TO THE PROJECT'S CARD, by the rule of REQ-DSH-42, which is stated about WORK - one person on one project in one role: KEPT when its project passes the project filters (type, phase, work scope, status, project), its role the role filter and its person the person and department filters; IN VIEW when it is kept and its months reach into the horizon. Every figure - the tiles, Monthly resource trend, Monthly demand by project and by person, Resource by project and Resource by person and what they fold open to, the project's Utilisation, and the card's figures and chart - is the kept work over the horizon: the calculation's own figures added up, nothing recalculated, so the two Resource tables add up to the same Total demand under any filter, and with no filter set nothing moves. Where the filters leave part of a project's month out, its pop-up says what the whole month comes to; the reference lines stay the whole portfolio's and the whole project's. The Project timeline of the Overall tab, the project's own and the print (REQ-DSH-40) are drawn over the horizon's months, a project running wholly outside it left off with a line saying how many. The project's Milestones, Periods and Monthly estimation, and the card's team, milestones and periods, list what is in the horizon, each with a line saying how many it leaves out. The ALARMS ARE NOT NARROWED: a month off its standard, or not staffed (REQ-DSH-15, REQ-DSH-17), is the whole project's and is counted whatever the person, role and department filters say. A row changed or added in the session is never left out. The export (REQ-DSH-06) writes the work the filters keep, and fitting the horizon to the filters fits that work.", "Should", "R-82", "4"],
     [f"{MARK_NEW}REQ-DSH-42", "Dashboard", "THE HORIZON AND THE FILTERS APPLY TO EVERY SECTION OF THE PERSON TAB AND TO THE PERSON'S CARD. An assignment is KEPT when its project passes the project filters (type, phase, work scope, status, project), its role the role filter and - since R-82, which states the rule about work and applies it to the Overall tab and the project side (REQ-DSH-43) - its person the person and department filters, and IN VIEW when it is kept and its months reach into the horizon. Monthly load trend, Utilisation and the card's figures and chart are each person's kept work over the horizon - the calculation's own figures added up over those assignments, so with no project or role filter set they are the whole load - and where the filters leave part of a month out, its pop-up says what the whole month comes to. The People table and the tab's count list the people with kept work while a project or role filter is set, and everyone otherwise. The Project timeline (REQ-DSH-22), Assignments, Weight overrides (the override for all assignments and the windows) and Monthly estimation list what is in view - the timeline drawn over the horizon's months - each with a line saying how many it leaves out; a row still being entered, an assignment added on the tab in the session, or - since R-82 - any row changed or added in the session, is never left out. The card's figures, assignments, chart and timeline make the same cut.", "Should", "R-81, R-82", "4"],
     [f"{MARK_NEW}REQ-DSH-41", "Dashboard", "A PROJECT'S STATUS IS SHOWN BESIDE ITS NAME wherever projects are listed against time or resource: on the Overall tab's Project timeline, Resource by project and Resource by person (each project under a person), on the person's own Project timeline, and in the Assignments of the person's card (R-81) - as written on the project's row, in the colour of its kind (planned, active, on hold, completed, any other), with nothing shown where the row has none.", "Should", "R-79, R-81", "4"],
@@ -3185,7 +3234,7 @@ r = section(ws, r, "Sheet: IssueReview  [schema 16, R-62]")
 irv = [
     [f"{MARK_NEW}project_id", "Text", "Yes", "The project the issue is on. Must exist on Project.", "REQ-DSH-20"],
     [f"{MARK_NEW}month", "Text", "Yes", "The month, YYYY-MM.", "REQ-DSH-20"],
-    [f"{MARK_NEW}issue", "List", "Yes", "short, over or unstaffed (Lists.issue_kind). One review per project, month and issue; a second is ignored.", "REQ-DSH-20"],
+    [f"{MARK_NEW}issue", "List", "Yes", "short, over, unstaffed or - since R-84 - insufficient (Lists.issue_kind). One review per project, month and issue; a second is ignored.", "REQ-DSH-20, REQ-DSH-44"],
     [f"{MARK_NEW}status", "List", "Yes", "Lists.issue_review_status: 'Confirmed - no issue' and 'Accepted' CLOSE the issue (drawn muted, left out of the open counts); 'To be fixed' keeps it open.", "REQ-DSH-20"],
     [f"{MARK_NEW}gap_fte", "Decimal", "No", "The gap as reviewed (negative short or not staffed, positive over). If the month's gap is no longer this, to the cent, the review no longer closes it (V-40).", "REQ-DSH-20"],
     [f"{MARK_NEW}rationale", "Text", "No", "Why. Required by the application for a closing decision; shown whenever the issue is opened.", "REQ-DSH-20"],
@@ -3263,6 +3312,13 @@ pers = [
     ["primary_role", "Text", "No", "Usual role; an assignment can override it.", "REQ-PSN-03"],
     [f"{MARK_CHG}capacity_fte", "Decimal", "No", "Available capacity in FTE, default 1.00 (= 160 h/month). Lower it for a part-timer.", "REQ-CAL-08"],
     ["employment_start / employment_end", "Date", "No", "Bounds availability; blank end = open.", "REQ-PSN-04"],
+    [f"{MARK_NEW}user_id", "Text", "No", "SCHEMA 20. The person's Windows sign-in - what the desktop application reads. Blank: not a user. Unique whatever its case (V-44).", "REQ-ACC-01, REQ-ACC-02"],
+    [f"{MARK_NEW}team_name", "List", "No", "SCHEMA 20. The team - ONLY a value on Lists.team_name (V-43). A Manager sees and manages the people of their own team.", "REQ-ACC-02, REQ-ACC-03"],
+    [f"{MARK_NEW}team_role", "Text", "No", "SCHEMA 20. The role in the team, offered from Lists.team_role; any text is accepted.", "REQ-ACC-02"],
+    [f"{MARK_NEW}team_joined / team_left", "Date", "No", "SCHEMA 20. When the person joined and left the team; blank left = still in it. Left before joined is V-05.", "REQ-ACC-02"],
+    [f"{MARK_NEW}user_status", "List", "No", "SCHEMA 20. Active or Inactivated; blank is Active. Anything else is V-44.", "REQ-ACC-02"],
+    [f"{MARK_NEW}app_role", "List", "No", "SCHEMA 20. App admin, Manager or Member (read-only); blank is no access while access is controlled. Anything else is V-44.", "REQ-ACC-03"],
+    [f"{MARK_NEW}all_projects", "List", "No", "SCHEMA 20. Yes or No (blank). A Manager with Yes manages every project and may create them.", "REQ-ACC-03"],
     ["note_1 .. note_5", "Text", "No", "Free extension columns.", "REQ-PSN-06"],
 ]
 r = table(ws, r, ["Column", "Type", "Required", "Definition / rule", "REQ-ID"],
@@ -3316,6 +3372,20 @@ r = note(ws, r, "R-79. One fact about one person - part-time for six months - wa
                 "the row it is, it applies on top of whatever each assignment would otherwise have, and taking "
                 "it back leaves every assignment exactly as it was. Optional: an empty sheet changes nothing.")
 
+r = section(ws, r, "Sheet: ProjectAccess  [schema 20, R-84]")
+pacc = [
+    [f"{MARK_NEW}project_id", "Text", "Yes", "Foreign key to Project; with person_id the key (V-45).", "REQ-ACC-02"],
+    [f"{MARK_NEW}person_id", "Text", "Yes", "Foreign key to Person - a user. A grant to somebody who is not a user yet does nothing until they are (V-45, a warning).", "REQ-ACC-02"],
+    [f"{MARK_NEW}note_1", "Text", "No", "Free text, e.g. who granted it and why. A Manager's own project carries 'Created by ...'.", "REQ-ACC-03"],
+]
+r = table(ws, r, ["Column", "Type", "Required", "Definition / rule", "REQ-ID"],
+          pacc, [26, 11, 12, 88, 14], wrap_cols=(4,), mark_col=1)
+r = note(ws, r, "R-84. For a Manager the projects they manage, for a Member any project they may read "
+                "beyond the ones they are on. Granted on the Users tab by an App admin; a Manager with "
+                "All projects is granted each project they create as it is saved. A grant goes with "
+                "the project or person it is to: deleting either takes it too, and it never holds a "
+                "delete up. Optional: an empty sheet grants nothing.")
+
 r = section(ws, r, "Sheet: MonthlyEstimate   [new]")
 mest = [
     [f"{MARK_NEW}scope", "List", "Yes", "'project' or 'assignment' - which of the two this figure is for. The only sheet whose parent depends on a value IN the row, which is why the key carries it.", "REQ-CAL-18"],
@@ -3334,14 +3404,14 @@ r = note(ws, r, "Read only where the owning Project or Assignment carries estima
 
 r = section(ws, r, "Sheet: Config")
 cfg = [
-    [f"{MARK_CHG}schema_version", "Version of this workbook structure; checked on import. Steps to 3 at v1.4, 4 at v1.7, 5 at v1.8, 6 at v2.27 (R-12), 7 at v2.30 (R-16), 8 at v2.31 (R-17), 9 at v2.38 (R-30), 10 at v2.39 (R-31), 11 at v2.41 (R-33, the standards sheet renamed), 12 at v2.54 (R-46, MonthlyEstimate.edited_at retired - the first column this schema has REMOVED rather than added or renamed), 13 at v2.61 (R-50, Milestone.milestone_highlight), 14 at v2.70 (R-59, ProjectPeriod.period_highlight), 15 at v2.71 (R-60, the PeriodHighlight sheet), 16 at v2.72 (R-62, the IssueReview sheet), 17 at v2.79 (R-70, the PeriodRule sheet), 18 at v2.80 (R-71, PeriodRule.same_as_type), 19 at v2.88 (R-79, the PersonPeriodWeightAll sheet).", "19", "REQ-VC-02"],
+    [f"{MARK_CHG}schema_version", "Version of this workbook structure; checked on import. Steps to 3 at v1.4, 4 at v1.7, 5 at v1.8, 6 at v2.27 (R-12), 7 at v2.30 (R-16), 8 at v2.31 (R-17), 9 at v2.38 (R-30), 10 at v2.39 (R-31), 11 at v2.41 (R-33, the standards sheet renamed), 12 at v2.54 (R-46, MonthlyEstimate.edited_at retired - the first column this schema has REMOVED rather than added or renamed), 13 at v2.61 (R-50, Milestone.milestone_highlight), 14 at v2.70 (R-59, ProjectPeriod.period_highlight), 15 at v2.71 (R-60, the PeriodHighlight sheet), 16 at v2.72 (R-62, the IssueReview sheet), 17 at v2.79 (R-70, the PeriodRule sheet), 18 at v2.80 (R-71, PeriodRule.same_as_type), 19 at v2.88 (R-79, the PersonPeriodWeightAll sheet), 20 at v2.93 (R-84, the user columns on Person and the ProjectAccess sheet).", "20", "REQ-VC-02"],
     [f"{MARK_NEW}absorb_unstaffed_role_factor", "1 = where nobody holds a role on a project, its factor is added to the role named in RoleFactor.absorbed_by (REQ-CAL-16). 0 = an unstaffed role simply costs nothing, which is how every version before v2.31 behaved. A setting for the same reason the last one is: it moves every figure on a project that is not fully staffed.", "1", "REQ-CAL-16"],
     [f"{MARK_NEW}split_shared_role_fte", "1 = where several people hold the same role on one project in a month, the role factor is divided between them (REQ-CAL-14). 0 = each carries the whole factor, which is how every version before v2.28 behaved. A setting rather than a constant because it changes every figure a shared role ever produced, and somebody comparing this month's report with last year's has to be able to see where the difference came from.", "1", "REQ-CAL-14"],
     [f"{MARK_NEW}fte_hours_per_month", "Hours equal to 1.00 FTE.", "160", "REQ-CAL-08"],
     [f"{MARK_NEW}over_allocation_fte", "Person-month total above this is over-allocated.", "1.50", "REQ-CAL-04"],
     [f"{MARK_CHG}under_allocation_fte", "Person-month total below this counts toward an under-allocated run. Absolute, not scaled by capacity.", "0.60", "REQ-CAL-07"],
     [f"{MARK_NEW}under_allocation_min_months", "Consecutive months below the threshold before flagging.", "3", "REQ-CAL-07"],
-    [f"{MARK_CHG}default_horizon_months", "Months shown on opening.", "24", "REQ-CAL-01"],
+    [f"{MARK_CHG}default_horizon_months", "Months shown AFTER the current month on opening; since R-84 the horizon also opens 12 months before it.", "24", "REQ-CAL-01"],
     [f"{MARK_CHG}capacity_unit", "Display unit for the figures on screen. 'FTE' shows a WEIGHT: 1.00 is one person working a full month on the project and 0.50 is half of one, so ordinary values run about 0.1 to 1.0. 'hours' shows that same weight multiplied by fte_hours_per_month. Display only - it changes nothing that is stored, and no figure the calculation produces. The value 'percent' was named here until v2.35 and was never implemented: anything other than 'hours' displays as FTE.", "FTE", "REQ-CAL-08"],
 ]
 r = table(ws, r, ["parameter", "Meaning", "Default value", "REQ-ID"],
@@ -3350,7 +3420,8 @@ r = table(ws, r, ["parameter", "Meaning", "Default value", "REQ-ID"],
 r = section(ws, r, "Sheet: Lists   [new]")
 r = lines(ws, r, [
     "Two columns - list_name, value - holding every data-driven dropdown: outsourcing_type, clinical_phase,",
-    "milestone_name, period_name, EDC_system, DataReviewSystem, RBQM_system, setup_party, project_status.",
+    "milestone_name, period_name, EDC_system, DataReviewSystem, RBQM_system, setup_party, project_status,",
+    "and since schema 20 team_name (the only teams Person.team_name accepts) and team_role (offered).",
     "Adding a permitted value is a data edit, never a code change (REQ-CAL-06). A third column, note_1,",
     "carries free text about a value - when it was added, or what it means.",
 ])
@@ -3366,6 +3437,9 @@ rules = [
     [f"{MARK_CHG}V-28", "RETIRED at v2.32 (R-18), one version after it was added. It reported an assignment whose role had no RoleFactor row for that project's (project_type, clinical_phase, work_scope_type) at all.", "Retired - and deliberately not reinstated at a lower severity. What the rule SAID was true; what it did not account for was WHEN it said it. An error refuses the edit that raised it (REQ-IMP-09), and unlike V-23 this one did not need the project to have any periods - so it fired on a project still being built, which is exactly when assignments are being typed in. A user could not record who was on a project until the standing assumptions carried a factor for their role, which is backwards: the plan is the document being written, the assumptions are maintained separately. The gap is not denied - V-03 still refuses a role invalid for the project type, and V-23 still reports a role with no factor for a period the project spans, which is the same finding at the point where it can be acted on. The id is not reused."],
     [f"{MARK_NEW}V-29", "A role that carries a factor, that nobody holds on the project, and that nothing covers for.", "Information - the direct consequence of REQ-CAL-16 and the reason it exists. Where an unstaffed role names somebody to cover, the figure is corrected; where it names nobody, the same under-estimate is still there and nothing else would say so. Information rather than a warning, because a project legitimately without a role is ordinary: this is a note about what the figures do NOT include, not a fault to correct."],
     [f"{MARK_CHG}V-31", "A project or assignment set to MANUAL has months it covers that carry no MonthlyEstimate figure. Named, with the months listed.", "Error, CLASS CONDITIONAL (R-78) - named at Save and asked about, under May keep on Data issues with 'Fill missing month(s)' beside it; until R-78 it was left at the default class and filed under Must fix, a refusal it could never give, so a Save that grew a project into such a month went through unasked. As it was: those months are counted as 0.00, and a figure silently dropping to zero is the one outcome this feature must never produce quietly. Not a refusal: it is raised from the CALCULATION, like V-23, because it is something that happened to a number rather than a fact about a sheet, and a finding that exists only after the arithmetic cannot refuse the edit that led to it. Switching to manual copies every month across, so a month with no figure is one that has since been removed or a month the thing has grown into - the application offers to fill them from the calculation."],
+    [f"{MARK_NEW}V-45", "A ProjectAccess row names no project or one not in the plan, no person or one not in the plan - or grants the same project to the same person twice, or grants to somebody who is not a user (no user_id or no app_role).", "Error where it names nothing that exists - it grants nothing; reported under Must fix. Warning for a second grant (once is enough) and for a grant to somebody who is not a user yet - it does nothing until they are, and is kept because they may be about to be."],
+    [f"{MARK_NEW}V-44", "A Person's user fields cannot be read one way only: one Windows sign-in (user_id, case ignored) on two people; an app_role that is not App admin, Manager or Member (read-only); a user_status that is not Active or Inactivated; all_projects not Yes or No. Or they do nothing: a role, status or all-projects with no user_id; a user_id with no app_role; all_projects on somebody who is not a Manager.", "Error for the first group - who may do what follows from these rows, so a row that could be read two ways is refused rather than guessed at; reported under Must fix. Warning for the second - nothing is wrong with the row, it just changes nothing (a user with no role cannot open a plan whose access is controlled)."],
+    [f"{MARK_NEW}V-43", "A Person's team_name is not a value on Lists.team_name.", "Error - refused at the cell, Must fix. The team decides whose people a Manager sees and manages (REQ-ACC-03), so a misspelt team would quietly put somebody beyond their manager's reach; the list is the vocabulary, held strictly - unlike team_role, which is offered and not enforced."],
     [f"{MARK_NEW}V-42", "A PersonPeriodWeightAll row cannot be applied as it stands: it names no person or one not in the plan, lacks a date, gives neither multiply_by nor set_to, or gives a weight below 0 - or it gives BOTH figures.", "Error for a row that cannot be applied - it is left out of the calculation, so it refuses rather than sit in the plan looking as if it were in force; reported under Must fix. Warning where both figures are given: set_to is used, and typing the other figure first and then clearing the first is how a row is switched in its cells, so the half-way step is not refused. Overlapping rows of one person are V-06; one ending before it starts, V-05."],
     [f"{MARK_NEW}V-41", "A PeriodRule row cannot do what it says: given twice for a type and period, for a period the type does not have, for a type the plan does not list, counting from a milestone not in the milestone list, days with no milestone to count from, or a number of days that is not whole. From schema 18 (R-71), a type following another's rules where nothing is at the end of it: a circle of links (each type on it keeps only its own rules), the type itself, a type with no rules or not in the list, a type of the other kind, a second link for the same type, milestones or days on the link row, or same_as_type on a period's row.", "Warning - the row is kept; each case derives a period differently from what was meant, or not at all, so it is said. Never a refusal: a rule moves no figure until it derives a period."],
     [f"{MARK_NEW}V-40", "An IssueReview row no longer describes its month: the issue it reviewed has gone, or the month's gap is not the gap that was reviewed.", "Information - a gone issue's review is kept as history; a moved gap's review no longer closes the month, which is shown open and marked 're-check'. Never a refusal."],
@@ -3382,7 +3456,7 @@ rules = [
     [f"{MARK_NEW}V-26", "No project carries a project_type that schema 6 retired - at present 'Biosimilar CT', which became 'Biosimilar CT (Healthy)' and 'Biosimilar CT (Patient)'.", "Error - reported as itself rather than as a generic unknown value, because the remedy is a choice the file cannot make on the user's behalf. Only they know whether the trial ran in healthy volunteers or in patients, and guessing would put a wrong weight on real work."],
     [f"{MARK_CHG}V-23", "Every (project_type, clinical_phase, work_scope_type, period_name, role_name) that a PERSON-MONTH ACTUALLY LOOKED UP has a RoleFactor row. Raised BY the calculation (R-19), grouped on that whole composition, and counted in person-months affected.", "Error, CLASS CONDITIONAL (R-25) - a factor missing for one period silently drops that stretch to 1.00, which is a wrong number rather than an obvious gap. Two things changed at R-19. It is keyed on the composition the lookup uses, and reported only where a figure was actually produced - asked off the sheets it walked every period of every project an assignment belonged to, so it demanded rows for periods nobody was ever booked into. And because it exists only after the arithmetic, it CANNOT REFUSE AN EDIT: it says the figures are short of an assumption, not that the row is wrong."],
     ["V-04", "project_category is present for either clinical trial type.", "Warning - shown as blank in the dashboard."],
-    ["V-05", "end_date is on or after start_date, for projects, assignments and all weight periods.", "Error - row rejected."],
+    [f"{MARK_CHG}V-05", "end_date is on or after start_date, for projects, assignments and all weight periods - and, since R-84, a person leaves their team (team_left) on or after joining it (team_joined).", "Error - row rejected."],
     [f"{MARK_CHG}V-06", "Periods within one project, and override windows within one assignment, do not overlap.", "Error - overlapping pair reported. The assignment half was specified from v1.0 but not implemented until R-12; an overlap there makes the applied weight depend on row order. The PERIOD half is read off the DATES (R-83): the periods are taken in the order they run, each against the one reaching furthest so far, so one lying inside another overlaps it too, and the message names both periods with their dates. It was read in period_seq order, and a period added after the others - given the next number - was compared with the wrong neighbour: an overlap reported, and a Save refused, for periods that ran end to end."],
     ["V-07", "Assignment dates fall inside the project's own start and end dates.", "Warning - kept, but listed for review."],
     ["V-08", "project_id, person_id and assignment_id are unique in their sheet.", "Error - duplicate rejected."],
@@ -3716,7 +3790,7 @@ wbs = [
     ["4", "4.5", "Calculation engine, verified against the reference implementation.", "app/PRAP.html + test evidence", "Complete - EXACT MATCH on all 1,225 person-months of the dummy dataset"],
     ["4", "4.6", "Overall tab: tables, graphs, filters, over/under-allocation flagging.", "app/PRAP.html", "Complete"],
     ["4", "4.7", "Source data (project), Source data (person) and General assumptions tabs.", "app/PRAP.html", "Complete"],
-    ["4", "4.8", "Blank source workbook template with value lists and example rows.", "PRAP_SourceData_Template_v1.24.xlsx", "Complete"],
+    ["4", "4.8", "Blank source workbook template with value lists and example rows.", "PRAP_SourceData_Template_v1.25.xlsx", "Complete"],
     ["4", "4.9", "Requester reviews output against real data; refinements folded in.", "Updated code", "In progress - rounds 1-25 applied (app v1.24); GATE 4 open"],
     ["4", "G4", "GATE 4 - application functionally complete.", "PRAP_Application_v0.9.html", "Not started"],
 

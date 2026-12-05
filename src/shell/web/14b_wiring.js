@@ -362,11 +362,25 @@ document.addEventListener("click", e => {
     openCard(cl.dataset.card, cl.dataset.cid, !!cl.closest("#carddlg"));
     return;
   }
+  /* The Users tab's buttons (R-84). */
+  const usr = e.target.closest("[data-usr]");
+  if (usr){
+    e.stopPropagation();
+    usersAction(usr);
+    return;
+  }
   /* The project's team (R-66) - also before the row, whose own click would fold it. */
   const tb = e.target.closest("[data-team]");
   if (tb){
     e.stopPropagation();
     openTeam(tb.dataset.team);
+    return;
+  }
+  /* A project's resource issue (R-84) - before the row too, for the same reason. */
+  const ri = e.target.closest("[data-resissue]");
+  if (ri){
+    e.stopPropagation();
+    openResIssue(ri.dataset.resissue);
     return;
   }
   const parent = e.target.closest("tr.parent");
@@ -507,6 +521,16 @@ document.addEventListener("click", e => {
     for (const [col, v] of Object.entries(NEW_ROW[sheet] || {}))
       if (S.headers[sheet] && S.headers[sheet].includes(col))
         blank[col] = typeof v === "function" ? v() : v;
+    /* R-84: a row this user may not add is not added; a Manager's new person joins their
+       team - the team is what makes the person theirs. */
+    if (sheet === "MonthlyEstimate" && !blank.scope)
+      blank.scope = S.tab === "t-proj" ? "project" : "assignment";
+    if (accDeny(mayInsertRow(sheet, blank))) return;
+    if (sheet === "Person" && !accFull() && S.acc.team) blank.team_name = S.acc.team;
+    /* The snapshot BEFORE the row goes in (R-84 found it the other way round): when this
+       was the first change of a session the snapshot was taken with the new row already in
+       it, so Leave without change put everything back except the row it had added. */
+    beginEditSession();
     rows.splice(i + 1, 0, blank);                        // directly below, not appended
     /* A NEW PROJECT OR PERSON IS THE SELECTION FROM THE MOMENT IT EXISTS (R-56). The
        panels below - milestones, periods, assignments - follow the selection, and so
@@ -521,7 +545,6 @@ document.addEventListener("click", e => {
     /* An assignment added here stays on the person's list once it is saved, whatever the
        filters would say of it (R-81) - one that vanished at Save would look lost. */
     if (nk && sheet === "Assignment") S.newKeys.add(nk);
-    beginEditSession();
     S.pending.push({at:new Date(), sheet, row:blank.__row, col:"(new row)",
                     from:null, to:""});
     // Deliberately no rebuild: a row with every cell empty is INCOMPLETE, not invalid,

@@ -35,8 +35,10 @@ What is checked, with the fault put back where a guard could pass without workin
 
 import pathlib
 import sys
+import tempfile
 from datetime import date
 
+from openpyxl import load_workbook
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -45,8 +47,19 @@ import prap_io                                                          # noqa: 
 
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
-OLD = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.15.xlsx"
+FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.19.xlsx"
+# A file from before schema 17, made from the current fixture by taking out what later
+# schemas added - the 10x10 issue that was one (v1.15) has left the working tree (R-80).
+TMP = pathlib.Path(tempfile.mkdtemp(prefix="r70-"))
+OLD = TMP / "PRAP_SourceData_schema16.xlsx"
+_wb = load_workbook(FIX)
+for _s in ("PeriodRule", "PersonPeriodWeightAll", "ProjectAccess"):
+    if _s in _wb.sheetnames:
+        del _wb[_s]
+for _r in _wb["Config"].iter_rows(min_row=2):
+    if _r[0].value == "schema_version":
+        _r[1].value = 16
+_wb.save(OLD)
 
 fails = []
 

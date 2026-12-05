@@ -168,14 +168,19 @@
   const where = await call("paths");
   el("pm-where").textContent = `v${where.version} · ${where.dataDir}`;
 
-  let me = await call("identity/get");
-  if (!me || !me.name) {
-    me = await signIn(await call("identity/suggest"));
-  }
+  /* WHO: the Windows sign-in, read by the server from the machine (R-84). Nothing asks
+     for it and nothing can change it - the name every change and every decision is
+     recorded under is the one Windows gives. The plan then says who that sign-in is: see
+     ui/13i_access.js, which turns it into the person's name and their rights. */
+  const me = await call("identity/get");
+  S.identity = { user: (me && (me.user || me.name)) || "", account: (me && me.name) || "" };
   showWho();
 
   function showWho() {
-    el("pm-who").textContent = me.department ? `${me.name} · ${me.department}` : me.name;
+    const who = (typeof whoLabel === "function" && whoLabel()) || S.identity.user;
+    el("pm-who").textContent = who;
+    el("pm-who").title = `Signed in to Windows as ${S.identity.user} — the name your changes `
+      + `are recorded under. It cannot be changed here.`;
   }
 
   /* ---- the plan this session has open ----------------------------------- */
@@ -665,6 +670,9 @@
 
   async function saveMine() {
     if (!S.model) return showBanner("bad", "There is no plan on screen to save.");
+    // R-84: a copy of the whole plan is an App admin's while access is controlled.
+    if (!accFull()) return showBanner("bad", "Only an App admin saves a copy of the plan while "
+      + "its access is controlled.");
     if (S.pending.length) {
       // Committed first, by the ordinary path, so the change log records them; if that
       // asks a question, the person answers it and presses again.
@@ -710,6 +718,14 @@
   }
 
   async function savePlan(as) {
+    /* R-84: somebody who may change nothing has nothing to write; and a copy of the whole
+       plan somewhere else is an export, which is an App admin's while access is controlled. */
+    if (S.model && !accMayChange())
+      return showBanner("bad", "You are a Member (read-only) of this plan — there is nothing of "
+        + "yours to save.");
+    if (S.model && as && ref && !accFull())
+      return showBanner("bad", "Only an App admin saves a copy of the plan while its access is "
+        + "controlled.");
     if (S.pending.length) {
       showBanner("bad", `${S.pending.length} change(s) are not yet committed. Press `
         + `Save changes or Leave without change first.`);
@@ -828,6 +844,9 @@
   // exportWorkbook() from storage/web/export.js still runs, unmodified, with all of
   // its checks. This adds one thing it cannot do: put the file somewhere chosen.
   async function exportTo(asJson) {
+    // R-84: while access is controlled, the whole plan leaves only with an App admin.
+    if (!accFull()){ showBanner("bad", "Only an App admin exports the plan while its access is "
+      + "controlled."); return; }
     if (S.pending.length) {
       showBanner("bad", "Export held — there are changes that are not yet saved.");
       return;
@@ -857,6 +876,9 @@
      the destination. Unsaved changes do NOT hold it up - a results file is a snapshot
      of what is on screen, and that is what somebody pressing it is asking for. */
   async function exportResultsTo() {
+    // R-84: while access is controlled, the whole plan leaves only with an App admin.
+    if (!accFull()){ showBanner("bad", "Only an App admin exports the plan while its access is "
+      + "controlled."); return; }
     const M = S.model, C = S.calc;
     if (!M || !C) { showBanner("bad", "Nothing to export yet — open a plan first."); return; }
     const months = grid();
@@ -967,37 +989,8 @@
      file interface is involved: nothing in it can read a file's contents. */
   const browseFor = makeFileBrowser({ call, where });
 
-  /* ---- who you are -------------------------------------------------------- */
-  function signIn(suggest) {
-    return new Promise(resolve => {
-      const back = document.createElement("div");
-      back.className = "pm-back";
-      back.innerHTML = `<div class="pm-box"><h3>Who is using this?</h3>
-        <div class="body">
-          <p class="pm-note" style="margin:0 0 12px">Your colleagues see this name
-          when a plan you are editing is held, so they know whom to ask. It is kept
-          on this machine only.</p>
-          <label style="display:block;font-size:12.5px;margin-bottom:4px">Name</label>
-          <input class="pm-path" data-name>
-          <label style="display:block;font-size:12.5px;margin:12px 0 4px">Department</label>
-          <input class="pm-path" data-dept>
-        </div>
-        <div class="foot"><button class="btn primary" data-ok>Continue</button></div>
-      </div>`;
-      document.body.appendChild(back);
-      const q = s => back.querySelector(s);
-      q("[data-name]").value = (suggest && suggest.name) || "";
-      q("[data-dept]").value = (suggest && suggest.department) || "";
-      q("[data-name]").focus();
-      q("[data-ok]").onclick = async () => {
-        const id = { name: q("[data-name]").value.trim() || "(unnamed)",
-                     department: q("[data-dept]").value.trim() };
-        const saved = await call("identity/set", { identity: id });
-        back.remove();
-        resolve(saved);
-      };
-    });
-  }
+  /* ---- who you are --------------------------------------------------------
+     There is no sign-in card any more (R-84): Windows has already said who this is. */
 
   /* ---- the menu ----------------------------------------------------------- */
   for (const m of document.querySelectorAll("[data-menu]")) {
@@ -1044,7 +1037,6 @@
       case "changes": return el("chgBtn")?.click();
       case "who": return showHolder();
       case "restore": return showVersions();
-      case "signin": { me = await signIn(me); showWho(); return; }
       case "about": return showAbout();
       case "quit": {
         if (!confirm("Stop the application? Anything not saved is lost.")) return;
@@ -1154,9 +1146,9 @@ Account        ${where.account}</pre>
      the log entries would be worse than saying so quietly, so the entries stay in
      S.audit and the next save carries them too. S.archived is how far the file has
      got, so nothing is written twice and nothing is skipped. */
-  S.who = me && me.name
-    ? (me.department ? `${me.name} (${me.department})` : me.name)
-    : "(not stated)";
+  // The plan's name for the sign-in once a plan is open (refreshAccess), the sign-in
+  // itself until then.
+  S.who = S.identity.user || "(not stated)";
   window.askWho = () => S.who;
 
   let archiving = false;

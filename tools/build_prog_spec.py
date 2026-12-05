@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.61"
+DOC_VERSION = "1.62"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.92.xlsx"
+PLAN = "PRAP_Development_Plan_v2.93.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -123,7 +123,7 @@ cover = [
     ("Issue date", DOC_DATE),
     ("Author", "Claude Code"),
     ("Governing document", f"{PLAN} - APPROVED BASELINE, Dan 2026-08-02"),
-    ("Schema version specified", "19"),
+    ("Schema version specified", "20"),
     ("Repository", "Dan5050-now/project1"),
     ("Branch", "claude/project-resource-assignment-app-1vjdzh"),
 ]
@@ -146,7 +146,7 @@ r = lines(ws, r, [
     "Two things make this specification unusual, and both are deliberate:",
     "",
     "  - The data schema is not described in prose. It already exists as a working file,",
-    "    templates/PRAP_SourceData_Template_v1.24.xlsx, and sheet 03 documents the parse contract against it.",
+    "    templates/PRAP_SourceData_Template_v1.25.xlsx, and sheet 03 documents the parse contract against it.",
     "  - The calculation and validation logic already has a reference implementation in",
     "    tools/verify_source_workbook.py, which runs against the dummy data. Sheet 05 gives the pseudocode;",
     "    that script is the executable check that the pseudocode is right.",
@@ -193,6 +193,42 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.62", "2026-12-05", "Claude Code", "Dan",
+         "R-84: REQ-ACC-01..05 and REQ-DSH-44 new, REQ-CAL-01 amended; V-43, V-44, V-45 new, V-05 "
+         "amended. SCHEMA 20: Person gains user_id, team_name, team_role, team_joined, team_left "
+         "(dates), user_status, app_role, all_projects, after employment_end; ProjectAccess "
+         "(project_id, person_id, note_1) is new, LATER_SHEETS 20, KEY_COL project_id, in REFS for "
+         "both keys (a rename carries it) and in GRANT_SHEETS (a delete takes it along and is never "
+         "held up by it). Lists team_name, team_role; issue_kind gains 'insufficient'. "
+         "core/05_model.js: APP_ROLES, USER_STATUSES, appRoleOf(), userStatusOf(), allProjectsOf(), "
+         "userKey() (trimmed, lower case); validate() raises V-43, V-44, V-05 (team dates) and V-45. "
+         "core/06_calculate.js: projShort - per project and demand month, each role's share of the "
+         "demand by its factor (absorption moved to the covering role), what the role's people "
+         "commit (weight x capacity x coverage), short by RES_TOL 0.05 or more; reviewState() "
+         "reads it for issue 'insufficient'. ui/13i_access.js (a new part, after 13h_print.js): "
+         "S.identity (from the desktop shell), accessOf(M, id) -> S.acc worked out from the SAVED "
+         "rows by refreshAccess() at adopt() and commitSave(); no active App admin -> admin for "
+         "everyone; locked 'browser' | 'unregistered' | 'inactive' | 'norole'; seeProject, "
+         "manageProject, seePerson, editPersonRow, mayEditRow, mayEditCell (ADMIN_SHEETS, "
+         "ADMIN_COLS), mayInsertRow; accessDom(root) turns off cells and controls after every "
+         "render (renderTab, the card, the team, gap and resource dialogs, the issue list); "
+         "accessViolations() diffs S.snapshot against the rows by __row (a rename's cascade "
+         "exempt) and saveEdits() refuses on any; accessSaveQuestions() asks before control turns "
+         "on or off or the saver loses App admin; accessGrantNew() grants an all-projects "
+         "Manager's new project at commit; whoLabel(); the lock (#acclock) and the Users tab "
+         "(t-users: renderUsersTab, usersAction, openGrants, RIGHTS). Scope: activeProjects, "
+         "activePeople, listedPeople, fillFilters, cardRecord, the team dialog's people, issues(). "
+         "Guards: applyEdit (before, and the row after), deleteRow (a user is an admin's to "
+         "remove), the + row handler (snapshot now taken BEFORE the row is inserted - Leave without "
+         "change kept a first-change row), matrixCreate, openMxAdd, teamSet/teamAdd/teamRemove, "
+         "saveReview, issueAccept, the exports and the desktop save-as and My plans copy. "
+         "ui/13j_resource.js (a new part): resIssues(), resBadge(), resStrip(), openResIssue(), "
+         "resSaveReview() - IssueReview kind 'insufficient' or 'unstaffed', reviewed_by = "
+         "reviewerName(). Review forms: #revBy and #resBy are <output>s. shell/python: identity() "
+         "is the Windows account (paths.user_name(), account_name()); identity/set raises; the "
+         "sign-in card and the 'signin' menu item are gone. shell/web/14a_wiring.js "
+         "defaultHorizon(): the current month minus HORIZON_BEFORE (12) to plus "
+         "default_horizon_months. tools/prap_io.py mirrors the rules and proj_short.", "Draft"],
         ["1.61", "2026-12-04", "Claude Code", "Dan",
          "R-83: V-06, V-12 and V-32 amended, REQ-DSH-23 amended. No schema change; the application "
          "is 1.81. core/05_model.js: periodsByDate(segs, datedOnly) - by period_start, then "
@@ -1172,8 +1208,8 @@ ws, r = sheet(wb, "02_Scope", "Scope and source documents")
 r = section(ws, r, "Source documents")
 src = [
     [PLAN, "Development plan, v1.3 baseline approved by Dan 2026-08-01 plus changes APPROVED BASELINE 2026-08-02. 70 requirements, 24 validation rules, 11 decisions, source schema version 5.", "Governs this document"],
-    ["templates/PRAP_SourceData_Template_v1.24.xlsx", "The blank source workbook as delivered.", "The schema on sheet 03 documents this file"],
-    ["templates/PRAP_SourceData_Dummy_v1.26.xlsx", "16 NewDrug CT + 17 Biosimilar CT (Healthy) + 17 Biosimilar CT (Patient) + 12 'Others', 20 people, 277 assignments over 74 months.", "The acceptance data for sheet 05"],
+    ["templates/PRAP_SourceData_Template_v1.25.xlsx", "The blank source workbook as delivered.", "The schema on sheet 03 documents this file"],
+    ["templates/PRAP_SourceData_Dummy_v1.27.xlsx", "16 NewDrug CT + 17 Biosimilar CT (Healthy) + 17 Biosimilar CT (Patient) + 12 'Others', 20 people, 277 assignments over 74 months.", "The acceptance data for sheet 05"],
     ["tools/verify_source_workbook.py", "Reference implementation of parsing, validation and the monthly engine.", "Executable check on sheets 04 and 05"],
     ["docs/STEP2_OPEN_POINTS.md", "Points raised while building the template.", "Carried into sheet 10"],
 ]
@@ -1201,7 +1237,7 @@ r = table(ws, r, ["Deferred", "Why"], defer, [56, 76], wrap_cols=(1, 2))
 
 # ---- 03 Data schema -------------------------------------------------------
 ws, r = sheet(wb, "03_Data_Schema", "Data schema - the parse contract",
-              "Documents templates/PRAP_SourceData_Template_v1.24.xlsx. Sheet and column names are matched "
+              "Documents templates/PRAP_SourceData_Template_v1.25.xlsx. Sheet and column names are matched "
               "exactly and case-sensitively.")
 
 r = section(ws, r, "Reading the workbook")
@@ -1233,9 +1269,10 @@ sheets = [
     ["ProjectPeriod", "project_id + period_name", "Project", "7", "Since R-11 no period name repeats in a project, so the name alone identifies the row. period_seq carries order, not identity (V-18)."],
     ["PeriodFTEStandard", "project_type + clinical_phase + work_scope_type + period_name", "-", "6", "84 baseline rows at schema 6: three trial types keyed separately (R-05, R-12), four phases, seven periods (R-11), with work_scope_type EMPTY. A row per scope as well would be 252. 'Others' take manual weights (Q-28)."],
     ["RoleFactor", "project_type + clinical_phase + work_scope_type + period_name + role_name", "-", "7", "429 baseline rows at schema 6 - the largest sheet in the workbook, and 1,269 if every scope were spelled out. Keyed on all five so a role's burden can vary across the life of a project (R-10) and with how much of the work is kept (R-12). clinical_phase is EMPTY on the nine 'Others' rows - the lookup must match null to null, not fall through."],
-    ["Person", "person_id", "-", "12", "Master."],
+    ["Person", "person_id", "-", "20", "Master. Schema 20 (R-84) adds the person as a USER: user_id (the Windows sign-in, unique whatever its case - V-44), team_name (only a value on Lists.team_name - V-43), team_role, team_joined, team_left, user_status, app_role, all_projects."],
     ["Assignment", "assignment_id", "Person, Project, RoleFactor", "11", "One row per person + project + role."],
     ["PersonPeriodWeightAll", "person_id + period_start", "Person", "6", "Schema 19 (R-79). Optional. ONE override for ALL of a person's assignments over a stretch of months: multiply_by OR set_to, applied on top of each assignment's own weight (its window, else person_weight). Rows of one person must not overlap (V-06)."],
+    ["ProjectAccess", "project_id + person_id", "Project, Person", "3", "Schema 20 (R-84). Optional. A project granted to a user: a Manager's projects, a Member's extra ones. V-45. A rename of either key carries it; deleting either takes it along."],
     ["PersonPeriodWeight", "assignment_id + period_start", "Assignment", "5", "Optional. Overrides person_weight for its window. period_start IS part of the key: one assignment may carry several non-overlapping windows, so assignment_id alone does not identify a row. See the note below."],
     ["MonthlyEstimate", "scope + ref_id + month", "Project or Assignment", "6", "Schema 9. Monthly FTE STATED rather than calculated (REQ-CAL-18). The only sheet whose parent depends on a value IN the row: scope says whether ref_id names a project or an assignment, which is why it is part of the key. Read only where the owning row carries estimation_type = 'manual'."],
     ["PeriodRule", "project_type + period_name", "-", "8", "Schema 17 (R-70). How Auto derivation works out each period: a milestone plus or minus days for the start and the end, by project type. Empty milestone = follows the neighbouring period. Schema 18 (R-71): same_as_type on a row with no period makes the type follow another type's rules."],
@@ -1301,7 +1338,7 @@ notes_tbl = [
     ["ProjectPeriod", "note_1"], ["PeriodFTEStandard", "note_1"],
     ["RoleFactor", "role_note"], ["Person", "note_1 .. note_5"],
     ["Assignment", "note_1 .. note_3"], ["PersonPeriodWeight", "reason"],
-    ["PersonPeriodWeightAll", "reason"],
+    ["PersonPeriodWeightAll", "reason"], ["ProjectAccess", "note_1"],
     ["MonthlyEstimate", "note_1"],
     ["Lists", "note_1"], ["Config", "note"],
 ]
@@ -1353,7 +1390,7 @@ r += 1
 
 r = section(ws, r, "Config parameters")
 cfg = [
-    ["schema_version", "Integer", "19", "Compared with the version this application expects (sheet 08)."],
+    ["schema_version", "Integer", "20", "Compared with the version this application expects (sheet 08)."],
     ["absorb_unstaffed_role_factor", "Integer", "1", "1 = where nobody holds a role on a project, its factor is added to the role named in RoleFactor.absorbed_by (sheet 05). 0 = an unstaffed role costs nothing, the arithmetic of every version before this one."],
     ["split_shared_role_fte", "Integer", "1", "1 = the role factor is divided between the people sharing a role in a month (sheet 05). 0 = each carries the whole factor, the arithmetic of every version before this one. A switch, not a threshold - so the Config reader must distinguish a value of 0 from an absent value, which is the defect this setting exposed."],
     ["fte_hours_per_month", "Decimal", "160", "Converts FTE to hours for display."],
@@ -1427,7 +1464,7 @@ rules = [
     ["V-02", "Error", "Assignment.person_id not found in Person.", "Assignment ASG-014 refers to person PSN-099, which does not exist."],
     ["V-03", "Error", "Assignment.role_name appears nowhere in RoleFactor for that project's type.", "Assignment ASG-014: role 'Main staff' is not valid for a project of type 'NewDrug CT'. Valid roles for this type: ..."],
     ["V-04", "Warning", "project_category empty on either clinical trial type.", "Project PRJ-003 is a clinical trial with no product category."],
-    ["V-05", "Error", "An end date precedes its start date.", "Project PRJ-003: end_date 2026-01-01 is before start_date 2026-06-01."],
+    ["V-05", "Error", "An end date precedes its start date - and, since R-84, a person leaves their team before joining it.", "Project PRJ-003: end_date 2026-01-01 is before start_date 2026-06-01. / PSN-002: left the team (2026-01-31) before joining it (2026-05-01)."],
     ["V-06", "Error", "Two periods of one project, or two override windows of one assignment, overlap. Periods are read off their DATES (R-83) - taken in the order they run, each against the one reaching furthest so far - never in period_seq order, which a period added later breaks.", "ASG-902: override windows overlap - 2026-07-01..2026-09-30 and 2026-08-15..2026-11-30. Which weight applies in the shared months would depend on row order. / Project PRJ-003: periods overlap at Conduct (final) - 'Close-out (interim)' (2027-09-01 to 2027-10-31) and 'Conduct (final)' (2027-10-15 to 2029-03-31) share 17 day(s)."],
     ["V-07", "Warning", "Assignment dates fall outside the project's own dates.", "Assignment ASG-014 runs to 2029-06-30, after project PRJ-005 ends on 2029-03-31."],
     ["V-08", "Error", "A duplicate identifier.", "person_id PSN-004 appears on rows 5 and 12."],
@@ -1455,6 +1492,9 @@ rules = [
     ["V-36", "Information", "A project that has periods and NO assignment rows at all. Raised from the CALCULATION, one finding per project. Classed INCOMPLETE, so it never refuses and never asks. Skipped where the project has no periods (V-12 or V-16 already says so, and there is no demand to state) or where its status is Completed (history, not a gap - a finding that will never answer itself does not belong in the INCOMPLETE class). Every term is the one an assignment with blank dates would get (REQ-CAL-15), so the figure it names is to the hundredth the figure the project shows once somebody is assigned.", "Project PRJ-099 has periods but NOBODY ASSIGNED TO IT. It is listed in Resource by project and drawn on the timeline, but EVERY ONE OF ITS MONTHS IS EMPTY, and it adds nothing to the demand charts - a row of blanks, which reads as a project that costs nothing rather than one nobody has been put on yet. Its own standard says it needs 38.05 FTE-months across 24 month(s), from 2025-03, peaking at 1.86 FTE in 2026-10. That demand is real and unallocated: a project-month IS its standard and the people on it divide it (REQ-CAL-19), so having nobody on it does not make the figure nought - it leaves it unstated. Assign somebody and the project fills in across every table and chart, at exactly these figures. This is a note, not a fault: it is the state every project is in until its first assignment, so it never refuses an edit and never questions a save."],
     ["V-35", "Error", "Person.capacity_fte outside 0.00 to 1.00, in either direction. REFUSES - the only rule added this year that does.", "PSN-001: capacity 1.50 FTE is outside 0.00 to 1.00. capacity_fte is how much of ONE PERSON there is, so 1.00 is full-time and 0.50 is half a week - there is no such thing as 1.50 of a person. A figure above 1.00 is usually hours typed into an FTE column: 1.50 hours a month is 0.01 FTE. Somebody who does the work of two people is TWO ASSIGNMENTS, or a person weight above 1.00 on one of them - not a capacity above 1.00."],
     ["V-34", "Warning", "A project-month where what the project NEEDS - standard FTE x period weight x the part of the month it runs - is not what it is being GIVEN, in either direction. Raised from the calculation; one finding per project.", "Project PRJ-019 is not being given what its own standard says it needs: 2 month(s) SHORT of it by up to 5.00 FTE, and 1 month(s) OVER it by up to 3.00 FTE. Worst is 2026-09, which needs 10.00 and is getting 5.00. It is reported because it is otherwise invisible: the charts simply draw a different project."],
+    ["V-45", "Error / Warning (R-84)", "A ProjectAccess row that grants nothing: no project or one not in the plan, no person or one not in the plan (error); the same grant twice, or a grant to somebody who is not a user yet (warning).", "Access to PRJ-999 for PSN-003: PRJ-999 is not a project in this plan, so it grants nothing."],
+    ["V-44", "Error / Warning (R-84)", "A Person's user fields that could be read two ways: one sign-in on two people (case ignored), an app_role, user_status or all_projects that is none of the values there are (errors); a role or status with no user_id, a user_id with no role, all_projects on a non-Manager (warnings).", "PSN-008: user ID 'KIM.S' is also PSN-001's - one Windows sign-in can only be one person (case does not count: kim.s)."],
+    ["V-43", "Error (R-84)", "Person.team_name is not on Lists.team_name - refused at the cell.", "PSN-002: team 'Data Mangement' is not on the team_name list - the teams are Clinical Operations, Data Management, ... Choose one of them, or add the team to the list on General assumptions first."],
     ["V-42", "Error / Warning (R-79)", "A PersonPeriodWeightAll row that cannot apply: no person or one not in the plan, a date missing, neither multiply_by nor set_to, or a figure below 0 (error - left out of the calculation); both figures given (warning - set_to is used).", "PSN-009: the override for all assignments 2028-01-01..2028-02-29 says neither what to multiply each weight by (multiply_by) nor what to set it to (set_to), so it changes nothing. Fill in one of the two."],
     ["V-33", "Warning", "A manual ASSIGNMENT figure that the project's own manual figure overrode. REQ-CAL-18 makes the project month the mother figure, so the stated figure for the person is not what they are given.", "Assignment ASG-001 states a monthly figure that its PROJECT'S own manual figure overrode in 1 month(s) - 2025-03: stated 99.00, applied 9.97. Either change the project's figure to one that leaves room for this person's, or take this assignment off manual and let it take its share."],
 ]
@@ -1851,7 +1891,7 @@ ex = [
 ]
 r = table(ws, r, ["Element", "Value", "Note"], ex, [22, 62, 44], wrap_cols=(2, 3))
 r = note(ws, r, "Plus the whole dummy dataset: running tools/verify_source_workbook.py against "
-                "PRAP_SourceData_Dummy_v1.26.xlsx must give no errors and no warnings, across 62 projects, "
+                "PRAP_SourceData_Dummy_v1.27.xlsx must give no errors and no warnings, across 62 projects, "
                 "20 people, 277 assignments and 308 periods spanning 74 months. Every period set must be "
                 "contiguous, all 50 trials must carry 'Conduct (final)', 30 must also carry "
                 "'Conduct (interim)', and 12 must carry the final inspection period. No project may carry "

@@ -67,6 +67,8 @@ PARTS = [
     "ui/13f_issues.js",
     "ui/13g_override.js",
     "ui/13h_print.js",
+    "ui/13i_access.js",
+    "ui/13j_resource.js",
     "shell/web/14a_wiring.js",
     "storage/web/load.js",
     "shell/web/14b_wiring.js",

@@ -23,7 +23,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.11"
+DOC_VERSION = "1.12"
 # THE STATUS LINE HAD STOPPED MOVING. It still read "THIS ISSUE, v1.3 ... AWAITS APPROVAL"
 # while the issue on the cover was v1.6, so the cover named one version and the status
 # another - and a reader who trusted it would conclude the Python shell was being built on
@@ -42,7 +42,7 @@ DOC_STATUS = ("THIS ISSUE, v1.6, is APPROVED - the requester confirmed v1.3 to v
 # current version's date: the cover field is not "date of this issue", and changing it
 # here would silently re-date those four history rows as well.
 DOC_DATE = "2026-08-13"
-PLAN = "PRAP_NewApp_Development_Plan_v1.19.xlsx"
+PLAN = "PRAP_NewApp_Development_Plan_v1.20.xlsx"
 WEB_SPEC = "PRAP_Programming_Specification_v1.0.xlsx"
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_NewApp_Specification_v{DOC_VERSION}.xlsx"
@@ -185,7 +185,21 @@ r = lines(ws, r, [
 # ---- 01 Version history ---------------------------------------------------
 ws, r = sheet(wb, "01_Version_History", "Version history")
 r = table(ws, r, ["Version", "Date", "Author", "Reviewer", "Summary"],
-          [["1.11", "2026-12-02", "Claude Code", "Awaiting approval",
+          [["1.12", "2026-12-05", "Claude Code", "Awaiting approval",
+            "Against desktop plan v1.20 (web plan R-84). NR-USR-01..04, -08, -10, -11: "
+            "shell/python/server.py identity() returns {name: paths.account_name(), user: "
+            "paths.user_name(), department: ''} - the Windows sign-in, the settings' identity no "
+            "longer read; identity/get and identity/suggest return it; identity/set raises "
+            "('The name is your Windows sign-in and cannot be changed here'). paths.user_name(): "
+            "USERNAME (or USER, or getpass) as Windows spells it, trimmed. shell/python/bridge.js: "
+            "no signIn() card and no 'signin' menu item (chrome.html); S.identity = {user, "
+            "account} before any plan opens; #pm-who shows whoLabel() once a plan is open - the "
+            "plan's person_name for the sign-in with the sign-in beside it; S.who follows it. "
+            "savePlan() refuses a Member (read-only) and, while access is controlled, a copy of "
+            "the plan by anybody but an App admin; saveMine() likewise; exportTo() and "
+            "exportResultsTo() are an App admin's while access is controlled. Claims and "
+            "last_saved_by carry the account.", "Draft"],
+           ["1.11", "2026-12-02", "Claude Code", "Awaiting approval",
             "Against desktop plan v1.19 (web plan R-79). NR-STO-22: shell/python/bridge.js wraps "
             "commitSave() so a Save changes sets confirmedUnsaved; saveConfirmed(why) - only when "
             "confirmedUnsaved, a ref, not privatePlan, holds, not stale, caps.claims, and not "
@@ -449,7 +463,7 @@ ws, r = sheet(wb, "05_Shell", "The desktop shell   [N2.4]",
 r = section(ws, r, "Launch sequence")
 seq = [
     ["1", "Resolve the data folder.", "--data, then PRAP_DATA, then data\\ beside the application, then ask. Shown in About.", "NR-DEP-10"],
-    ["2", "Establish identity.", "First run: the identity dialog, name pre-filled from the Windows account. Afterwards: the same dialog pre-filled from settings, one click to continue, 'Not me' to switch.", "NR-USR-01, NR-USR-02"],
+    ["2", "Establish identity.", "Read the Windows sign-in (R-84) - nothing is asked. The plan, once open, says who that is and what they may do.", "NR-USR-01, NR-USR-02"],
     ["3", "Restore the window.", "Size, position and active tab from settings. Off-screen positions are ignored rather than restored.", "NR-APP-04"],
     ["4", "Recover, if there is anything to recover.", "A journal newer than its workspace: 'keep these edits, or discard them'. See sheet 06.", "NR-STO-07"],
     ["5", "Reopen the last workspace.", "Without asking. If it is gone, the open screen with the recent list, and a line saying which plan could not be found.", "NR-APP-03"],
@@ -715,15 +729,15 @@ r = lines(ws, r, [
 ws, r = sheet(wb, "08_Identity", "Who the user is   [N2.4]",
               "Declared, not authenticated. It answers one question, and answers it well.")
 
-r = section(ws, r, "The identity dialog")
+r = section(ws, r, "Identity - the Windows sign-in (R-84; the identity dialog is gone)")
 idn = [
-    ["When", "At launch, before any workspace opens.", "NR-USR-01"],
-    ["First run", "Name pre-filled from the Windows account name, department empty. Both editable.", "NR-USR-03"],
-    ["Afterwards", "Both pre-filled from settings. One button, 'Continue as Kim Min-jun'. A second, 'Not me', clears and asks again - which is what a shared PC needs.", "NR-USR-02"],
-    ["Fields", "name (required, non-blank) and department (required). Nothing else - no e-mail, no telephone.", "NR-USR-04, Q-N18"],
-    ["Department source", "The departments already present in the open workspace's Person rows, offered as a list; free text where none matches. Where the typed name matches a person_name in the plan, that person's department is offered first.", "NR-USR-10, NR-USR-11"],
+    ["When", "At launch, before any workspace opens: the server reads USERNAME and the page is told it. Nothing is asked.", "NR-USR-01"],
+    ["First run", "The same - there is no first-run dialog any more. A name typed into settings.json by an older version is not read.", "NR-USR-03"],
+    ["Afterwards", "The same. There is no 'Continue as' and no 'Not me': on a shared PC each person signs in to Windows as themselves.", "NR-USR-02"],
+    ["Fields", "The sign-in (user) and its file-safe form (name). The person's name and team come from the plan's Person row with that user_id.", "NR-USR-04, Q-N18"],
+    ["Name and team", "From the plan: the Person row whose user_id is the sign-in (case ignored). Its team is one of the plan's team_name list. Nothing is typed.", "NR-USR-10, NR-USR-11"],
     ["Stored", "In the user's own data folder, in settings.json. Never in the shared application folder.", "NR-USR-09"],
-    ["Said on the dialog", "\"This is how colleagues will see you when you are editing a plan. It is not a login and it is not checked.\"", "NR-USR-08"],
+    ["What it is", "The Windows account - which the user cannot restate here. Not a security boundary: what protects a plan file is its folder's permissions.", "NR-USR-08"],
 ]
 r = table(ws, r, ["Aspect", "Behaviour", "NR"], idn, [20, 108, 16], wrap_cols=(2,))
 r += 1

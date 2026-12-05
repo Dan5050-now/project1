@@ -50,7 +50,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
+FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.19.xlsx"
 
 fails = []
 
@@ -323,8 +323,9 @@ with sync_playwright() as p:
     # ------------------------------------------------------------------ 4
     print("\n5. the Data issues tab")
     tabs = pg.eval_on_selector_all("nav button[data-tab]", "bs => bs.map(b => b.dataset.tab)")
-    # R-72 moved it before General assumptions.
-    check(tabs[-2:] == ["t-issues", "t-gen"], "a tab of its own, before General assumptions (R-72)",
+    # R-72 moved it before General assumptions; R-84 put Users after both.
+    check(tabs[-3:] == ["t-issues", "t-gen", "t-users"],
+          "a tab of its own, before General assumptions (R-72)",
           " · ".join(tabs))
     pg.click("nav button[data-tab='t-issues']")
     pg.wait_for_timeout(900)

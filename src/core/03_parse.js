@@ -47,10 +47,11 @@ const SHEET_COLS = {
   RoleFactor: {date:[], num:["role_factor"]},
   PeriodHighlight: {date:[], num:[]},
   PeriodRule: {date:[], num:["start_offset_days","end_offset_days"]},
-  Person: {date:["employment_start","employment_end"], num:["capacity_fte"]},
+  Person: {date:["employment_start","employment_end","team_joined","team_left"], num:["capacity_fte"]},
   Assignment: {date:["assign_start_date","assign_end_date"], num:["person_weight"]},
   PersonPeriodWeight: {date:["period_start","period_end"], num:["weight_override"]},
   PersonPeriodWeightAll: {date:["period_start","period_end"], num:["multiply_by","set_to"]},
+  ProjectAccess: {date:[], num:[]},
   MonthlyEstimate: {date:[], num:["fte"]},
   IssueReview: {date:[], num:["gap_fte"]},
   Lists: {date:[], num:[]},
@@ -63,7 +64,7 @@ const REQUIRED_SHEETS = Object.keys(SHEET_COLS);
    information and the sheet is supplied empty. Every other sheet has always been there,
    and one missing is a file that has lost something. */
 const LATER_SHEETS = {MonthlyEstimate:9, PeriodHighlight:15, IssueReview:16, PeriodRule:17,
-                      PersonPeriodWeightAll:19};
+                      PersonPeriodWeightAll:19, ProjectAccess:20};
 /* The schema's own column order, independent of any one file. A workbook carries its
    headers, so the application takes them from what it loaded; the JSON interchange file
    carries row OBJECTS and has no column order at all, so it needs this. It is also the
@@ -78,6 +79,14 @@ const LATER_SHEETS = {MonthlyEstimate:9, PeriodHighlight:15, IssueReview:16, Per
    one row it is, so it can be changed or taken back later as one thing. It multiplies
    (multiply_by) or replaces (set_to) whatever weight each assignment would otherwise
    have in those months - see weightOf() in 06_calculate.js.
+   Schema 20 (R-84) makes the people who USE the plan people OF the plan. A Person row
+   carries the Windows sign-in (user_id) the desktop app reads instead of asking anybody
+   who they are, the team (team_name, held to its list) and the team role, when the person
+   joined and left the team, whether the user is Active, their app role (App admin,
+   Manager, Member (read-only)) and, for a Manager, whether they manage all projects.
+   ProjectAccess grants a project to a person: the projects a Manager manages, and any
+   project a Member may read beyond the ones they are assigned to. Nobody registered as
+   an active App admin means no access control at all - see ui/13i_access.js.
    No comments INSIDE the object below: tools/test_interop.py reads it out of the built page
    as data. */
 const SHEET_HEADERS = {
@@ -97,12 +106,14 @@ const SHEET_HEADERS = {
   PeriodRule:["project_type","same_as_type","period_name","start_milestone","start_offset_days",
     "end_milestone","end_offset_days","note_1"],
   Person:["person_id","person_name","department","primary_role","capacity_fte",
-    "employment_start","employment_end","note_1","note_2","note_3","note_4","note_5"],
+    "employment_start","employment_end","user_id","team_name","team_role","team_joined",
+    "team_left","user_status","app_role","all_projects","note_1","note_2","note_3","note_4","note_5"],
   Assignment:["assignment_id","person_id","person_name","project_id","role_name",
     "assign_start_date","assign_end_date","person_weight","estimation_type",
     "note_1","note_2","note_3"],
   PersonPeriodWeight:["assignment_id","period_start","period_end","weight_override","reason"],
   PersonPeriodWeightAll:["person_id","period_start","period_end","multiply_by","set_to","reason"],
+  ProjectAccess:["project_id","person_id","note_1"],
   MonthlyEstimate:["scope","ref_id","month","fte","note_1"],
   IssueReview:["project_id","month","issue","status","gap_fte","rationale","reviewed_by",
     "reviewed_at"],
@@ -248,7 +259,9 @@ const KEY_COL = {Project:"project_id", Person:"person_id", Assignment:"assignmen
                  // A derivation rule is a standard for a TYPE, as the two grids are (R-70).
                  PeriodRule:"project_type",
                  // An override for ALL the assignments of a person hangs off the PERSON (R-79).
-                 PersonPeriodWeightAll:"person_id"};
+                 PersonPeriodWeightAll:"person_id",
+                 // Access to a project hangs off the PROJECT, as a milestone does (R-84).
+                 ProjectAccess:"project_id"};
 // Which sheet OWNS each identifier. KEY_COL names the key column of every sheet, but
 // on a child sheet that column is a FOREIGN key - Milestone.project_id points at a
 // project, it does not define one. Deleting a milestone must not go looking for rows
@@ -354,6 +367,14 @@ const COLUMN_HELP = {
   person_name:"Display name. On Assignment this is DERIVED and recomputed from the master row.",
   department:"Grouping used by the dashboard filters.",
   primary_role:"Usual role. An assignment can override it.",
+  user_id:"THE PERSON'S WINDOWS SIGN-IN - the account name they log on to their PC with (R-84). The desktop application reads it from Windows, so nobody is ever asked who they are and nobody can say they are somebody else. Blank: a person the plan staffs who does not use the application. No two people may share one, whatever the case (V-44).",
+  team_name:"The team the person belongs to. ONLY a name from the team_name list on General assumptions is accepted (V-43) - a Manager sees and manages the people of their own team, so a misspelt team would quietly put somebody beyond their manager's reach.",
+  team_role:"The person's role in the team. Pick one from the team_role list on General assumptions, or type a new one - a role is a description, not a key.",
+  team_joined:"The day the person joined the team.",
+  team_left:"The day the person left the team. Blank: still in it. Cannot be before they joined (V-05).",
+  user_status:"Active or Inactivated. Blank counts as Active. While access is controlled an inactivated user cannot open the plan; their name stays on everything they did.",
+  app_role:"What the user may do. App admin: everything, including users and General assumptions. Manager: their projects, and the people of their own team. Member (read-only): their projects, without changing anything. Blank: no access while access is controlled (V-44). Nobody registered as an active App admin means no control at all - anyone may do anything.",
+  all_projects:"Managers only. Yes: manages every project, and may create new ones - each one they create stays theirs. No or blank: the projects an App admin grants them on Users (ProjectAccess).",
   capacity_fte:"How much this person is available for, in FTE. BETWEEN 0.00 AND 1.00 — it is how much of ONE PERSON there is, so 1.00 is full-time, 0.50 is half a week, and 0.00 is somebody on the books who is not available at all. Anything outside that range is refused (V-35); a figure above 1.00 is almost always hours typed into an FTE column. Somebody doing the work of two people is two assignments, or a person weight above 1.00 on one of them. Shown for context — the allocation thresholds are absolute and are NOT scaled by it.",
   assignment_id:"Unique identifier. One row per person + project + role.",
   assign_start_date:"When this person starts on this project. EMPTY means the project's own start date — leave both dates blank for somebody on the project throughout, and fill them in only for a partial involvement (REQ-CAL-15).",
@@ -414,6 +435,10 @@ const COLUMN_LABEL = {
   person_id:"Person ID", person_name:"Name", department:"Department",
   primary_role:"Usual role", capacity_fte:"Capacity in FTE",
   employment_start:"Joined", employment_end:"Left",
+  // Person, as a user of the application (R-84)
+  user_id:"User ID (Windows sign-in)", team_name:"Team", team_role:"Team role",
+  team_joined:"Joined the team", team_left:"Left the team", user_status:"Activation",
+  app_role:"App role", all_projects:"All projects",
   // Assignment, and the override windows under it
   assignment_id:"Assignment ID", assign_start_date:"On the project from",
   assign_end_date:"On the project to", person_weight:"Share of this person",
@@ -557,10 +582,18 @@ const PARENT_OF = {
 };
 const REFS = {
   project_id: [["Milestone","project_id"],["ProjectPeriod","project_id"],
-               ["Assignment","project_id"],["MonthlyEstimate","ref_id"]],
-  person_id:  [["Assignment","person_id"],["PersonPeriodWeightAll","person_id"]],
+               ["Assignment","project_id"],["MonthlyEstimate","ref_id"],
+               ["ProjectAccess","project_id"]],
+  person_id:  [["Assignment","person_id"],["PersonPeriodWeightAll","person_id"],
+               ["ProjectAccess","person_id"]],
   assignment_id: [["PersonPeriodWeight","assignment_id"],["MonthlyEstimate","ref_id"]],
 };
+/* R-84: rows that GRANT something rather than record it. A rename still carries them
+   along (they are in REFS), but they do not hold a delete up: access to a project that
+   no longer exists is nothing, and a Manager who may delete the project they created
+   could otherwise never get past the grant that creating it made - one only an App admin
+   may touch. deleteRow takes them out with the row, in the same provisional change. */
+const GRANT_SHEETS = new Set(["ProjectAccess"]);
 
 /** Rows -> objects keyed by header, with per-column coercion. Findings collected. */
 function toObjects(sheet, rows, F){

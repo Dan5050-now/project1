@@ -6,11 +6,11 @@ This document is written for a language model or an agent, not for a person. It 
 
 |  |  |
 |---|---|
-| Application | `app/PRAP.html` v1.81 |
-| Source schema version | 19 |
+| Application | `app/PRAP.html` v1.82 |
+| Source schema version | 20 |
 | Contract version | 1.0 |
 | Guide version | 1.0 |
-| Generated | 2026-12-04 |
+| Generated | 2026-12-05 |
 
 ---
 
@@ -64,12 +64,12 @@ The repository keeps the current issue of every document and the three before it
 
 | What | Path |
 |---|---|
-| Development plan | `docs/PRAP_Development_Plan_v2.92.xlsx` |
-| Programming specification | `docs/PRAP_Programming_Specification_v1.61.xlsx` |
-| UI component list | `docs/PRAP_UI_Component_List_v2.26.xlsx` |
-| Source data template | `templates/PRAP_SourceData_Template_v1.24.xlsx` |
-| Worked example (62 projects, 20 people) | `templates/PRAP_SourceData_Dummy_v1.26.xlsx` |
-| Worked example (10 projects, 10 people) | `templates/PRAP_SourceData_Dummy_10x10_v1.18.xlsx` |
+| Development plan | `docs/PRAP_Development_Plan_v2.93.xlsx` |
+| Programming specification | `docs/PRAP_Programming_Specification_v1.62.xlsx` |
+| UI component list | `docs/PRAP_UI_Component_List_v2.27.xlsx` |
+| Source data template | `templates/PRAP_SourceData_Template_v1.25.xlsx` |
+| Worked example (62 projects, 20 people) | `templates/PRAP_SourceData_Dummy_v1.27.xlsx` |
+| Worked example (10 projects, 10 people) | `templates/PRAP_SourceData_Dummy_10x10_v1.19.xlsx` |
 | This guide | `docs/PRAP_AI_Agent_Guide.md` |
 
 ## 2. The eight words you need
@@ -88,7 +88,7 @@ The repository keeps the current issue of every document and the three before it
 
 ## 3. The data model
 
-15 sheets, in this order. A missing sheet is fatal (V-00) - except one a later schema added, which an older file simply lacks and which is read as empty.
+16 sheets, in this order. A missing sheet is fatal (V-00) - except one a later schema added, which an older file simply lacks and which is read as empty.
 
 | Sheet | Role | Parent | Key | Columns |
 |---|---|---|---|---|
@@ -99,10 +99,11 @@ The repository keeps the current issue of every document and the three before it
 | `RoleFactor` | reference | — | `project_type`, `clinical_phase`, `work_scope_type`, `period_name`, `role_name` | 8 |
 | `PeriodHighlight` | reference | — | `period_name` | 3 |
 | `PeriodRule` | reference | — | `project_type`, `period_name` | 8 |
-| `Person` | master | — | `person_id` | 12 |
+| `Person` | master | — | `person_id` | 20 |
 | `Assignment` | child | `Person` | `assignment_id` | 12 |
 | `PersonPeriodWeight` | child | `Assignment` | `assignment_id`, `period_start` | 5 |
 | `PersonPeriodWeightAll` | child | `Person` | `person_id`, `period_start` | 6 |
+| `ProjectAccess` | child | `Project` | `project_id`, `person_id` | 3 |
 | `MonthlyEstimate` | child | `Project\|Assignment` | `scope`, `ref_id`, `month` | 5 |
 | `IssueReview` | child | `Project` | `project_id`, `month`, `issue` | 8 |
 | `Lists` | vocabulary | — | `list_name`, `value` | 3 |
@@ -232,6 +233,14 @@ Lists, Config                      vocabulary and settings
 | `capacity_fte` | text | Available capacity. 1.00 = full time. Lower for a part-timer. |
 | `employment_start` | date | Blank = open. |
 | `employment_end` | date | Blank = open. |
+| `user_id` | text | Windows sign-in (the account they log on to the PC with). The desktop app reads it from Windows - nobody types who they are. Blank = not a user. Unique, whatever the case (V-44). |
+| `team_name` | text · list `team_name` | From the team_name list ONLY (V-43). A Manager sees and manages the people of their own team. |
+| `team_role` | text · list `team_role` | From the team_role list, or a new role typed in. |
+| `team_joined` | date | The day they joined the team. |
+| `team_left` | date | The day they left it. Blank = still in it. |
+| `user_status` | text | Active or Inactivated. Blank = Active. |
+| `app_role` | text | App admin, Manager or Member (read-only). Blank = no access while access is controlled. No active App admin = no control at all. |
+| `all_projects` | text | Managers: Yes = every project, and may create new ones. No/blank = the projects granted on ProjectAccess. |
 | `note_1` | text | Free text. |
 | `note_2` | text |  |
 | `note_3` | text |  |
@@ -275,6 +284,14 @@ Lists, Config                      vocabulary and settings
 | `multiply_by` | text | Each assignment's weight is MULTIPLIED by this in these months - 0.5 is half time. The weight multiplied is the one the assignment would otherwise have: its own PersonPeriodWeight window, else its person_weight. Fill this OR set_to. |
 | `set_to` | text | Each assignment's weight is SET to this in these months, whatever it would otherwise be. Fill this OR multiply_by. |
 | `reason` | text | Why - e.g. part-time, parental leave, a secondment. |
+
+#### `ProjectAccess`
+
+| Column | Type | Meaning |
+|---|---|---|
+| `project_id` | identifier | Foreign key to Project. |
+| `person_id` | identifier | Foreign key to Person - a user (user_id and app_role filled in). |
+| `note_1` | text | Free text. e.g. who granted it and why. |
 
 #### `MonthlyEstimate`
 
@@ -325,6 +342,8 @@ Lists, Config                      vocabulary and settings
 | `Assignment.person_id` | `Person.person_id` | V-02 |
 | `PersonPeriodWeight.assignment_id` | `Assignment.assignment_id` | V-24 |
 | `PersonPeriodWeightAll.person_id` | `Person.person_id` | V-42 |
+| `ProjectAccess.project_id` | `Project.project_id` | V-45 |
+| `ProjectAccess.person_id` | `Person.person_id` | V-45 |
 
 Editing an identifier inside the application rewrites every row that references it. Deleting a row is refused while anything still references it, and the refusal names what does — a delete is never cascaded (V-17).
 
@@ -364,12 +383,14 @@ These live on the `Lists` sheet of the workbook you are given — read them from
 | `milestone_name` | `Protocol (v1)`, `CTA submission`, `FPI`, `First SIV`, `LPI`, `interim DB lock cut-off`, `interim DB lock`, `final DB lock cut-off`, `final DB lock`, `Inspection` |
 | `milestone_highlight` | `Highlight (Red)`, `Highlight (Orange)`, `Highlight (Yellow)`, `Highlight (Lime)`, `Highlight (Green)`, `Highlight (Teal)`, `Highlight (Cyan)`, `Highlight (Blue)`, `Highlight (Navy)`, `Highlight (Purple)`, `Highlight (Magenta)`, `Highlight (Pink)`, `Highlight (Brown)` |
 | `issue_review_status` | `Confirmed - no issue`, `Accepted`, `To be fixed` |
-| `issue_kind` | `short`, `over`, `unstaffed` |
+| `issue_kind` | `short`, `over`, `unstaffed`, `insufficient` |
 | `period_highlight` | `Highlight (Red)`, `Highlight (Orange)`, `Highlight (Yellow)`, `Highlight (Lime)`, `Highlight (Green)`, `Highlight (Teal)`, `Highlight (Cyan)`, `Highlight (Blue)`, `Highlight (Navy)`, `Highlight (Purple)`, `Highlight (Magenta)`, `Highlight (Pink)`, `Highlight (Brown)` |
 | `period_name_clinical` | `Before-Start-up`, `Start-up`, `Conduct (interim)`, `Close-out (interim)`, `Conduct (final)`, `Close-out (final)`, `After Close-out (final)` |
 | `period_name_others` | `Planning`, `Develop`, `Close` |
 | `role_clinical` | `Project oversight`, `Lead data manager`, `Clinical Data Associator`, `Clinical Database Programmer`, `Data Analyst` |
 | `role_others` | `Project lead`, `Main staff`, `Other staff` |
+| `team_name` | `Clinical Operations`, `Data Management`, `Programming`, `Biostatistics`, `Business Systems` |
+| `team_role` | `Team leader`, `Part leader`, `Senior member`, `Member` |
 
 A value outside its list is kept and reported (V-11), never dropped — so a mistake of yours reaches the user as a warning rather than as missing data. That is not a licence to invent values.
 
@@ -434,7 +455,7 @@ THE MONTH, DIVIDED BY THOSE CLAIMS
 
 Three things in that example are worth keeping hold of. **The two `Other staff` divide one role factor** — 0.42 between them, not 0.42 each — so the month does not grow because a second person was added. **The people sum to the project-month exactly**: the demand is rounded to whole cents once and those cents are handed out by largest remainder, which is why `PSN-006` is given 0.15 rather than the 0.14 a plain rounding of 0.1443 would produce. And **had you multiplied the four per-assignment factors** for `PSN-001` you would have reported 0.43 FTE where the application says 1.05.
 
-Reproduce it with `python tools/prap_io.py calculate templates/PRAP_SourceData_Dummy_10x10_v1.18.xlsx`.
+Reproduce it with `python tools/prap_io.py calculate templates/PRAP_SourceData_Dummy_10x10_v1.19.xlsx`.
 
 ### 5.3 Periods
 
@@ -465,12 +486,12 @@ over_allocation_fte and under_allocation_fte are ABSOLUTE FTE figures. They are 
 
 | Parameter | Default | Controls |
 |---|---|---|
-| `schema_version` | 19 | Structure version of this workbook. The application warns on a mismatch. |
+| `schema_version` | 20 | Structure version of this workbook. The application warns on a mismatch. |
 | `fte_hours_per_month` | 160 | Hours equal to 1.00 FTE: 8 h/day x 5 days/week x 20 days/month. |
 | `over_allocation_fte` | 1.5 | A person-month total above this is flagged as over-allocated. Absolute, not scaled by capacity (S2-01). |
 | `under_allocation_fte` | 0.6 | A person-month total below this counts toward an under-allocated run. Absolute, not scaled by capacity (S2-01). |
 | `under_allocation_min_months` | 3 | Consecutive months below the threshold before a run is flagged. |
-| `default_horizon_months` | 24 | Months shown when the dashboard opens. |
+| `default_horizon_months` | 24 | Months shown after the current month when the dashboard opens; it opens 12 months before it as well. |
 | `capacity_unit` | FTE | Display unit for the figures on screen. 'FTE' shows a WEIGHT: 1.00 is one person working a full month on the project and 0.50 is half of one, so ordinary values run about 0.1 to 1.0. 'hours' shows that same weight multiplied by fte_hours_per_month. Display only - it changes nothing that is stored, and no figure the calculation produces. |
 | `absorb_unstaffed_role_factor` | 1 | 1 = where nobody holds a role on a project, its factor is added to the role named in RoleFactor.absorbed_by, because the work still has to be done by whoever is there. 0 = an unstaffed role simply costs nothing, which is how versions before this one behaved. |
 | `split_shared_role_fte` | 1 | 1 = when several people hold the same role on one project in a month, the role factor is divided between them. 0 = each is charged the whole factor, which is how versions before this one behaved. |
@@ -504,7 +525,7 @@ Severities: **fatal** nothing loads · **error** the figures would be wrong · *
 | **V-02** | error | Every Assignment.person_id exists in Person. |
 | **V-03** | error | Every Assignment.role_name appears in RoleFactor for that project's type - the coarse half of the question V-23 asks precisely. |
 | **V-04** | warning | project_category is present for either clinical trial type. |
-| **V-05** | error | end_date is on or after start_date, for projects, assignments and all weight periods. |
+| **V-05** | error | end_date is on or after start_date, for projects, assignments and all weight periods - and, since R-84, a person leaves their team (team_left) on or after joining it (team_joined). |
 | **V-06** | error | Periods within one project, and override windows within one assignment, do not overlap. |
 | **V-07** | warning | Assignment dates fall inside the project's own start and end dates. |
 | **V-08** | error | project_id, person_id and assignment_id are unique in their sheet. |
@@ -542,6 +563,9 @@ Severities: **fatal** nothing loads · **error** the figures would be wrong · *
 | **V-40** | information | An IssueReview row no longer describes its month: the issue it reviewed has gone, or the month's gap is not the gap that was reviewed. |
 | **V-41** | warning | A PeriodRule row cannot do what it says: given twice for a type and period, for a period the type does not have, for a type the plan does not list, counting from a milestone not in the milestone list, days with no milestone to count from, or a number of days that is not whole. From schema 18 (R-71), a type following another's rules where nothing is at the end of it: a circle of links (each type on it keeps only its own rules), the type itself, a type with no rules or not in the list, a type of the other kind, a second link for the same type, milestones or days on the link row, or same_as_type on a period's row. |
 | **V-42** | error/warning | A PersonPeriodWeightAll row cannot be applied as it stands: it names no person or one not in the plan, lacks a date, gives neither multiply_by nor set_to, or gives a weight below 0 - or it gives BOTH figures. |
+| **V-43** | error | A Person's team_name is not a value on Lists.team_name. |
+| **V-44** | error/warning | A Person's user fields cannot be read one way only: one Windows sign-in (user_id, case ignored) on two people; an app_role that is not App admin, Manager or Member (read-only); a user_status that is not Active or Inactivated; all_projects not Yes or No. Or they do nothing: a role, status or all-projects with no user_id; a user_id with no app_role; all_projects on somebody who is not a Manager. |
+| **V-45** | error/warning | A ProjectAccess row names no project or one not in the plan, no person or one not in the plan - or grants the same project to the same person twice, or grants to somebody who is not a user (no user_id or no app_role). |
 
 **Aim for zero errors and zero warnings you cannot explain.** A file that loads with errors still shows numbers, and those numbers are wrong in ways the user will not see.
 
@@ -699,4 +723,4 @@ A plain-text form of the source workbook, so a program or an AI agent that canno
 
 ---
 
-Generated by `tools/build_ai_reference.py` on 2026-12-04 from `app/PRAP.html` v1.81, `PRAP_Development_Plan_v2.92.xlsx` and `tools/build_source_workbook.py`. Do not edit by hand — rebuild it.
+Generated by `tools/build_ai_reference.py` on 2026-12-05 from `app/PRAP.html` v1.82, `PRAP_Development_Plan_v2.93.xlsx` and `tools/build_source_workbook.py`. Do not edit by hand — rebuild it.

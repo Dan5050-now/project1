@@ -274,8 +274,11 @@ function fillFilters(){
   const life = (M.lists.project_status || []).map(v => String(v).trim()).filter(v => have.has(v));
   set("fStatus", [...new Set([...life, ...[...have].filter(v => v !== NO_STATUS).sort(),
                               ...(have.has(NO_STATUS) ? [NO_STATUS] : [])])]);
-  set("fProj", Object.keys(M.projects).sort(), pid => M.projects[pid].project_name);
-  set("fPers", Object.keys(M.people).sort(), sid => M.people[sid].person_name);
+  // R-84: only the projects and people this user may see are offered.
+  set("fProj", Object.keys(M.projects).filter(pid => seeProject(pid)).sort(),
+      pid => M.projects[pid].project_name);
+  set("fPers", Object.keys(M.people).filter(sid => seePerson(sid)).sort(),
+      sid => M.people[sid].person_name);
   set("fRole", [...new Set(M.assignments.map(a => a.role_name))].filter(Boolean).sort());
   set("fDept", [...new Set(Object.values(M.people).map(p => p.department))].filter(Boolean).sort());
 }
@@ -335,18 +338,20 @@ function fitHorizon(){
   return true;
 }
 
+/* THE WINDOW THE PAGE OPENS ON (R-84): a year back and two years on, around the current
+   month - Dec 2025 to Dec 2028 when it is December 2026 - whatever the plan holds, so
+   what has just happened is on screen beside what is coming: twelve months before, and
+   default_horizon_months (Configuration, 24) after this one. Until R-84 it began at this
+   month and ran 24 months, cut to the last month the plan draws, or began at the plan's
+   first month where the plan missed today. */
 function defaultHorizon(){
-  const M = S.model, C = S.calc;
+  const M = S.model;
   const now = new Date();
   const today = monthKey(now.getUTCFullYear(), now.getUTCMonth());
-  const span = Math.max(1, M.HORIZON);
-  // Nothing draws resource yet - a plan started blank, or a file with no assignments.
-  // C.lo and C.hi are both 0 then, and anchoring to them would open the page in year 0.
-  if (!C.hi){ S.from = today; S.to = today + span - 1; writeHorizon(); return; }
-  let from = today;
-  if (from < C.lo || from > C.hi) from = C.lo;          // demo data may not span today
-  S.from = from;
-  S.to = Math.min(C.hi, from + span - 1);
+  const before = Math.max(0, M.HORIZON_BEFORE ?? 12), after = Math.max(0, M.HORIZON ?? 24);
+  S.from = today - before;
+  S.to = today + after;
+  if (S.to - S.from > 120) S.to = S.from + 120;         // a table ten years wide helps nobody
   writeHorizon();
 }
 
@@ -433,13 +438,18 @@ function adopt(sheets, name, opts){
      appear behind a panel covering the window. A new plan is read whole before it is read
      one section at a time. */
   S.zoom = null;
+  /* WHO MAY SEE AND DO WHAT (R-84), from the plan as it was saved - before anything is
+     drawn or offered, because the filters themselves list only what this user may see. */
+  refreshAccess();
+  const locked = !!S.acc.locked;
   defaultHorizon();
   fillFilters();
-  el("empty").hidden = true; el("tabs").hidden = false; el("filterbar").hidden = false;
-  el("editbar").hidden = false;
+  el("empty").hidden = true; el("tabs").hidden = locked; el("filterbar").hidden = locked;
+  el("editbar").hidden = locked;
   // <summary> has no disabled state, so the menu is enabled by taking the marker off.
-  el("expMenu").classList.remove("off");
-  el("exportBtn").setAttribute("aria-disabled", "false");
+  // The whole plan leaves only with an App admin, while access is controlled (R-84).
+  el("expMenu").classList.toggle("off", !accFull());
+  el("exportBtn").setAttribute("aria-disabled", String(!accFull()));
   const tz = -new Date().getTimezoneOffset() / 60;
   const tzName = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").split("/").pop() || "local";
   const stamp = S.loadedAt.toISOString().slice(0,16).replace("T"," ");
@@ -447,6 +457,11 @@ function adopt(sheets, name, opts){
     + `<span class="tz">(GMT${tz>=0?"+":""}${tz}, ${esc(tzName)})</span>`;
   const errs = M.findings.filter(f => f.sev === "error").length;
   const n = S.cfgChanges.length;
+  if (locked){                                // nothing of the plan, not even its findings
+    showBanner("bad", "This plan's access is controlled, and it is not open to you — see below.");
+    renderAll(); showAccessState();
+    return true;
+  }
   showBanner(errs ? "bad" : (n ? "warn" : ""),
              (opts.banner || (errs ? "Loaded with problems." : "Loaded cleanly."))
              + (n ? ` This file's settings are not the ones that were in force: `

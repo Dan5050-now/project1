@@ -35,7 +35,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
+FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.19.xlsx"
 
 fails = []
 
@@ -82,12 +82,17 @@ with sync_playwright() as pw:
           "THE CHARTS ARE DRAWN TO THAT WIDTH — their text at the size it was designed",
           f"scale {sc:.2f}" if sc else "no chart")
     # The fault put back: a chart drawn to its own fixed width, stretched to the panel.
+    # Over the 24 months the page used to open on: since R-84 it opens on 36 (a year back as
+    # well), and a 36-month chart at its own fixed width is already about the panel's width,
+    # so it would no longer show the stretching this guards against.
     old = pg.evaluate("""() => { const box = document.querySelector(
           '#t-overall .panel[data-panel="trend"] .scrollx');
-        const was = box.innerHTML;
+        const was = box.innerHTML, keep = [S.from, S.to];
+        S.from = nowKey(); S.to = nowKey() + 23;
         box.innerHTML = withRoom(0, () => projectLines(activeProjects()));
         const t = box.querySelector('svg.chart'), r = t.getBoundingClientRect();
         const s = r.width / t.viewBox.baseVal.width;
+        [S.from, S.to] = keep;
         box.innerHTML = was;
         return s; }""")
     check(old > 1.3, "   (drawn at its fixed width instead, the same chart's text is scaled up "

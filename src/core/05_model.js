@@ -109,6 +109,29 @@ function absorbedInto(M, proj, periodName, roleName){
    person off a manual project read as refused, when the rule, raised by the calculation
    after the edit, never could refuse anything. As incomplete it is listed under Still
    to come, named once at Save, and never asks. */
+/* R-84: the three roles a user can have, and the two states a user can be in. Fixed by
+   the application rather than offered as value lists, because each one is a set of rights
+   the code grants - a fourth role typed into a list would be a word nothing understood.
+   Matched without regard to case or surrounding spaces; anything else is V-44. */
+const APP_ROLES = ["App admin", "Manager", "Member (read-only)"];
+const USER_STATUSES = ["Active", "Inactivated"];
+const canonOf = (list, v) => {
+  if (v === null || v === undefined || String(v).trim() === "") return "";
+  const t = String(v).trim().toLowerCase();
+  return list.find(x => x.toLowerCase() === t) ?? null;
+};
+/** "App admin" | "Manager" | "Member (read-only)" | "" (none) | null (not a role). */
+const appRoleOf = p => canonOf(APP_ROLES, p && p.app_role);
+/** "Active" (also for blank) | "Inactivated" | null (neither). */
+const userStatusOf = p => { const c = canonOf(USER_STATUSES, p && p.user_status);
+                            return c === "" ? "Active" : c; };
+/** true | false | null (neither Yes nor No). */
+const allProjectsOf = p => { const c = canonOf(["Yes", "No"], p && p.all_projects);
+                             return c === "" ? false : c === null ? null : c === "Yes"; };
+/** A Windows sign-in as it is compared: trimmed, and without regard to case (Windows
+ *  itself does not tell KIM from kim). */
+const userKey = v => (v === null || v === undefined) ? "" : String(v).trim().toLowerCase();
+
 const RULE_CLASS = {"V-03":"conditional", "V-23":"conditional", "V-15":"conditional",
                     "V-31":"conditional",
                     "V-12":"incomplete",  "V-16":"incomplete",
@@ -162,6 +185,8 @@ function buildModel(sheets){
              : s === "IssueReview" ? `no reviews of months off their standard`
              : s === "PersonPeriodWeightAll" ? `no weight overrides for all of a person's `
                                                + `assignments (each keeps its own weight)`
+             : s === "ProjectAccess" ? `no project access granted to anybody (a Manager who `
+                                       + `does not manage all projects has none of their own yet)`
                                      : `no default period colours (every period is gray `
                                        + `unless a project chose one)`)
           + ` — which is what a plan written before schema ${LATER_SHEETS[s]} looks like. `
@@ -190,7 +215,9 @@ function buildModel(sheets){
   M.UNDER = cfg("under_allocation_fte", 0.60);
   M.MINM = cfg("under_allocation_min_months", 3);
   M.HOURS = cfg("fte_hours_per_month", 160);
+  // The page opens on a year before this month and this many after it (R-84).
   M.HORIZON = cfg("default_horizon_months", 24);
+  M.HORIZON_BEFORE = 12;
   M.UNIT = M.config.capacity_unit || "FTE";
 
   /* V-30: a setting that is not in the file at all.
@@ -211,7 +238,7 @@ function buildModel(sheets){
     ["under_allocation_fte", 0.60, "the under-allocation floor"],
     ["under_allocation_min_months", 3, "months below the floor before a run is reported"],
     ["fte_hours_per_month", 160, "hours equal to 1.00 FTE"],
-    ["default_horizon_months", 24, "months shown when the dashboard opens"],
+    ["default_horizon_months", 24, "months shown after the current month when the dashboard opens"],
     ["capacity_unit", "FTE", "the display unit"],
     ["split_shared_role_fte", 1, "whether a shared role's factor is divided (REQ-CAL-14)"],
     ["absorb_unstaffed_role_factor", 1, "whether an unstaffed role's factor is absorbed (REQ-CAL-16)"],
@@ -985,6 +1012,98 @@ function validate(M, F){
       add("warning","V-22","Person",p.__row,
         `${sid}: capacity ${cap.toFixed(2)} FTE is below the under-allocation floor of `
         + `${M.UNDER.toFixed(2)}, so this person can never clear it however fully they are booked.`);
+  }
+
+  /* ---- R-84: the people who use the plan (schema 20) ----------------------------------
+     A Person row is also the record of a user: the Windows sign-in the desktop app reads
+     (user_id), the team and the role in it, when they joined and left it, whether the user
+     is active, the app role, and for a Manager whether they manage every project.
+     Who may do what follows from these rows - ui/13i_access.js - so a row that cannot be
+     read one way only is refused rather than guessed at:
+       V-43  a team that is not on the team_name list. The team decides whose people a
+             Manager sees and changes, so a misspelt one would put somebody beyond reach.
+       V-44  one sign-in given to two people (an account can only be one person), and an
+             app role, activation or all-projects value that is none of the ones there are.
+             A role or flag with no sign-in to use it, a sign-in with no role, and the
+             all-projects flag on somebody who is not a Manager change nothing - warnings.
+       V-05  left the team before joining it.
+     ProjectAccess (V-45): a grant must name a project and a person of this plan; a grant
+     to somebody who is not a user yet is kept, and said to do nothing until they are. */
+  const teams = M.lists.team_name || [];
+  const teamSet = new Set(teams.map(v => String(v).trim()));
+  const signIns = {};
+  for (const [sid, p] of Object.entries(M.people)){
+    const tn = p.team_name === null || p.team_name === undefined ? "" : String(p.team_name).trim();
+    if (tn && !teamSet.has(tn))
+      add("error","V-43","Person",p.__row,
+        `${sid}: team '${tn}' is not on the team_name list` + (teams.length
+          ? ` — the teams are ${teams.join(", ")}. Choose one of them, or add the team to the `
+            + `list on General assumptions first.`
+          : `, and there is no team_name list yet. Add the team to Value lists on General `
+            + `assumptions first.`));
+    if (p.team_joined instanceof Date && p.team_left instanceof Date && p.team_left < p.team_joined)
+      add("error","V-05","Person",p.__row,
+        `${sid}: left the team (${ymd(p.team_left)}) before joining it (${ymd(p.team_joined)}).`);
+    const uk = userKey(p.user_id);
+    if (uk) (signIns[uk] ||= []).push(sid);
+    const role = appRoleOf(p), st = canonOf(USER_STATUSES, p.user_status), all = allProjectsOf(p);
+    if (role === null)
+      add("error","V-44","Person",p.__row,
+        `${sid}: app role '${p.app_role}' is not one there is — ${APP_ROLES.join(", ")}, or blank `
+        + `for no access.`);
+    if (st === null)
+      add("error","V-44","Person",p.__row,
+        `${sid}: activation '${p.user_status}' is neither Active nor Inactivated.`);
+    if (all === null)
+      add("error","V-44","Person",p.__row,
+        `${sid}: all_projects '${p.all_projects}' is neither Yes nor No.`);
+    if (!uk && (role || st || all))
+      add("warning","V-44","Person",p.__row,
+        `${sid}: ${role ? `app role ${role}` : st ? `activation ${st}` : `all projects`} but no `
+        + `user ID — nobody signs in as this person, so it gives nobody anything. Fill in their `
+        + `Windows sign-in, or clear it.`);
+    else if (uk && role === "")
+      add("warning","V-44","Person",p.__row,
+        `${sid}: user ID ${String(p.user_id).trim()} has no app role, so while access is `
+        + `controlled they cannot open the plan.`);
+    if (all === true && role && role !== "Manager")
+      add("warning","V-44","Person",p.__row,
+        `${sid}: all projects is set, but only a Manager uses it — an App admin has every `
+        + `project anyway, and a Member reads only theirs.`);
+  }
+  for (const [uk, sids] of Object.entries(signIns))
+    if (sids.length > 1)
+      for (const sid of sids.slice(1))
+        add("error","V-44","Person",M.people[sid].__row,
+          `${sid}: user ID '${String(M.people[sid].user_id).trim()}' is also ${sids[0]}'s — one `
+          + `Windows sign-in can only be one person (case does not count: ${uk}).`);
+  const grantSeen = new Set();
+  for (const g of (M.raw.ProjectAccess || [])){
+    if (!g.project_id && !g.person_id) continue;          // an empty row: nothing to grant
+    const what = `Access to ${g.project_id || "(no project)"} for ${g.person_id || "(nobody)"}`;
+    if (!g.project_id || !M.projects[g.project_id]){
+      add("error","V-45","ProjectAccess",g.__row, g.project_id
+        ? `${what}: ${g.project_id} is not a project in this plan, so it grants nothing.`
+        : `${what}: no project — it grants nothing. Name the project, or delete the row.`);
+      continue;
+    }
+    if (!g.person_id || !M.people[g.person_id]){
+      add("error","V-45","ProjectAccess",g.__row, g.person_id
+        ? `${what}: ${g.person_id} is not a person in this plan, so it grants nothing.`
+        : `${what}: nobody — name the person, or delete the row.`);
+      continue;
+    }
+    const k = `${g.project_id}|${g.person_id}`;
+    if (grantSeen.has(k)){
+      add("warning","V-45","ProjectAccess",g.__row, `${what} is given twice; once is enough.`);
+      continue;
+    }
+    grantSeen.add(k);
+    const pe = M.people[g.person_id];
+    if (!userKey(pe.user_id) || !appRoleOf(pe))
+      add("warning","V-45","ProjectAccess",g.__row,
+        `${what}: ${g.person_id} is not a user yet (${!userKey(pe.user_id) ? "no user ID" : "no app role"}), `
+        + `so it does nothing until they are.`);
   }
 
   /* ---- V-27: the assumption block for this project simply is not there ----

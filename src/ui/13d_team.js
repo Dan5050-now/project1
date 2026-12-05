@@ -149,7 +149,8 @@ function drawTeam(){
     .sort((a, b) => String(a.role_name || "").localeCompare(String(b.role_name || ""))
       || String((M.people[a.person_id] || {}).person_name || a.person_id || "")
            .localeCompare(String((M.people[b.person_id] || {}).person_name || b.person_id || "")));
-  const people = Object.keys(M.people).sort((a, b) =>
+  // R-84: the people this user may put on a project - a Manager's own team.
+  const people = Object.keys(M.people).filter(s => seePerson(s)).sort((a, b) =>
     String(M.people[a].person_name || a).localeCompare(String(M.people[b].person_name || b)));
   const load = Object.fromEntries(people.map(s => [s, teamLoad(s, ks)]));
   const roles = suggestionsFor("Assignment", "role_name", {project_id: pid});
@@ -228,6 +229,12 @@ function drawTeam(){
     </div>`;
   for (const [id, v] of form) if (v !== null && el(id)) el(id).value = v;
   TEAM_DRAWN = pid;
+  /* R-84: a project this user does not manage is read here, not changed. */
+  if (!manageProject(pid)){
+    for (const f of el("teamBody").querySelectorAll("input, select, textarea")) f.disabled = true;
+    el("teamBody").querySelector(".tmadd")?.remove();
+  }
+  accessDom(el("teamdlg"));
 }
 
 /** One field of one assignment, changed - the edit path of applyEdit(), without a cell. */
@@ -250,6 +257,7 @@ function teamField(f){
 
 function teamSet(r, col, v){
   TEAM_DEL = null;                  // another change: a Remove half-asked is asked afresh
+  if (!mayEditRow("Assignment", r)){ teamSay("bad", `Not yours to change. ${accWhy()}`); return false; }
   const before = r[col];
   const same = (before instanceof Date && v instanceof Date) ? +before === +v : before === v;
   if (same) return true;
@@ -278,6 +286,7 @@ function teamSet(r, col, v){
 function teamAdd(){
   TEAM_DEL = null;
   const M = S.model, pid = TEAM;
+  if (!manageProject(pid)) return teamSay("bad", `Not yours to change. ${accWhy()}`);
   const person = el("tmP").value, role = el("tmR").value;
   if (!person) return teamSay("bad", "Choose who to add.");
   if (!role) return teamSay("bad", "Choose their role.");
@@ -334,6 +343,7 @@ function teamRemove(rowNum){
   const M = S.model;
   const r = (M.raw.Assignment || []).find(x => x.__row === rowNum);
   if (!r) return;
+  if (!mayEditRow("Assignment", r)) return teamSay("bad", `Not yours to change. ${accWhy()}`);
   const aid = r.assignment_id;
   const own = (s, x) => s !== "MonthlyEstimate" || String(x.scope || "").toLowerCase() === "assignment";
   const held = aid ? REFS.assignment_id.map(([s, c]) =>

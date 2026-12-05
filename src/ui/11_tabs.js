@@ -218,7 +218,11 @@ function renderProjTab(){
       <div class="phead"><h2>Projects</h2>
         <span class="scope k">${rows.length} in the current filter</span></div>
       <p class="cap">Every field is editable — click a cell and type. Clicking a row also selects it,
-        which drives the panels below. <strong>+ row</strong> inserts directly below that row.</p>
+        which drives the panels below. <strong>+ row</strong> inserts directly below that row.
+        A project whose people commit less than its standard asks, or that has nobody, is
+        named in <strong>Resource issues</strong> above the table — click it for the months
+        and the roles.</p>
+      ${resStrip(pids)}
       ${filterTable("Project", rows, cols, "project_id", pid)}</div>
     <div id="projDetail">${projDetail(pid)}</div>`;
 }
@@ -315,6 +319,7 @@ function projDetail(pid){
   const derived = per.some(p => p.__derived);
   return `<div class="panel" data-panel="proj-timeline">
       <div class="phead"><h2>Project timeline — ${esc(pr.project_name)}</h2>
+        ${resBadge(pid)}
         <span class="scope k">${per.length} period(s) &#183; ${msAll.length} milestone(s)</span></div>
       <p class="cap">The same run-chart as the Overall tab, for this project alone: one band per
         period, in the default colour from <strong>Period colours</strong> (General
@@ -1180,7 +1185,7 @@ function renderGenTab(){
 
 const TAB_RENDER = {"t-overall":renderOverall, "t-proj":renderProjTab,
                     "t-pers":renderPersTab, "t-gen":renderGenTab,
-                    "t-issues":renderIssuesTab};
+                    "t-issues":renderIssuesTab, "t-users":renderUsersTab};
 const ALL_TABS = Object.keys(TAB_RENDER);
 
 /** Draw one pane, and remember that it now matches the model. */
@@ -1226,9 +1231,12 @@ function foldAbout(root){
 function renderTab(id){
   const fn = TAB_RENDER[id];
   if (!fn) return;
+  // R-84: a plan that is not open to this user draws nothing of itself.
+  if (S.acc && S.acc.locked){ el(id).innerHTML = ""; S.stale.delete(id); return; }
   measureRoom();                    // the width the charts will have (R-67)
   fn();
   foldAbout(el(id));                // the explanations to the foot, folded (R-72)
+  accessDom(el(id));                // and what this user may not change, turned off (R-84)
   /* A section that had the whole screen has just been replaced along with everything
      else in its pane, so the state is put back on the panel that now carries its name -
      and every full-screen button is labelled for the state it is in. Here rather than at

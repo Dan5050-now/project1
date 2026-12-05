@@ -49,7 +49,7 @@ import prap_io  # noqa: E402
 
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
+FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.19.xlsx"
 OLD = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.17.xlsx"   # schema 18
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="prap_r79_"))
 
@@ -320,9 +320,10 @@ with sync_playwright() as p:
     sheet = [list(r) for r in wb["PersonPeriodWeightAll"].iter_rows(values_only=True)]
     schema = [r[1] for r in wb["Config"].iter_rows(values_only=True) if r[0] == "schema_version"]
     check(sheet[0] == ["person_id", "period_start", "period_end", "multiply_by", "set_to", "reason"]
-          and len(sheet) == 3 and str(schema[0]) == "19"
+          and len(sheet) == 3 and str(schema[0]) == str(pg.evaluate("SCHEMA_EXPECTED"))
           and wb.sheetnames.index("PersonPeriodWeightAll") == wb.sheetnames.index("PersonPeriodWeight") + 1,
-          "EXPORTED as its own sheet, beside PersonPeriodWeight, in a schema-19 workbook",
+          "EXPORTED as its own sheet, beside PersonPeriodWeight, in a workbook of the current "
+          "schema (19 when it was added)",
           f"{len(sheet) - 1} rows")
     app_pm = pg.evaluate("() => Object.fromEntries([...S.calc.persMonth])")
     load(pg, out)

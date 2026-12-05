@@ -118,6 +118,17 @@ const fkey = f => f.rule + "\u0000" + f.msg;
 
 function saveEdits(){
   if (!S.pending.length) return;
+  /* R-84: nothing outside the rights in force is saved, whatever put it there; and a save
+     that changes who controls the plan is asked about first. */
+  const denied = accessViolations();
+  if (denied.length){
+    showBanner("bad", `Save refused — ${denied.length} change${denied.length === 1 ? " is" : "s are"} `
+      + `not yours to make: ${denied.slice(0, 4).join("; ")}${denied.length > 4 ? "; …" : ""}. `
+      + `${accWhy()} Leave without change, or undo those.`);
+    return;
+  }
+  const qs = accessSaveQuestions();
+  if (qs.length && !confirm(qs.join("\n\n") + "\n\nSave anyway?")) return;
   // Before the check, so that what is validated is what will be kept; put back with the
   // drafts if the save is refused or the user goes back.
   const derived = deriveFromChildren();
@@ -165,6 +176,7 @@ function saveEdits(){
 /** The save itself, once it is going ahead. Separated from the decision so that the
  *  confirmation can call it later without repeating any of the checks. */
 function commitSave(derived, accepted, soon){
+  accessGrantNew();                     // a Manager's new project is theirs (R-84)
   rebuild(true);
   renderKeepingTab();
   /* Into the accumulated record BEFORE the pending list is emptied, and after the
@@ -182,6 +194,19 @@ function commitSave(derived, accepted, soon){
   S.pending = [];
   S.snapshot = null;
   S.baseFindings = (S.model.findings || []).slice();
+  /* The rights saved are the rights in force from now (R-84) - and a change to them redraws
+     the page as the new rights show it, the lock included. */
+  const accWas = JSON.stringify(S.acc && [S.acc.on, S.acc.role, S.acc.locked, S.acc.team,
+    [...S.acc.projSee], [...S.acc.persSee]]);
+  refreshAccess();
+  if (accWas !== JSON.stringify(S.acc && [S.acc.on, S.acc.role, S.acc.locked, S.acc.team,
+      [...S.acc.projSee], [...S.acc.persSee]])){
+    fillFilters();
+    el("tabs").hidden = el("filterbar").hidden = !!S.acc.locked;
+    el("expMenu").classList.toggle("off", !accFull());
+    el("exportBtn").setAttribute("aria-disabled", String(!accFull()));
+    renderKeepingTab();
+  }
   archiveAudit("save");
   renderDirty();
   showBanner(accepted.length ? "warn" : "",
@@ -289,7 +314,7 @@ function discardEdits(){
 
 function renderDirty(){
   const n = S.pending.length, bar = el("editbar");
-  bar.hidden = !S.model;
+  bar.hidden = !S.model || !!(S.acc && S.acc.locked);     // nothing to save behind the lock (R-84)
   bar.classList.toggle("dirty", n > 0);
   el("saveBtn").disabled = el("discardBtn").disabled = el("chgBtn").disabled = (n === 0);
   cardSaveState();                              // the card's own Save (R-69)
@@ -324,6 +349,15 @@ function applyEdit(sheet, rowNum, col, raw, tdEl){
   const M = S.model;
   const target = M.raw[sheet].find(r => r.__row === rowNum);
   if (!target) return;
+  /* R-84: a cell this user may not change is not changed - whatever made it typeable. The
+     cell gets its value back and says why; the page normally never offers it (accessDom). */
+  if (!mayEditCell(sheet, target, proxyFor(sheet, col) ? proxyFor(sheet, col).into : col)){
+    const px0 = proxyFor(sheet, col);
+    tdEl.textContent = px0 ? (px0.show(target) ?? "")
+      : target[col] instanceof Date ? ymd(target[col]) : (target[col] ?? "");
+    flashBad(tdEl, `Not yours to change. ${accWhy()}`);
+    return;
+  }
 
   /* estimation_type has ONE way in, and it is not this cell (REQ-CAL-18).
      Typing 'manual' here would set the flag without copying a single month across, so
@@ -404,6 +438,14 @@ function applyEdit(sheet, rowNum, col, raw, tdEl){
                                      from:before, to:v, n:hits.length});
   }
   target[col] = v;
+  /* R-84: the row must still be this user's afterwards - an assignment re-pointed at a
+     project its Manager does not manage would be a change made where they have no rights. */
+  if (!mayEditRow(sheet, target)){
+    target[col] = before;
+    flashBad(tdEl, `${v} is not yours to put this under. ${accWhy()}`);
+    tdEl.textContent = before instanceof Date ? ymd(before) : (before ?? "");
+    return;
+  }
   /* Renaming the identifier of the row that is selected moves the selection with it,
      or the next render would look for an identifier that no longer exists and fall
      back to the first row in the list (R-56). */
@@ -471,6 +513,7 @@ function matrixCreate(td){
   const text = td.textContent.trim();
   if (text === "") return;
   const sheet = td.dataset.mknew, col = td.dataset.col;
+  if (accDeny(accFull())){ td.textContent = ""; return; }     // General assumptions: an App admin's
   let keys;
   try { keys = JSON.parse(td.dataset.keys); } catch (_){ return; }
   const n = num(text);
@@ -549,6 +592,7 @@ function mxDialog(){
 function openMxAdd(id, what){
   const D = MX_DEF[id], M = S.model;
   if (!D || !M) return;
+  if (accDeny(accFull())) return;                              // R-84
   const d = mxDialog(), clin = D.kind === "clinical";
   const opts = vals => vals.map(v => `<option value="${att(v)}">${esc(v)}</option>`).join("");
   let form;
@@ -731,10 +775,17 @@ function deleteRow(sheet, rowNum){
   if (i < 0) return;
   const r = rows[i];
   const key = KEY_COL[sheet], val = r[key];
+  if (accDeny(mayEditRow(sheet, r))) return;          // R-84
+  /* R-84: removing a person who is a user is an App admin's - it removes a user. */
+  if (sheet === "Person" && !accFull() && (userKey(r.user_id) || appRoleOf(r))){
+    showBanner("bad", `${val} is a user of the application; only an App admin removes a user.`);
+    return;
+  }
 
   if (OWNER[key] === sheet && val && REFS[key]){
     const by = {};
     for (const [s2, c2] of REFS[key]){
+      if (GRANT_SHEETS.has(s2)) continue;             // access goes with what it is to (R-84)
       const n = M.raw[s2].filter(x => x[c2] === val).length;
       if (n) by[s2] = n;
     }
@@ -757,6 +808,18 @@ function deleteRow(sheet, rowNum){
   for (const k of [...S.editedCells]) if (k.startsWith(`${sheet}|${rowNum}|`)) S.editedCells.delete(k);
   S.pending.push({at:new Date(), sheet, row:rowNum, col:"(deleted row)",
                   from:val ?? "(blank row)", to:null});
+  // The access granted to a deleted project or person goes with it, in the same change (R-84).
+  if (OWNER[key] === sheet && val && REFS[key])
+    for (const [s2, c2] of REFS[key]){
+      if (!GRANT_SHEETS.has(s2)) continue;
+      const g = M.raw[s2];
+      for (let j = g.length - 1; j >= 0; j--){
+        if (g[j][c2] !== val) continue;
+        S.pending.push({at:new Date(), sheet:s2, row:g[j].__row, col:"(deleted row)",
+                        from:g[j].project_id ?? val, to:null});
+        g.splice(j, 1);
+      }
+    }
   rebuild(true);
   renderKeepingTab();
   showBanner("", `Deleted ${val ? `${val} from ${sheet}` : `a blank row from ${sheet}`}. `

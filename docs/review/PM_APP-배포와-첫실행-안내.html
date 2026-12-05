@@ -128,7 +128,7 @@
 <div class="wrap">
 
 <header>
-  <p class="kicker">PM_APP 1.55 · Windows</p>
+  <p class="kicker">PM_APP 1.56 · Windows</p>
   <h1>PM_APP 배포와 첫 실행</h1>
   <p class="dek">어느 PC에 어떤 폴더를 두고, 어떤 순서로 실행하는지. <strong>사용자 PC에는 아무것도 설치하지 않습니다</strong> — 파이썬이 없는 PC도 포함해서입니다.</p>
   <dl class="facts">
@@ -138,6 +138,13 @@
     <div><dt>사용자 1인 소요</dt><dd>2~3분</dd></div>
   </dl>
 </header>
+
+<div class="note"><span class="lbl">1.56에서 달라진 것</span>
+<p><strong>사용자 이름은 이제 윈도우 로그인 계정이며, 앱 안에서 바꿀 수 없습니다.</strong> 처음 실행할 때 이름과 부서를 묻던 창과 Help 메뉴의 <em>Change who you are</em> 가 없어졌습니다. 앱이 윈도우 계정을 직접 읽고, 변경 기록 · 검토 확인 · Accept 가 모두 <em>"계획서의 이름 (윈도우 계정)"</em> — 예: <strong>Kim S. (kim.s)</strong> — 으로 남습니다. 검토 창의 'Manager' 칸도 입력란이 아니라 로그인한 사람으로 고정됩니다.</p>
+<p><strong>새 <em>Users</em> 탭에서 사용자와 권한을 관리합니다.</strong> 사용자는 Source data (person) 의 사람 행 그대로이며, 다음 정보가 추가되었습니다: User ID(윈도우 계정), Team(General assumptions 의 <code>team_name</code> 목록에 있는 값만), Team role(<code>team_role</code> 목록 또는 직접 입력), 팀 합류일 · 팀 이탈일, Activation(Active / Inactivated), App role, All projects. 역할은 세 가지입니다 — <strong>App admin</strong>(모든 권한, 사용자와 General assumptions 포함), <strong>Manager</strong>(App admin 이 지정한 과제 — All projects 이면 모든 과제와 새 과제 생성 — 와 자기 팀 사람만), <strong>Member (read-only)</strong>(배정된 과제만 읽기). <strong>활성 App admin 이 한 명도 없으면 권한 통제가 없습니다</strong> — 누구나 모든 것을 할 수 있고, Users 탭의 <em>Make me the App admin</em> 으로 첫 관리자를 등록하면 저장 후부터 통제가 시작됩니다. 권한은 마지막으로 저장된 상태 기준이며, 계획에 등록되지 않은 계정 · 비활성 사용자 · 역할 없는 사용자에게는 계획 내용이 보이지 않습니다. 브라우저(PRAP.html)는 윈도우 계정을 알 수 없어서, 통제가 켜진 계획은 데스크톱 앱(PM_APP)으로만 열립니다.</p>
+<p><strong>과제 이름 옆에 'No assignment' / 'Insufficient assignment' 버튼이 표시됩니다.</strong> 사람이 아무도 없거나(빨강), 역할별로 표준 대비 투입이 모자라는(주황) 과제입니다 — Source data (project) 의 Projects 표 위, 과제 타임라인 제목 옆, 과제 카드, Overall 의 Resource by project 에 나옵니다. 누르면 역할 · 기간 · 필요 FTE · 배정 FTE · 부족분을 표로 보여 주고, 과제 담당 Manager 가 Confirmed / Accepted 로 기록하면 부족분이 달라질 때까지 다시 표시되지 않습니다.</p>
+<p><strong>기간(Horizon)은 이번 달의 1년 전부터 2년 뒤까지로 열립니다</strong>(예: 2026년 12월이면 2025-12 ~ 2028-12). <em>Reset filters</em> 도 이 기간으로 돌아갑니다.</p>
+</div>
 
 <div class="note"><span class="lbl">1.55에서 달라진 것</span>
 <p><strong>기간(Periods)이 실제로 겹치지 않는데 'periods overlap' 으로 저장이 거부되던 문제를 고쳤습니다.</strong> 기간을 확인할 때 날짜가 아니라 각 기간의 순서 번호(Order, period_seq)대로 앞뒤를 비교했기 때문입니다. 나중에 추가한 기간은 날짜와 관계없이 다음 번호를 받으므로, 예를 들어 Conduct (final) 을 마지막에 추가하면 After Close-out (final) 뒤에 있는 것으로 비교되어 겹친다고 나왔습니다. 이제는 날짜 순서로 비교합니다. 실제로 겹치거나 비는 날이 있으면 지금처럼 알려 주되, 어느 두 기간 사이인지 날짜와 함께 적습니다. 계산(숫자)은 원래 날짜를 기준으로 했으므로 바뀌는 숫자는 없습니다.</p>
@@ -346,7 +353,7 @@
   <li><div>
     <b>런타임을 앱 폴더에 넣고 압축본 만들기</b>
     <pre><code>python tools\bundle_runtime.py python-3.13.15-embed-amd64.zip --zip</code></pre>
-    <p><code>dist\PM_APP_python_v1.55_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
+    <p><code>dist\PM_APP_python_v1.56_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
     <p><strong>파이썬 압축을 푸는 일은 여기서 끝납니다.</strong> 이 명령이 1번에서 받은 zip 을 앱 폴더 안 <code>runtime\</code> 으로 풀어 넣고, 그 상태를 통째로 다시 압축합니다. 사용자 PC에서는 파이썬을 다시 풀 일이 없습니다.</p>
     <div class="note stop"><span class="lbl">이 순서를 반드시 지키십시오</span>
     <p><code>build_python_app.py --zip</code> 으로 압축하지 마십시오. 그 명령은 <strong>먼저 다시 빌드</strong>하는데, 다시 빌드하면 앱 폴더가 비워지면서 <strong>런타임도 함께 지워집니다.</strong> 그렇게 만든 압축본에는 런타임이 없고, 아무 경고도 없습니다.</p>
@@ -381,7 +388,7 @@
 <ol class="steps">
   <li><div>
     <b>압축본을 내 PC로 복사</b>
-    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.55_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
+    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.56_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
   </div></li>
 
   <li><div>
@@ -413,7 +420,7 @@
   <li><div>
     <b>PM_APP.cmd 더블클릭</b>
     <p>검은 창이 뜨고 브라우저가 열립니다. 창에는 이렇게 나옵니다.</p>
-    <pre class="out"><code>  version      1.55
+    <pre class="out"><code>  version      1.56
   application  C:\Users\...\Documents\PM_APP
   your data    C:\Users\...\Documents\PM_APP\data\users\&lt;내계정&gt;
   chosen by    3 - writable data\ beside the application
@@ -421,7 +428,7 @@
     <p><code>your data</code> 가 <strong>내 계획서가 저장되는 곳</strong>이고, <code>chosen by</code> 는 <strong>앱이 왜 그곳을 골랐는지</strong>입니다. 나중에 문제가 생기면 이 두 줄이 답을 갖고 있습니다.</p>
     <div class="note"><span class="lbl">검은 창은 닫지 마십시오</span>
     <p>그 창이 프로그램 본체입니다. <strong>닫으면 앱이 멈춥니다</strong> — 그것이 정상적인 종료 방법이기도 합니다. 브라우저 탭만 닫아도 몇 초 뒤 함께 멈춥니다. 새로고침은 괜찮습니다.</p></div>
-    <p>처음 한 번 <strong>이름과 부서</strong>를 묻습니다. 이것은 동료가 <em>"누가 편집 중인지"</em> 볼 때 쓰는 이름입니다.</p>
+    <p>이름을 묻지 않습니다. 앱이 <strong>윈도우 로그인 계정</strong>을 읽어 그것으로 기록합니다(1.56). 계획서에 내 계정이 사용자로 등록되어 있으면 위쪽 막대에 <em>"내 이름 (계정)"</em> 이 표시됩니다.</p>
   </div></li>
 
   <li><div>
@@ -485,8 +492,8 @@
 </div>
 
 <div class="note warn">
-  <span class="lbl">알아 두실 것 — 이름은 신원 확인이 아닙니다</span>
-  <p>처음에 입력하는 이름과 부서는 <strong>동료에게 보여 주기 위한 것</strong>이지 로그인이 아닙니다. 누가 무엇을 했는지에 대한 증거로 쓰지 마십시오. 파일이 저장되는 폴더는 이름이 아니라 <strong>윈도우 계정</strong> 기준으로 나뉩니다.</p>
+  <span class="lbl">알아 두실 것 — 이름과 권한</span>
+  <p>1.56부터 이름은 <strong>윈도우 계정</strong>이고 앱 안에서 바꿀 수 없습니다. 권한(Users 탭)은 <strong>앱이 지키는 규칙</strong>입니다 — 공유 폴더를 읽을 수 있는 사람은 엑셀로 파일을 열 수 있으므로, 파일 자체는 <strong>공유 폴더 권한</strong>으로 보호하십시오. 파일이 저장되는 폴더도 윈도우 계정 기준으로 나뉩니다.</p>
 </div>
 
 <div class="note">
@@ -546,7 +553,7 @@
 <p><strong>폴더를 지우면 끝입니다.</strong> 레지스트리에 남는 것도, PATH에 더해진 것도, 시작 프로그램에 등록된 것도 없습니다. 공유 폴더의 계획서는 그대로 남습니다.</p>
 
 <footer>
-  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.55 를 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
+  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.56 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
 </footer>
 
 </div>

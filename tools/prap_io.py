@@ -70,6 +70,7 @@ NUM_COLS = {
     "Assignment": {"person_weight"},
     "PersonPeriodWeight": {"weight_override"},
     "PersonPeriodWeightAll": {"multiply_by", "set_to"},
+    "ProjectAccess": set(),
     "MonthlyEstimate": {"fte"},
     "PeriodHighlight": set(),
     "PeriodRule": {"start_offset_days", "end_offset_days"},
@@ -79,7 +80,25 @@ NUM_COLS = {
 # Sheets a later schema added; a file written before one has none of what it holds,
 # which is a complete plan. Mirrors LATER_SHEETS in src/core/03_parse.js.
 LATER_SHEETS = {"MonthlyEstimate": 9, "PeriodHighlight": 15, "IssueReview": 16,
-                "PeriodRule": 17, "PersonPeriodWeightAll": 19}
+                "PeriodRule": 17, "PersonPeriodWeightAll": 19, "ProjectAccess": 20}
+
+# R-84: the roles and states a user can have - fixed by the application, matched without
+# regard to case or surrounding spaces. Mirrors APP_ROLES / USER_STATUSES in
+# src/core/05_model.js.
+APP_ROLES = ["App admin", "Manager", "Member (read-only)"]
+USER_STATUSES = ["Active", "Inactivated"]
+
+
+def canon_of(values, v):
+    """'' for blank, the canonical spelling for a match, None for anything else."""
+    if v is None or str(v).strip() == "":
+        return ""
+    t = str(v).strip().lower()
+    return next((x for x in values if x.lower() == t), None)
+
+
+def user_key(v):
+    return "" if v is None else str(v).strip().lower()
 class _ClinicalTypes:
     """Which project types are clinical trials.
 
@@ -639,7 +658,7 @@ class Model:
                     ("under_allocation_min_months", 3,
                      "months below the floor before a run is reported"),
                     ("fte_hours_per_month", 160, "hours equal to 1.00 FTE"),
-                    ("default_horizon_months", 24, "months shown when the dashboard opens"),
+                    ("default_horizon_months", 24, "months shown after the current month when the dashboard opens"),
                     ("capacity_unit", "FTE", "the display unit"),
                     ("split_shared_role_fte", 1,
                      "whether a shared role's factor is divided (REQ-CAL-14)"),
@@ -1250,6 +1269,78 @@ def validate(M):
                   f"{sid}: capacity {cap:.2f} FTE is below the under-allocation floor of "
                   f"{M.UNDER:.2f}.")
 
+    # R-84 (schema 20): the people who use the plan. V-43 a team off the team_name list
+    # (must - the team decides whose people a Manager sees); V-44 one sign-in on two
+    # people, or a role / activation / all-projects value that is none of the ones there
+    # are (errors), and a role with no sign-in, a sign-in with no role, all projects on a
+    # non-Manager (warnings); V-05 left the team before joining it. Mirrors
+    # core/05_model.js, rule for rule.
+    teams = [str(v).strip() for v in M.lists.get("team_name", []) if v is not None]
+    team_set = set(teams)
+    sign_ins = defaultdict(list)
+    for sid, p in M.people.items():
+        tn = "" if p.get("team_name") is None else str(p["team_name"]).strip()
+        if tn and tn not in team_set:
+            M.add("error", "V-43", "Person", p["__row"],
+                  f"{sid}: team '{tn}' is not on the team_name list.")
+        tj, tl = p.get("team_joined"), p.get("team_left")
+        if isinstance(tj, date) and isinstance(tl, date) and tl < tj:
+            M.add("error", "V-05", "Person", p["__row"],
+                  f"{sid}: left the team ({tl}) before joining it ({tj}).")
+        uk = user_key(p.get("user_id"))
+        if uk:
+            sign_ins[uk].append(sid)
+        role = canon_of(APP_ROLES, p.get("app_role"))
+        st = canon_of(USER_STATUSES, p.get("user_status"))
+        al = canon_of(["Yes", "No"], p.get("all_projects"))
+        if role is None:
+            M.add("error", "V-44", "Person", p["__row"],
+                  f"{sid}: app role '{p.get('app_role')}' is not one there is.")
+        if st is None:
+            M.add("error", "V-44", "Person", p["__row"],
+                  f"{sid}: activation '{p.get('user_status')}' is neither Active nor Inactivated.")
+        if al is None:
+            M.add("error", "V-44", "Person", p["__row"],
+                  f"{sid}: all_projects '{p.get('all_projects')}' is neither Yes nor No.")
+        if not uk and (role or st or al == "Yes"):
+            M.add("warning", "V-44", "Person", p["__row"],
+                  f"{sid}: a role or status but no user ID - it gives nobody anything.")
+        elif uk and role == "":
+            M.add("warning", "V-44", "Person", p["__row"],
+                  f"{sid}: user ID {str(p['user_id']).strip()} has no app role.")
+        if al == "Yes" and role and role != "Manager":
+            M.add("warning", "V-44", "Person", p["__row"],
+                  f"{sid}: all projects is set, but only a Manager uses it.")
+    for uk, sids in sign_ins.items():
+        for sid in sids[1:]:
+            M.add("error", "V-44", "Person", M.people[sid]["__row"],
+                  f"{sid}: user ID '{str(M.people[sid]['user_id']).strip()}' is also "
+                  f"{sids[0]}'s - one Windows sign-in can only be one person.")
+    # V-45: a grant must name a project and a person of this plan.
+    seen = set()
+    for g in M.raw.get("ProjectAccess", []) or []:
+        pid, sid, row = g.get("project_id"), g.get("person_id"), g.get("__row", "")
+        if not pid and not sid:
+            continue
+        if not pid or pid not in M.projects:
+            M.add("error", "V-45", "ProjectAccess", row,
+                  f"Access to {pid or '(no project)'} for {sid or '(nobody)'}: not a project "
+                  f"in this plan, so it grants nothing.")
+            continue
+        if not sid or sid not in M.people:
+            M.add("error", "V-45", "ProjectAccess", row,
+                  f"Access to {pid} for {sid or '(nobody)'}: not a person in this plan.")
+            continue
+        if (pid, sid) in seen:
+            M.add("warning", "V-45", "ProjectAccess", row,
+                  f"Access to {pid} for {sid} is given twice; once is enough.")
+            continue
+        seen.add((pid, sid))
+        pe = M.people[sid]
+        if not user_key(pe.get("user_id")) or not canon_of(APP_ROLES, pe.get("app_role")):
+            M.add("warning", "V-45", "ProjectAccess", row,
+                  f"Access to {pid} for {sid}: not a user yet, so it does nothing until they are.")
+
     # V-23 is NOT raised here. It is raised by calculate() - see report_gaps - keyed on
     # the composition the lookup actually used and only for the person-months that
     # actually made it, so it reports what the arithmetic had to guess at rather than
@@ -1529,17 +1620,90 @@ def calculate(M):
                               "total": total_cents / CENTS, "peak": peak_cents / CENTS,
                               "peak_month": peak_month, "first_month": first_month})
 
+    # R-84: what the people on a project are COMMITTED to against what its standard asks,
+    # role by role - projShort in core/06_calculate.js, whose arithmetic this follows to
+    # the hundredth. The month's demand is divided between the roles by their factors (an
+    # unstaffed role's share moved to the role covering it, REQ-CAL-16); each role's
+    # people commit weight x capacity x the part of the month they are on it; a role
+    # short by RES_TOL or more is short by the difference. Read here by the reviews of
+    # kind 'insufficient' (V-40); the application's Insufficient assignment button
+    # shows it from this month on.
+    proj_short = {}
+    by_project = defaultdict(list)
+    for a in M.assignments:
+        if a.get("__new") or a.get("__bad") or a.get("person_id") not in M.people:
+            continue
+        by_project[a.get("project_id")].append(a)
+    res_tol = to_cents(RES_TOL)
+    for pid, proj in (M.projects or {}).items():
+        if proj.get("__bad") or proj.get("__new"):
+            continue
+        if not (M.periods or {}).get(pid):
+            continue
+        type_roles = M.rf_roles.get(proj.get("project_type")) or set()
+        mine = by_project.get(pid, [])
+        for k, d_cents in project_demand(pid, proj):
+            d = d_cents / CENTS
+            y, mm = k // 12, k % 12 + 1
+            seg = period_at(pid, y, mm)
+            pn = seg.get("period_name") if seg else None
+            rf = {}
+            if pn:
+                for r in type_roles:
+                    f = _as_num(std_factor(M, proj, pn, r))
+                    if f is not None and f > 0:
+                        rf[r] = f
+            total = sum(rf.values())
+            have, who = {}, defaultdict(set)
+            for a in mine:
+                s_, e_ = assignment_window(M, proj, a)
+                if not s_ or not e_:
+                    continue
+                cov = coverage(y, mm, s_, e_)
+                if cov <= 0:
+                    continue
+                cap = _as_num((M.people.get(a.get("person_id")) or {}).get("capacity_fte"))
+                v = (person_weight(a, y, mm) or 0.0) * (1.0 if cap is None else cap) * cov
+                r = "" if a.get("role_name") is None else str(a.get("role_name"))
+                have[r] = have.get(r, 0.0) + v
+                who[r].add(a["person_id"])
+            need = {}
+            if total > 0:
+                need.update(rf)
+                if M.ABSORB:
+                    for r in rf:
+                        if not sharers.get((pid, r, k)):
+                            continue
+                        for ab in absorbed_into(M, proj, pn, r):
+                            if ab not in rf or sharers.get((pid, ab, k)):
+                                continue
+                            need[r] += rf[ab]
+                            need[ab] -= rf[ab]
+            else:
+                need[""] = 1.0
+            den = total if total > 0 else 1.0
+            committed = sum(have.values())
+            short = 0
+            for r in set(need) | set(have):
+                req = to_cents(d * need.get(r, 0.0) / den)
+                got = to_cents(committed if r == "" else have.get(r, 0.0))
+                lack = max(0, req - got)
+                short += lack if lack >= res_tol else 0
+            if short > 0:
+                proj_short[(pid, k)] = {"demand": d, "committed": to_cents(committed) / CENTS,
+                                        "short": short / CENTS, "nobody": not have}
+
     report_gaps(M, gaps)
     report_demand_gap(M, proj_gap)
     report_unstaffed(M, unstaffed)
-    report_reviews(M, proj_gap, proj_unallocated)
+    report_reviews(M, proj_gap, proj_unallocated, proj_short)
     return {"proj_month": proj_month, "pers_month": pers_month, "pers_proj": pers_proj,
             "cell": cell, "gaps": gaps, "lines": lines, "proj_gap": proj_gap,
-            "proj_unallocated": proj_unallocated,
+            "proj_unallocated": proj_unallocated, "proj_short": proj_short,
             "lo": lo or 0, "hi": hi or 0}
 
 
-def report_reviews(M, proj_gap, proj_unallocated):
+def report_reviews(M, proj_gap, proj_unallocated, proj_short=None):
     """V-40 (R-62): a manager's review that no longer describes its month - the issue has
     gone, or its gap is not the gap that was reviewed. Mirrors reportReviews() in
     core/06_calculate.js, message for message."""
@@ -1557,6 +1721,10 @@ def report_reviews(M, proj_gap, proj_unallocated):
             u = proj_unallocated.get((pid, k))
             if u and u > 0.004:
                 now = -u
+        elif issue == "insufficient":         # R-84: see proj_short in calculate()
+            sh = (proj_short or {}).get((pid, k))
+            if sh and sh["short"] > 0.004:
+                now = -sh["short"]
         else:
             g = proj_gap.get((pid, k))
             if g and g["dir"] == issue:
@@ -1639,6 +1807,9 @@ def report_demand_gap(M, proj_gap):
 # The tie-break is part of the rule and not an implementation choice: two programs that
 # broke ties differently would differ by 0.01 and both believe themselves right.
 CENTS = 100
+# How far short of its share a role must be in a month to count as short (R-84) - RES_TOL
+# in core/06_calculate.js.
+RES_TOL = 0.05
 
 
 def to_cents(v):

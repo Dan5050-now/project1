@@ -442,11 +442,93 @@ function calculate(M){
       unstaffed.push({pid, months: months.length, total, peak, peakMonth, firstMonth});
   }
 
+  /* WHAT THE PEOPLE ON A PROJECT ARE COMMITTED TO, AGAINST WHAT ITS STANDARD ASKS (R-84).
+     A month's figures always add up to the standard - the people on it divide it, however
+     many they are and whatever their weights (REQ-CAL-19) - so nothing above can say that
+     a project is staffed too thinly: two people at 0.30 on a trial needing 2.60 FTE simply
+     come out at 1.30 each, over the ceiling, and the project itself looks complete. This
+     is that question, asked of the plan as written. The standard's demand for the month is
+     divided between the roles by their role factors - an unstaffed role's share moved to
+     the role that covers it, where one does (REQ-CAL-16) - and each role's people COMMIT
+     their weight x their capacity x the part of the month they are on it. A role whose
+     people commit less than its share is SHORT by the difference; nobody in it at all is
+     short by the whole share. Worked out for every month the project's plan asks for, so
+     a manager's review of a month (kind 'insufficient', V-40) can be checked against it;
+     the screens show the months from this one on. */
+  const projShort = new Map();          // project|month -> {demand, committed, short, nobody, roles}
+  const byProject = new Map();
+  for (const a of M.assignments){
+    if (a.__new || a.__bad || !M.people[a.person_id]) continue;
+    if (!byProject.has(a.project_id)) byProject.set(a.project_id, []);
+    byProject.get(a.project_id).push(a);
+  }
+  for (const [pid, proj] of Object.entries(M.projects || {})){
+    if (proj.__bad || proj.__new) continue;
+    if (!((M.periods && M.periods[pid]) || []).length) continue;
+    const typeRoles = [...((M.rfRoles || {})[proj.project_type] || [])];
+    const mine = byProject.get(pid) || [];
+    for (const [k, d] of projectDemand(pid, proj)){
+      const y = Math.floor(k / 12), m = k % 12;
+      const seg = periodAt(pid, y, m);
+      const pn = seg ? seg.period_name : null;
+      const rf = new Map();
+      if (pn) for (const r of typeRoles){
+        const f = num(stdFactor(M, proj, pn, r));
+        if (f > 0) rf.set(r, f);
+      }
+      const total = [...rf.values()].reduce((t, f) => t + f, 0);
+      const have = new Map(), who = new Map();
+      for (const a of mine){
+        const [s, e] = assignmentWindow(M, proj, a);
+        if (!s || !e) continue;
+        const cov = coverage(y, m, s, e);
+        if (cov <= 0) continue;
+        const cap = num((M.people[a.person_id] || {}).capacity_fte);
+        const v = (weightOf(a, y, m).w || 0) * (cap === null || cap === undefined ? 1 : cap) * cov;
+        const r = String(a.role_name ?? "");
+        have.set(r, (have.get(r) || 0) + v);
+        if (!who.has(r)) who.set(r, new Set());
+        who.get(r).add(a.person_id);
+      }
+      // Each role's share of the month; with no role factors at all, the project whole.
+      const need = new Map();
+      if (total > 0){
+        for (const [r, f] of rf) need.set(r, f);
+        if (M.ABSORB) for (const [r] of rf){
+          if (!staffed(pid, r, k)) continue;
+          for (const ab of absorbedInto(M, proj, pn, r)){
+            if (!rf.has(ab) || staffed(pid, ab, k)) continue;
+            need.set(r, need.get(r) + rf.get(ab));
+            need.set(ab, need.get(ab) - rf.get(ab));     // carried by the role covering it
+          }
+        }
+      } else need.set("", 1);
+      const den = total > 0 ? total : 1;
+      const roles = [];
+      let short = 0, committed = 0;
+      for (const v of have.values()) committed += v;
+      for (const r of new Set([...need.keys(), ...have.keys()])){
+        const req = fromCents(toCents(d * (need.get(r) || 0) / den));
+        const got = fromCents(toCents(r === "" ? committed : (have.get(r) || 0)));
+        // Under RES_TOL (0.05 FTE) a role is as good as covered: rounding, not staffing.
+        const lack = Math.max(0, toCents(req) - toCents(got));
+        const gap = fromCents(lack >= toCents(RES_TOL) ? lack : 0);
+        roles.push({role: r, need: req, have: got, short: gap, people: [...(who.get(r) || [])],
+                    carried: total > 0 && rf.has(r) && (need.get(r) || 0) <= 1e-12});
+        short = fromCents(toCents(short) + toCents(gap));
+      }
+      if (toCents(short) <= 0) continue;
+      projShort.set(pid + "|" + k, {demand: d, committed: fromCents(toCents(committed)), short,
+        nobody: !have.size, period: pn, roles: roles.sort((a, b) => b.short - a.short
+          || String(a.role).localeCompare(String(b.role)))});
+    }
+  }
+
   reportGaps(M, gaps);
   reportManual(M, lines);
   reportDemandGap(M, projGap);
   reportUnstaffed(M, unstaffed);
-  reportReviews(M, projGap, projUnallocated);
+  reportReviews(M, projGap, projUnallocated, projShort);
   /* periodAt is handed out for the SAME reason projPeriod is built from the lines: so a
      screen naming the period a month falls in cannot name a different one from the
      period the figure used. projPeriod answers it for every month that produced a
@@ -455,7 +537,7 @@ function calculate(M){
      and no line to read a period off. Two answers from one function rather than one
      answer and a second lookup that could drift from it. */
   return {projMonth, persMonth, persProj, projPers, cell, who, projPeriod, projGap,
-          projDemand, projUnallocated,
+          projDemand, projUnallocated, projShort,
           sharers, periodAt, shareCount, staffed, effectiveFactor, gaps, lines,
           lo:isFinite(lo)?lo:0, hi:isFinite(hi)?hi:0};
 }
@@ -527,6 +609,8 @@ function calculate(M){
 const CENTS = 100;
 const toCents = v => Math.round((v || 0) * CENTS);
 const fromCents = c => c / CENTS;
+/** How far short of its share a role must be in a month to count as short (R-84). */
+const RES_TOL = 0.05;
 
 /** Share `totalCents` hundredths among `items` in proportion to `weight`, exactly.
  *  Returns cents per item, summing to totalCents with no residue. */
@@ -719,22 +803,27 @@ function reportManual(M, lines){
  *  is not the gap that was reviewed. Information, never a warning: the review is kept as
  *  history, and the screen shows a changed one as needing a fresh look rather than closed.
  *  Worked out here, beside V-34 and V-36, because it compares against the same figures. */
-function reviewState(M, pid, mm, issue, projGap, projUnallocated){
+function reviewState(M, pid, mm, issue, projGap, projUnallocated, projShort){
   const k = (+mm.slice(0, 4)) * 12 + (+mm.slice(5, 7)) - 1, qk = pid + "|" + k;
   if (issue === "unstaffed"){
     const u = projUnallocated.get(qk);
     return u > 0.004 ? {gap: -u} : null;
   }
+  // R-84: the people on it commit less than the standard asks - see projShort.
+  if (issue === "insufficient"){
+    const s = projShort && projShort.get(qk);
+    return s && s.short > 0.004 ? {gap: -s.short} : null;
+  }
   const g = projGap.get(qk);
   return g && g.dir === issue ? {gap: g.gap} : null;
 }
-function reportReviews(M, projGap, projUnallocated){
+function reportReviews(M, projGap, projUnallocated, projShort){
   if (!M || !Array.isArray(M.findings)) return;
   for (let i = M.findings.length - 1; i >= 0; i--)
     if (M.findings[i].rule === "V-40") M.findings.splice(i, 1);
   for (const r of Object.values(M.reviews || {})){
     const mm = String(r.month).slice(0, 7), issue = String(r.issue).trim().toLowerCase();
-    const now = reviewState(M, r.project_id, mm, issue, projGap, projUnallocated);
+    const now = reviewState(M, r.project_id, mm, issue, projGap, projUnallocated, projShort);
     if (!now)
       M.findings.push({sev:"information", rule:"V-40", sheet:"IssueReview", row:r.__row,
         msg:`Project ${r.project_id}, ${mm}: reviewed as '${r.status}' when it was ${issue}, `

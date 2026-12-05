@@ -39,7 +39,7 @@ import prap_io  # noqa: E402
 
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.18.xlsx"
+FIX = ROOT / "templates" / "PRAP_SourceData_Dummy_10x10_v1.19.xlsx"
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="r83-"))
 PID = "PRJ-003"                      # a NewDrug CT trial in the fixture
 

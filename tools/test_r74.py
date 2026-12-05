@@ -41,7 +41,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 DEMO = (ROOT / "app" / "PRAP_Demo.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.26.xlsx"
+DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.27.xlsx"
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="prap_r74_"))
 # Text that is on the Overall tab and must not be on the timeline's print.
 OTHERS = ["Monthly resource trend", "Monthly demand by project", "Resource by project",

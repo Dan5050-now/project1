@@ -35,9 +35,9 @@ CONTRACT_VERSION = "1.0"
 
 # The current issue of each controlled document. check_consistency.py verifies the
 # files exist and that the versions agree with the application's provenance strip.
-PLAN = "PRAP_Development_Plan_v2.92.xlsx"
-SPEC = "PRAP_Programming_Specification_v1.61.xlsx"
-UIL = "PRAP_UI_Component_List_v2.26.xlsx"   # v1.0 until R-47: never moved when v2.0 was issued
+PLAN = "PRAP_Development_Plan_v2.93.xlsx"
+SPEC = "PRAP_Programming_Specification_v1.62.xlsx"
+UIL = "PRAP_UI_Component_List_v2.27.xlsx"   # v1.0 until R-47: never moved when v2.0 was issued
 TEMPLATE = f"PRAP_SourceData_Template_v{B.TEMPLATE_VERSION}.xlsx"
 DUMMY = f"PRAP_SourceData_Dummy_v{B.DUMMY_VERSION}.xlsx"
 DUMMY_SMALL = f"PRAP_SourceData_Dummy_10x10_v{B.DUMMY_SMALL_VERSION}.xlsx"
@@ -187,6 +187,14 @@ SHEET_ROLE = {
     "PersonPeriodWeightAll": {"role": "child", "key": ["person_id", "period_start"],
                               "fallback": "no row means each assignment keeps its own weight",
                               "parent": "Person"},
+    # Schema 20 (R-84). A project granted to a person who uses the application: the
+    # projects a Manager manages, and any a Member may read. Changes no figure - see
+    # ACCESS_CONTROL below and accessOf() in src/ui/13i_access.js.
+    "ProjectAccess": {"role": "child", "key": ["project_id", "person_id"],
+                      "fallback": "no row means the person reaches a project only through "
+                                  "an assignment - or every project, as an App admin or a "
+                                  "Manager with all_projects = Yes",
+                      "parent": "Project"},
     # Schema 9. The one sheet whose parent depends on a value IN the row: `scope` says
     # whether ref_id names a project or an assignment, so it is keyed on all three of
     # scope, ref_id and month and has no single parent sheet. A reading program must
@@ -205,6 +213,8 @@ FOREIGN_KEYS = [
     {"from": "PersonPeriodWeight.assignment_id", "to": "Assignment.assignment_id",
      "rule": "V-24"},
     {"from": "PersonPeriodWeightAll.person_id", "to": "Person.person_id", "rule": "V-42"},
+    {"from": "ProjectAccess.project_id", "to": "Project.project_id", "rule": "V-45"},
+    {"from": "ProjectAccess.person_id", "to": "Person.person_id", "rule": "V-45"},
 ]
 
 
@@ -300,6 +310,7 @@ def build(plan_path):
         "validation_rules": dict(sorted(rules.items())),
         "date_handling": DATE_HANDLING,
         "editing_contract": EDITING_CONTRACT,
+        "access_control": ACCESS_CONTROL,
         "interchange_format": INTERCHANGE,
         "agent_recipes": RECIPES,
         "verification": VERIFICATION,
@@ -307,6 +318,37 @@ def build(plan_path):
 
 
 # ------------------------------------------------------ narrative, in one place
+# R-84 (schema 20). What a program writing a plan needs to know about who may use it.
+ACCESS_CONTROL = {
+    "who": "The desktop application reads the Windows sign-in of the PC it runs on. A "
+           "Person row whose user_id equals it (without regard to case) is that user. "
+           "Nobody types who they are, and the name changes are recorded under is the "
+           "plan's person_name for the sign-in, with the sign-in beside it.",
+    "roles": {
+        "App admin": "Everything: every project and person, the user columns, "
+                     "ProjectAccess, and the General assumptions sheets (Lists, Config, "
+                     "PeriodFTEStandard, RoleFactor, PeriodHighlight, PeriodRule).",
+        "Manager": "The projects granted on ProjectAccess, or every project with "
+                   "all_projects = Yes (and then may create projects, each granted to them "
+                   "as it is saved); the people whose team_name is their own. Cannot change "
+                   "the user columns or team_name.",
+        "Member (read-only)": "Reads the projects they are assigned to or granted, and "
+                              "their own person; changes nothing.",
+    },
+    "no_control": "While no Person has a user_id, app_role 'App admin' and user_status "
+                  "Active (or blank), there is NO access control: anyone may do anything. "
+                  "A program that writes such a row into a plan turns control on.",
+    "locked": "While control is on, a sign-in with no Person row, an Inactivated user, a "
+              "user with no app_role, and any web browser (which cannot read the Windows "
+              "sign-in) see nothing of the plan.",
+    "values": {"app_role": ["App admin", "Manager", "Member (read-only)"],
+               "user_status": ["Active", "Inactivated"], "all_projects": ["Yes", "No"],
+               "team_name": "must be on the team_name value list (V-43)",
+               "team_role": "offered from the team_role value list; any text is accepted"},
+    "enforced": "By the application, at the screen and again at Save. The file itself is "
+                "protected by the permissions of the folder it is kept in.",
+}
+
 BLANK_START = {
     "load_a_file": "Drop a .xlsx workbook or a .prap.json file on the page. This is the "
                    "path for anything you produce.",

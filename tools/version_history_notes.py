@@ -134,9 +134,54 @@ ISSUE_NOTES = {
         "O-20 (every figure of the Overall tab and the project side in view) and A-09 (+ Row and + Column on the matrices) are new; O-10, O-18, P-10, S-12 and A-06 amended (R-82).",
     "PRAP_UI_Component_List_v2.26.xlsx":
         "O-15 and G-14 amended: Remove takes anybody off, rows of their own named first; V-32 under Still to come; period gaps and overlaps by date (R-83).",
+    "PRAP_SourceData_Template_v1.25.xlsx":
+        "Schema 20 (R-84): Person gains user_id, team_name, team_role, team_joined, team_left, user_status, app_role and all_projects; the new ProjectAccess sheet; value lists team_name and team_role, and issue_kind 'insufficient'. The team is held to its list in Excel too; app role, activation and all projects are in-cell lists.",
+    "PRAP_SourceData_Dummy_v1.27.xlsx":
+        "Schema 20 (R-84): every person in the team of their department (the first of each its Team leader), joined 2024-01-01, and nobody a user - so it opens with no access control. No figure moves.",
+    "PRAP_SourceData_Dummy_10x10_v1.19.xlsx":
+        "Schema 20 (R-84): every person in the team of their department (the first of each its Team leader), joined 2024-01-01, and nobody a user - so it opens with no access control. No figure moves.",
+    "PRAP_UI_Component_List_v2.27.xlsx":
+        "U-01 to U-06 (the Users tab, its users table, access and grants, the rights, the lock, who is signed in) and O-21 ('No assignment' / 'Insufficient assignment') are new; O-14 amended - the reviewer is who is signed in (R-84).",
 }
 
 RELEASES = {
+    "1.82": {
+        "change": "R-84",
+        "changed": ("Who is using the plan is the Windows sign-in, and it cannot be changed: the "
+                        "desktop application reads it from Windows - no sign-in card, no 'Change "
+                        "who you are' - and every change, review and acceptance is recorded under "
+                        "the plan's name for it with the sign-in beside it. A user is a person of "
+                        "the plan (schema 20: user ID, team from its list, team role, joined and "
+                        "left the team, Active or Inactivated, app role, all projects) and a new "
+                        "Users tab assigns, grants, revokes and details the rights: App admin - "
+                        "everything; Manager - their projects (or all of them, and the right to "
+                        "create them) and their own team's people; Member - reads their projects. "
+                        "With no active App admin there is no control at all. A project whose "
+                        "people commit less than its standard asks, or that nobody is on, carries "
+                        "a highlighted 'Insufficient assignment' or 'No assignment' button that "
+                        "opens a table of the roles and months short; a decision recorded there "
+                        "hides it until the shortfall moves. The horizon opens a year before "
+                        "this month and runs two years after it."),
+        "limited": ("Access is enforced by the application - on the page and again at Save - "
+                        "not by the file: whoever can read the shared folder can open the workbook "
+                        "with Excel, which is the folder permissions' to prevent. A web browser "
+                        "cannot read the Windows sign-in, so a plan with access control opens only "
+                        "in the desktop application; without control the browser still asks a name "
+                        "once. A Manager sees another team's people only as names on their own "
+                        "projects' teams, and a person of their team's work on other projects "
+                        "read-only. The rights in force are the saved ones: a change to a user "
+                        "takes effect at Save. Nothing in the calculation changes."),
+        "considered": ("A separate User sheet was weighed and left: a Manager's people are their "
+                           "TEAM's people, so the team has to be on the person, and the user is that "
+                           "person - so the user columns are on Person, and ProjectAccess holds only "
+                           "the grants. App roles are fixed in the code rather than a value list, "
+                           "because each is a set of rights the code grants. Hiding a Manager's "
+                           "other-team colleagues from their own projects' teams was weighed and "
+                           "left: the project's team is project information. The shortfall is "
+                           "measured as commitment (weight x capacity) against each role's share of "
+                           "the standard, because the figures themselves always add up to the "
+                           "standard and so cannot show it."),
+    },
     "1.81": {
         "change": "R-83",
         "changed": ("A project's periods are checked by their dates. Save was refused with "

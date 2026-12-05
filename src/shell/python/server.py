@@ -110,8 +110,15 @@ class App:
     # -------------------------------------------------------------- identity
 
     def identity(self):
-        return self.settings.get("identity") or {"name": PA.account_name(),
-                                                 "department": ""}
+        """Who is using this - as WINDOWS says, never as anybody typed it (R-84).
+
+        It used to be a name and a department somebody entered once and could change at
+        any time, kept in this machine's settings. Asked for from the field: nobody may
+        change the name their work is recorded under, so that nobody can hide what they
+        did. The account is the one thing on this machine the person using it cannot
+        restate; a name typed into settings by an older version is no longer read.
+        """
+        return {"name": PA.account_name(), "user": PA.user_name(), "department": ""}
 
     def save_settings(self):
         if self.data_dir:
@@ -295,17 +302,15 @@ def operations(app):
 
     # ---- identity -------------------------------------------------------
     def identity_get(_):
-        return app.settings.get("identity")
+        return app.identity()
 
     def identity_suggest(_):
-        return {"name": PA.account_name(), "department": ""}
+        return app.identity()
 
     def identity_set(b):
-        app.settings["identity"] = {
-            "name": str((b.get("identity") or {}).get("name") or "").strip(),
-            "department": str((b.get("identity") or {}).get("department") or "").strip()}
-        app.save_settings()
-        return app.settings["identity"]
+        # R-84: the name is the Windows account's. There is nothing to set, and a request
+        # to set one is refused rather than quietly ignored.
+        raise ValueError("The name is your Windows sign-in and cannot be changed here.")
 
     # ---- workspaces -----------------------------------------------------
     def ws_open(b):

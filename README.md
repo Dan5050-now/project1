@@ -209,7 +209,12 @@ and — for an issue no longer here — the one command that brings it back
 
 ### Desktop application (second product line)
 
-- `docs/PRAP_NewApp_Development_Plan_v1.19.xlsx` — **current.** Web plan R-79: **what you
+- `docs/PRAP_NewApp_Development_Plan_v1.20.xlsx` — **current.** Web plan R-84: **who is
+  using the application is the Windows sign-in, and it cannot be restated** — the server reads
+  it, there is no sign-in card and no *Change who you are*, a request to set a name is
+  refused, and the plan says who the sign-in is and what they may do (`NR-USR-01`..`04`,
+  `-08`, `-10`, `-11`).
+- `docs/PRAP_NewApp_Development_Plan_v1.19.xlsx` — superseded. Web plan R-79: **what you
   confirmed is saved before a hold can lapse** — while a window holds a team plan, changes
   confirmed with *Save changes* are saved into it after five minutes without input and when
   the window is hidden, so a session that times out has not taken confirmed work out of
@@ -224,10 +229,11 @@ and — for an issue no longer here — the one command that brings it back
   it and who is editing it now (`NR-IMP-10`).
 - `docs/PRAP_NewApp_Development_Plan_v1.17.xlsx` — superseded. A session that can no
   longer write the shared plan is offered to keep its version in its own folder (R-61).
-- `docs/PRAP_NewApp_Development_Plan_v1.16.xlsx` — superseded. Amends `NR-DEP-17`:
-  a page that has gone quiet no longer stops the application — only the close message
-  does (web plan R-58).
-- `docs/PRAP_NewApp_Specification_v1.11.xlsx` — **current specification.** Issued against
+- `docs/PRAP_NewApp_Specification_v1.12.xlsx` — **current specification.** Issued against
+  desktop plan v1.20: `identity()` is the Windows sign-in (`paths.user_name()`,
+  `account_name()`), `identity/set` refuses, the sign-in card and its menu item are gone, and
+  the saves and exports a Member or a Manager may not make.
+- `docs/PRAP_NewApp_Specification_v1.11.xlsx` — superseded specification. Issued against
   desktop plan v1.19: when `bridge.js` saves what was confirmed (`saveConfirmed`,
   `idleCheck`, the hidden window) and what it saves — the state before the edits still
   pending.
@@ -236,9 +242,6 @@ and — for an issue no longer here — the one command that brings it back
   (`shell/python/filebrowser.js`) with what `fs/list` now returns.
 - `docs/PRAP_NewApp_Specification_v1.9.xlsx` — superseded specification. Issued against
   desktop plan v1.17: how "Save my version to My plans" names, checks and opens the copy.
-- `docs/PRAP_NewApp_Specification_v1.8.xlsx` — superseded specification. Issued against
-  desktop plan v1.16: the shutdown rule, and what a window says and offers once the
-  application behind it has stopped.
 - `docs/PRAP_NewApp_Specification_v1.6.xlsx` — superseded specification. Re-pinned to
   desktop plan v1.14 (sheet 11's traceability matrix is *read* from the plan, so it must
   name the current baseline), and **back-fills v1.5**, which had the same missing
@@ -271,8 +274,21 @@ and — for an issue no longer here — the one command that brings it back
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.92.xlsx` — **current.** 120 requirements, 43 live
-  validation rules, source schema version **19**. The latest change is **R-83**: **a period
+- `docs/PRAP_Development_Plan_v2.93.xlsx` — **current.** 126 requirements, 46 live
+  validation rules, source schema version **20**. The latest change is **R-84**: **who is
+  using the plan, and what they may do** — the identity is the Windows sign-in, read by the
+  desktop application and never typed, and every change, review and acceptance is recorded
+  under it (`REQ-ACC-01`); a user is a person of the plan — user ID, team (held to its
+  list, `V-43`), team role, joined and left the team, Active or Inactivated, app role, all
+  projects — and `ProjectAccess` grants projects (`REQ-ACC-02`, `V-44`, `V-45`); **App admin**
+  does everything, a **Manager** their projects (or all of them, and creates them) and their
+  own team's people, a **Member** reads their projects (`REQ-ACC-03`); with no active App
+  admin there is no control at all (`REQ-ACC-04`); the rights in force are the saved ones,
+  held on the page, at every edit and at Save, with a lock for whoever the plan does not let
+  in (`REQ-ACC-05`) — all on a new **Users** tab. And **'No assignment' / 'Insufficient
+  assignment'** on a project, opening a table of the roles and months short, closed by a
+  decision until the shortfall moves (`REQ-DSH-44`); and the horizon opens a year before
+  this month and runs two years after it (`REQ-CAL-01`). Before it, **R-83**: **a period
   overlap that was not there** — Save was refused with "periods overlap at Conduct (final)"
   for periods that ran end to end, because the check walked them by their order number and
   a period added after the others gets the next one; gaps and overlaps are now read off the
@@ -524,7 +540,12 @@ and — for an issue no longer here — the one command that brings it back
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.61.xlsx` — **current specification.** Schema 19.
+- `docs/PRAP_Programming_Specification_v1.62.xlsx` — **current specification.** Schema 20.
+  Records the user columns on `Person` and `ProjectAccess`, `V-43`..`V-45`, `projShort`,
+  `ui/13i_access.js` — `accessOf()`, the scope and edit predicates, `accessDom()`,
+  `accessViolations()` at Save, the lock and the Users tab — `ui/13j_resource.js`, and the
+  desktop identity read from Windows (R-84).
+- `docs/PRAP_Programming_Specification_v1.61.xlsx` — superseded specification. Schema 19.
   Records `periodsByDate()` and the date-ordered walk of `V-06` / `V-12` (with
   `periods_by_date()` in the Python reference), `V-32` as incomplete, and the team dialog's
   *Remove with them* (`TEAM_DEL`) (R-83).
@@ -537,10 +558,11 @@ and — for an issue no longer here — the one command that brings it back
   Records what "in view" means on the person tab and the person's card — `projectKept()`,
   `asgKept()`, `asgInView()`, `personView()`, `tabPeople()` — and the timeline's horizon
   window (R-81).
-- `docs/PRAP_Programming_Specification_v1.58.xlsx` — superseded specification. Schema 19.
-  Records the retention rule (`tools/version_retention.py`) and how
-  `tools/build_version_history.py` reads the releases and issues from git (R-80).
-- `docs/PRAP_UI_Component_List_v2.26.xlsx` — **current component list.** `O-15` and `G-14`
+- `docs/PRAP_UI_Component_List_v2.27.xlsx` — **current component list.** `U-01` to `U-06`
+  (the Users tab, its users table, access and grants, the rights, the lock, who is signed in)
+  and `O-21` (*No assignment* / *Insufficient assignment*) are new; `O-14` amended — the
+  reviewer is who is signed in (R-84).
+- `docs/PRAP_UI_Component_List_v2.26.xlsx` — superseded component list. `O-15` and `G-14`
   amended: *Remove* takes anybody off, rows of their own named first; `V-32` under Still to
   come; period gaps and overlaps by date (R-83).
 - `docs/PRAP_UI_Component_List_v2.25.xlsx` — superseded component list. `O-20` (every
@@ -550,9 +572,6 @@ and — for an issue no longer here — the one command that brings it back
 - `docs/PRAP_UI_Component_List_v2.24.xlsx` — superseded component list. `S-12` (every
   section of the person tab in view) is new; `S-08`, `S-09` and `O-19` amended — the
   person's timeline and card in view, each assignment's project status on the card (R-81).
-- `docs/PRAP_UI_Component_List_v2.23.xlsx` — superseded component list. `S-11` (the
-  overrides for all assignments, kept) and `O-19` (the status beside a project's name) are
-  new; `S-10` and `G-14` amended (R-79).
 - `docs/PRAP_Development_Plan_v2.0.xlsx` — **THE APPROVED BASELINE** (Dan, 2026-08-02),
   superseding v1.3. It carries the nine changes made across the review rounds:
   R-05 (`project_type` splits into `NewDrug CT` and `Biosimilar CT`, schema version 3),
@@ -1039,7 +1058,7 @@ schema the other follows. The data is seeded: every sheet rebuilds byte-for-byte
 Validate any of them with:
 
 ```bash
-python tools/verify_source_workbook.py templates/PRAP_SourceData_Dummy_10x10_v1.18.xlsx
+python tools/verify_source_workbook.py templates/PRAP_SourceData_Dummy_10x10_v1.19.xlsx
 ```
 
 And check the application against the reference implementation:

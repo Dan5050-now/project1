@@ -228,6 +228,7 @@ function tableProjects(pids, V){
       + `<button class="btn tiny teambtn" data-team="${att(pid)}" data-tip="${att(
           "<b>Change the team</b><br>Swap, add or take people off this project in one place, "
           + "with each person's load beside them. Kept when you press Save.")}">Team</button>`
+      + resBadge(pid, "sm")                                 // R-84
       + `<span class="sub">${esc(pid)} &middot; starts ${ymd(M.projects[pid].start_date)}${usub}</span></th>`
       + `${tds}<td>${fmt(tot)}</td></tr>`);
     if (!open) continue;

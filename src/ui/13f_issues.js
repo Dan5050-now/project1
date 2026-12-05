@@ -285,7 +285,7 @@ function issues(){
   if (!S.model || !S.calc) return [];
   const c = ISSUE_CACHE, F = S.model.findings || [];
   if (c && c.model === S.model && c.calc === S.calc && c.n === F.length
-      && c.ack === S.issueAckV && c.now === nowKey()) return c.list;
+      && c.ack === S.issueAckV && c.now === nowKey() && c.acc === S.acc) return c.list;
   const list = F.map(f => ({sev:f.sev, rule:f.rule, sheet:f.sheet, row:f.row,
                             msg:String(f.msg ?? ""), raw:issueRow(f)}))
     .concat(loadIssues());
@@ -306,8 +306,14 @@ function issues(){
     it.find = [it.rule, it.msg, it.home.label, it.home.id, ISSUE_LV[it.lv].label,
                ISSUE_CAT[it.cat].label].join(" ").toLowerCase();
   }
-  ISSUE_CACHE = {model:S.model, calc:S.calc, n:F.length, ack:S.issueAckV, now:nowKey(), list};
-  return list;
+  /* R-84: an issue about a project or person this user may not see is not theirs to see
+     either. One about the assumptions or the workbook belongs to nobody in particular. */
+  const mine = accFull() ? list : list.filter(it =>
+    it.rec.project.length ? it.rec.project.some(p => seeProject(p))
+    : it.rec.person.length ? it.rec.person.some(s => seePerson(s)) : true);
+  ISSUE_CACHE = {model:S.model, calc:S.calc, n:F.length, ack:S.issueAckV, now:nowKey(),
+                 acc:S.acc, list:mine};
+  return mine;
 }
 
 /** The number on the tab: what is open and worth a look - must fix, may keep and
@@ -441,7 +447,7 @@ function renderIssuesTab(){
  *  its caret. */
 function drawIssueList(){
   const l = el("issueList");
-  if (l){ l.innerHTML = issueListHTML(); cueScrollers(); }
+  if (l){ l.innerHTML = issueListHTML(); accessDom(l); cueScrollers(); }
 }
 
 function issueListHTML(){
@@ -764,10 +770,16 @@ function issueGo(panel){
 function issueAccept(id, on){
   const it = issues().find(x => x.id === id);
   if (!it || (on && !issueAcceptable(it))) return;
+  // R-84: accepting is a decision about the record - its manager's, recorded as who is signed in.
+  if (!accFull() && accDeny(S.acc.manager && (it.rec.project.length
+      ? it.rec.project.every(p => manageProject(p))
+      : it.rec.person.length > 0 && it.rec.person.every(s =>
+          editPersonRow(rowByKey(S.model.raw, "Person", "person_id", s)))))) return;
+  const who = whoLabel() || S.who || "";
   const f = {sev:it.sev, rule:it.rule, sheet:it.sheet, row:it.row, msg:it.msg};
   if (on){
-    S.issueAck.set(it.key, {who: S.who || "", at: new Date()});
-    S.events.push(...findingEntries([f], [it.rule], "accepted on Data issues", S.who));
+    S.issueAck.set(it.key, {who, at: new Date()});
+    S.events.push(...findingEntries([f], [it.rule], "accepted on Data issues", who));
   } else {
     S.issueAck.delete(it.key);
     S.events.push(...findingEntries([f], [], "acceptance withdrawn on Data issues", S.who));

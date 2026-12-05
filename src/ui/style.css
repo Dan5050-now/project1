@@ -1545,6 +1545,25 @@ td.cell.gapnew:focus:empty::before{content:""}
   border:1px solid var(--grid);background:var(--surface);color:var(--ink);cursor:pointer}
 .tmroom .chip i{font-style:normal;color:var(--muted);margin-left:4px}
 .teambtn{margin-left:6px;vertical-align:1px}
+/* A project's resource issue (R-84): highlighted - red for nobody at all, amber for too
+   little - and a button, because it opens the months and roles behind it. */
+.resbtn{font:inherit;font-size:var(--t-sm);font-weight:700;border-radius:999px;cursor:pointer;
+  padding:2px 10px;margin-left:8px;vertical-align:1px;border:1.5px solid;line-height:1.5;
+  white-space:nowrap}
+.resbtn.noassign{background:var(--overbg);color:var(--crit);border-color:var(--crit)}
+.resbtn.insufficient{background:var(--underbg);color:var(--underink);border-color:var(--underink)}
+.resbtn:hover{filter:brightness(.96)}
+.resbtn.sm{font-size:var(--t-xs);padding:1px 8px;margin-left:6px}
+.resbtn.card{margin:6px 0 0 auto;align-self:center}
+.resstrip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px}
+.resstrip .lbl{font-size:var(--t-sm);font-weight:700;color:var(--ink2);margin-right:4px}
+.resstrip .resbtn{margin-left:0}
+.restab td.short{font-weight:700;color:var(--crit)}
+.restab th .sub{display:block;font-weight:400;font-size:var(--t-xs);color:var(--muted)}
+.restab td .sub{display:block;font-size:var(--t-xs);color:var(--muted)}
+.resrev{border-top:1px solid var(--hairline);margin-top:12px;padding-top:10px}
+.resrev h3{margin:0 0 6px;font-size:var(--t-lg)}
+#resdlg .dlg-h #resPills{margin-left:8px}
 
 /* ---- a project's or person's name opens its card (R-67) ------------------------
    The name is a link, in the accent colour that means "this does something" everywhere
@@ -1980,6 +1999,46 @@ details.about .aboutbody > p.cap{margin:4px 0 6px;max-width:none}
 .pwall td.rowx{width:1%;white-space:nowrap}
 .pwall td.ccell[data-col="reason"]{min-width:180px}
 .pwcov{border-bottom:1px dotted var(--muted);cursor:help;white-space:nowrap}
+/* ---- who is using the plan, and what they may do (R-84) ----------------------------- */
+.accwho{font-size:var(--t-sm);font-weight:650;border-radius:999px;padding:2px 10px;
+  border:1px solid var(--hairline);background:var(--fill);color:var(--ink2);white-space:nowrap}
+.accwho.admin{color:var(--accent);border-color:var(--accent)}
+.accwho.mgr{color:var(--good);border-color:var(--good)}
+.accwho.mem{color:var(--ink2)}
+.accwho.lock{color:var(--crit);border-color:var(--crit);background:var(--overbg)}
+/* A cell this user may read and not change: no caret, no hover affordance. */
+td.acc-ro{cursor:default;color:var(--ink2)}
+td.acc-ro:hover{background:inherit}
+nav.acc-hide{display:none !important}
+#acclock{margin:18px 0}
+.acclock{max-width:760px;border-left:4px solid var(--crit)}
+.acclock h2{color:var(--crit)}
+.accstate{font-size:var(--t-lg);margin:4px 0 8px}
+.accyou{font-size:var(--t-md);color:var(--ink2);margin:0 0 6px}
+.accon{font-weight:700;color:var(--good)}
+.accoff{font-weight:700;color:var(--underink)}
+.accboot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 2px;
+  padding:10px 12px;border-radius:var(--r-md);background:var(--underbg)}
+.accboot select{font:inherit;margin-left:6px}
+.accst{font-weight:650;border-radius:999px;padding:1px 8px;font-size:var(--t-xs)}
+.accst.on{color:var(--good);background:var(--fill)}
+.accst.off{color:var(--crit);background:var(--overbg)}
+.accgr{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.accchip{font-size:var(--t-xs);border-radius:999px;padding:1px 8px;background:var(--fill);
+  color:var(--ink2);white-space:nowrap}
+.accusers td.uid{font-family:var(--f-mono);font-size:var(--t-sm)}
+.accusers td.acts{white-space:nowrap;text-align:right}
+.accusers td.acts .btn{margin-left:4px}
+.accrights th{text-align:left;font-weight:600}
+.accrights td{color:var(--ink2)}
+#grantdlg{width:min(620px,94vw);padding:16px 18px}
+#grantdlg h3{margin:0 0 4px}
+.grantlist{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;max-height:52vh;overflow:auto;
+  margin:10px 0;padding:8px;border:1px solid var(--hairline);border-radius:var(--r-md)}
+.grantlist label{display:flex;gap:6px;align-items:baseline;font-size:var(--t-md)}
+.grantlist .mono{font-size:var(--t-xs);color:var(--muted)}
+#grantdlg .foot{display:flex;justify-content:flex-end;gap:8px}
+output#revBy,output#resBy{display:inline-block;padding:4px 0;font-weight:600}
 .pwall .warn{color:var(--underink)}
 p.pwnone{margin:2px 0 4px}
 /* ---- the Project timeline, printed (R-73, R-74) -------------------------------------

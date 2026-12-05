@@ -184,11 +184,11 @@
 
 <header class="mast">
   <p class="eyebrow">설계 검토 · 운영 적합성 분석</p>
-  <span class="edition">개정 5판 · 현재 상태 (v1.55)</span>
+  <span class="edition">개정 5판 · 현재 상태 (v1.56)</span>
   <h1>PM_APP 현재 상태와 서버 전환 방안</h1>
   <p class="dek">5판은 <strong>지금 이 프로그램이 어디에 있는가</strong>만 다룹니다. 1~4판에서 지적하고 <strong>이미 해결한 문제는 전부 덜어냈고</strong>, 남은 것은 <a href="#s2">2부</a>의 여섯 건입니다. <strong>공유 폴더에서 여러 명이 같은 계획을 여는 사용은 이제 작업이 사라지지 않습니다</strong> — 다만 파일 단위 잠금이므로 한 번에 한 사람이며, 요청하신 레코드 단위 차단과 권한 분리는 <a href="#s4">4부</a>의 서버 전환이 필요합니다.</p>
   <dl class="mast-meta">
-    <div><dt>대상</dt><dd>PM_APP Python <strong>1.55</strong> · 엔진 <strong>v1.81</strong> · 스키마 <strong>19</strong></dd></div>
+    <div><dt>대상</dt><dd>PM_APP Python <strong>1.56</strong> · 엔진 <strong>v1.82</strong> · 스키마 <strong>20</strong></dd></div>
     <div><dt>상태</dt><dd>배포 가능 · <strong>시험 44개 스위트 전부 통과</strong></dd></div>
     <div><dt>남은 문제</dt><dd><strong>5건</strong> (차단 1 · 주의 3 · 경미 1)</dd></div>
     <div><dt>작성</dt><dd>2026-09-15</dd></div>
@@ -316,6 +316,7 @@ test_highlight            12 검사     마일스톤 색 표시 (신규)
     <p><strong>ⓐ 권한.</strong> 사용자가 입력하는 이름·부서는 <strong>선언이지 인증이 아니고</strong>(NR-USR-08), 서버가 사용자 자신의 PC에서 그 사람의 권한으로 돌며, 데이터는 공유 폴더의 평문 파일입니다. 화면에서 버튼을 숨기는 것은 친절함이지 통제가 아닙니다 — 파일을 직접 열면 그만입니다.</p>
     <p><strong>ⓑ 레코드 잠금.</strong> 설계자가 명시적으로 선을 그어 두었습니다 — <em>“한 계획의 서로 다른 부분을 두 사람이 동시에 편집하는 것은 다른 제품이고, 저장 형식이 갖고 있지 않은 병합 모델을 필요로 한다”</em>(N-20).</p>
     <p><strong>설계는 완성되어 있습니다</strong> — <a href="#s4">4부</a>에 잠금 8행 동작표, 권한 3단계, 가정값 버전 관리까지. <strong>막혀 있는 것은 기술이 아니라 승인</strong>입니다(R-3).</p>
+    <p><strong>1.56 (R-84) 반영 — 앱 안의 권한은 구현했습니다.</strong> 이름은 이제 윈도우 로그인 계정으로 고정되어 입력 · 변경할 수 없고, <em>Users</em> 탭에서 App admin · Manager · Member (read-only) 역할, 팀, 과제 권한을 지정하며, 화면 · 편집 · 저장 단계에서 그 권한을 지킵니다(활성 App admin 이 없으면 통제 없음). 다만 <strong>파일 자체는 여전히 공유 폴더의 평문 파일</strong>이므로 엑셀로 직접 여는 것을 막는 일은 폴더 권한 — 또는 <a href="#s4">4부</a>의 서버 전환 — 의 몫입니다. 위 판단의 구조적인 부분은 그대로입니다.</p>
   </div>
 
   <div class="finding caution">

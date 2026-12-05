@@ -43,7 +43,7 @@ import prap_io  # noqa: E402
 
 APP = (ROOT / "app" / "PRAP.html").as_uri()
 CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
-DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.26.xlsx"
+DUMMY = ROOT / "templates" / "PRAP_SourceData_Dummy_v1.27.xlsx"
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="prap_r76_"))
 NEW = "Pre-submission"
 

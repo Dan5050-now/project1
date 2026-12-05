@@ -40,8 +40,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.26"
-DATE = "2026-12-04"
+VERSION = "2.27"
+DATE = "2026-12-05"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
 
@@ -751,6 +751,58 @@ C = [
      "comes from. Nothing is shown for a project with no status. [CHANGED v2.24, R-81] And "
      "beside each project's name in the Assignments of the person's card (S-09).",
      "REQ-DSH-41", A, "", "R-79, R-81."),
+    ("O-21", "Project tab / Overall / cards", "[NEW v2.27] 'No assignment' / 'Insufficient assignment'",
+     "A highlighted button on a project with a resource issue from this month on - red 'No "
+     "assignment' for a project nobody is on, amber 'Insufficient assignment' for one whose "
+     "people commit less than its standard asks - in a strip above the Projects table on "
+     "Source data (project), beside the project's Project timeline heading, in its card's head "
+     "and beside it in Resource by project (O-07). Never for a Completed project. It opens a "
+     "dialog: a table with a row per role and run of months - Role, From, To, Months, Needs "
+     "(FTE a month), Assigned (FTE a month), Short (FTE-months), People in the role - and, for "
+     "a manager of the project, Confirm or accept: a decision, who (the person signed in, not "
+     "typed), a reason, for the rows ticked, and Change team. Confirmed or Accepted closes those "
+     "months; the button goes until the shortfall moves.",
+     "REQ-DSH-44", A, "", "R-84."),
+    ("U-01", "Users tab", "[NEW v2.27] Users and access",
+     "A sixth tab, after General assumptions: whether access control is ON (and its App admins) "
+     "or OFF (no active App admin - anyone may change anything); who is signed in to Windows and "
+     "who the plan says that is, with their role - 'the name every change you save is recorded "
+     "under'. With control off, whoever is signed in is offered 'Make me the App admin' (and "
+     "asked which person they are where the plan has no row with their sign-in).",
+     "REQ-ACC-01, REQ-ACC-04", A, "", "R-84."),
+    ("U-02", "Users tab", "[NEW v2.27] Users table",
+     "Every person as a (possible) user - Person ID, Name, User ID (Windows sign-in), Team, Team "
+     "role, Joined the team, Left the team, Activation, App role, All projects - the same cells "
+     "as the Person table, so the same lists (Team held to team_name, Team role offered from "
+     "team_role), calendar, validation and Save. An App admin changes it; for anybody else it "
+     "reads.",
+     "REQ-ACC-02", A, "", "R-84."),
+    ("U-03", "Users tab", "[NEW v2.27] Access - Projects..., Revoke, Reactivate",
+     "One row per user: name, user ID, app role, activation, and which projects they reach - "
+     "every project (App admin, or a Manager with All projects), or how many are granted and how "
+     "many through assignment, the granted ones named. Projects... opens a list of every project "
+     "to tick (the grants dialog), written as ProjectAccess rows; Revoke inactivates a user and "
+     "Reactivate makes them active again - each a change to Save.",
+     "REQ-ACC-02, REQ-ACC-03", A, "", "R-84."),
+    ("U-04", "Users tab", "[NEW v2.27] What each role may do",
+     "The rights, function by function, for App admin, Manager and Member (read-only): seeing, "
+     "creating, changing and removing projects; assigning people; confirming or accepting issues; "
+     "seeing, adding, changing and removing people; the users; General assumptions; exporting the "
+     "plan. With the rule that the rights in force are the ones last saved.",
+     "REQ-ACC-03, REQ-ACC-05", A, "", "R-84."),
+    ("U-05", "Global", "[NEW v2.27] The lock",
+     "Shown instead of the plan to somebody it does not let in while access is controlled - a "
+     "sign-in it does not know, an inactivated user, a user with no role, or a web browser, which "
+     "cannot read the Windows sign-in: 'This plan is not open to you', why, and the App admins to "
+     "ask. The tabs and filters are not shown, nor are the findings; another plan can still be "
+     "opened. For everybody else, every cell and control they may not use is turned off where it "
+     "is drawn.",
+     "REQ-ACC-05", A, "", "R-84."),
+    ("U-06", "Global", "[NEW v2.27] Who is signed in",
+     "In the header, while access is controlled: the plan's name for the Windows sign-in, the "
+     "sign-in, and the role - 'Kim S. (kim.s) · App admin' - coloured by role. The desktop "
+     "edition's strip shows the same name; it has no 'Change who you are'.",
+     "REQ-ACC-01", A, "", "R-84."),
     ("O-18", "Overall", "[NEW v2.17] Print / PDF of the Project timeline",
      "A button at the top right of the Project timeline, before Full screen. It opens the "
      "browser's print dialog - Save as PDF makes the file - with the projects the filters "
@@ -854,8 +906,10 @@ C = [
      "to change the data instead. The first two CLOSE the issue and need a reason: the month "
      "stays marked but MUTED, the counts leave it out and count it apart, and clicking it "
      "shows who decided what, when and why - changeable or removable at any time. A review "
-     "whose gap has since moved opens again, marked re-check (V-40).",
-     "REQ-DSH-20, V-40", A, "", "R-62."),
+     "whose gap has since moved opens again, marked re-check (V-40). [CHANGED v2.27, R-84] "
+     "The manager is the person signed in - shown, not typed into a box - and only a manager "
+     "of the project is offered the decision.",
+     "REQ-DSH-20, V-40, REQ-ACC-01", A, "", "R-62, R-84."),
     ("P-07", "Project tab", "[NEW v2.0] Monthly estimation (project level)",
      "The months of a project whose FTE is STATED rather than calculated, with the automatic "
      "figure and the difference beside each one, and a derivation column carrying the whole "

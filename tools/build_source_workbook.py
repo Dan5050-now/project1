@@ -39,10 +39,10 @@ from openpyxl.worksheet.protection import SheetProtection
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-SCHEMA_VERSION = 19
-TEMPLATE_VERSION = "1.24"
-DUMMY_VERSION = "1.26"
-DUMMY_SMALL_VERSION = "1.18"
+SCHEMA_VERSION = 20
+TEMPLATE_VERSION = "1.25"
+DUMMY_VERSION = "1.27"
+DUMMY_SMALL_VERSION = "1.19"
 OUTDIR = Path(__file__).resolve().parents[1] / "templates"
 
 FONT = "Arial"
@@ -98,7 +98,9 @@ LISTS = [
     # Schema 16 (R-62): what a manager decided about a month off its standard. The first
     # two close the issue - it is kept, shown muted; the third keeps it open with a note.
     ("issue_review_status", ["Confirmed - no issue", "Accepted", "To be fixed"]),
-    ("issue_kind", ["short", "over", "unstaffed"]),
+    # R-84: 'insufficient' - a project's people are committed to less of it than its
+    # standard needs, role by role (the Insufficient assignment button).
+    ("issue_kind", ["short", "over", "unstaffed", "insufficient"]),
     ("period_highlight", PALETTE),
     ("period_name_clinical", ["Before-Start-up", "Start-up", "Conduct (interim)",
                               "Close-out (interim)", "Conduct (final)",
@@ -107,6 +109,12 @@ LISTS = [
     ("role_clinical", ["Project oversight", "Lead data manager", "Clinical Data Associator",
                        "Clinical Database Programmer", "Data Analyst"]),
     ("role_others", ["Project lead", "Main staff", "Other staff"]),
+    # Schema 20 (R-84): the teams people belong to - the ONLY names Person.team_name
+    # accepts (V-43), because a Manager sees and manages the people of their own team -
+    # and the roles in a team, which are offered, not enforced: a role is a description.
+    ("team_name", ["Clinical Operations", "Data Management", "Programming", "Biostatistics",
+                   "Business Systems"]),
+    ("team_role", ["Team leader", "Part leader", "Senior member", "Member"]),
 ]
 
 
@@ -267,7 +275,7 @@ CONFIG = [
     ("over_allocation_fte", 1.50, "A person-month total above this is flagged as over-allocated. Absolute, not scaled by capacity (S2-01)."),
     ("under_allocation_fte", 0.60, "A person-month total below this counts toward an under-allocated run. Absolute, not scaled by capacity (S2-01)."),
     ("under_allocation_min_months", 3, "Consecutive months below the threshold before a run is flagged."),
-    ("default_horizon_months", 24, "Months shown when the dashboard opens."),
+    ("default_horizon_months", 24, "Months shown after the current month when the dashboard opens; it opens 12 months before it as well."),
     ("capacity_unit", "FTE", "Display unit for the figures on screen. 'FTE' shows a WEIGHT: 1.00 is one person working a full month on the project and 0.50 is half of one, so ordinary values run about 0.1 to 1.0. 'hours' shows that same weight multiplied by fte_hours_per_month. Display only - it changes nothing that is stored, and no figure the calculation produces."),
     ("absorb_unstaffed_role_factor", 1, "1 = where nobody holds a role on a project, its factor is added to the role named in RoleFactor.absorbed_by, because the work still has to be done by whoever is there. 0 = an unstaffed role simply costs nothing, which is how versions before this one behaved."),
     ("split_shared_role_fte", 1, "1 = when several people hold the same role on one project in a month, the role factor is divided between them. 0 = each is charged the whole factor, which is how versions before this one behaved."),
@@ -386,6 +394,20 @@ SHEETS = {
         ("capacity_fte", "Available capacity. 1.00 = full time. Lower for a part-timer.", ""),
         ("employment_start", "Blank = open.", ""),
         ("employment_end", "Blank = open.", ""),
+        # Schema 20 (R-84): the person as a USER of the application.
+        ("user_id", "Windows sign-in (the account they log on to the PC with). The desktop "
+                    "app reads it from Windows - nobody types who they are. Blank = not a "
+                    "user. Unique, whatever the case (V-44).", ""),
+        ("team_name", "From the team_name list ONLY (V-43). A Manager sees and manages the "
+                      "people of their own team.", ""),
+        ("team_role", "From the team_role list, or a new role typed in.", ""),
+        ("team_joined", "The day they joined the team.", ""),
+        ("team_left", "The day they left it. Blank = still in it.", ""),
+        ("user_status", "Active or Inactivated. Blank = Active.", ""),
+        ("app_role", "App admin, Manager or Member (read-only). Blank = no access while "
+                     "access is controlled. No active App admin = no control at all.", ""),
+        ("all_projects", "Managers: Yes = every project, and may create new ones. No/blank = "
+                         "the projects granted on ProjectAccess.", ""),
         ("note_1", "Free text.", ""), ("note_2", "", ""), ("note_3", "", ""),
         ("note_4", "", ""), ("note_5", "", ""),
     ],
@@ -423,6 +445,14 @@ SHEETS = {
         ("set_to", "Each assignment's weight is SET to this in these months, whatever it "
                    "would otherwise be. Fill this OR multiply_by.", ""),
         ("reason", "Why - e.g. part-time, parental leave, a secondment.", ""),
+    ],
+    # Schema 20 (R-84): which projects a person may reach beyond their own assignments -
+    # the projects a Manager manages, and any a Member may read. Granted on Users by an
+    # App admin; a Manager who manages all projects gets one for each project they create.
+    "ProjectAccess": [
+        ("project_id", "Foreign key to Project.", "key"),
+        ("person_id", "Foreign key to Person - a user (user_id and app_role filled in).", "key"),
+        ("note_1", "Free text. e.g. who granted it and why.", ""),
     ],
     "MonthlyEstimate": [
         ("scope", "'project' or 'assignment' - which of the two this figure is for.", "key"),
@@ -463,7 +493,7 @@ DATE_COLS = {
     "Project": ["start_date", "end_date"],
     "Milestone": ["milestone_date"],
     "ProjectPeriod": ["period_start", "period_end"],
-    "Person": ["employment_start", "employment_end"],
+    "Person": ["employment_start", "employment_end", "team_joined", "team_left"],
     "Assignment": ["assign_start_date", "assign_end_date"],
     "PersonPeriodWeight": ["period_start", "period_end"],
     "PersonPeriodWeightAll": ["period_start", "period_end"],
@@ -484,11 +514,30 @@ DROPDOWNS = {
     "PeriodRule": {"project_type": "project_type", "same_as_type": "project_type",
                    "start_milestone": "milestone_name", "end_milestone": "milestone_name"},
     "IssueReview": {"status": "issue_review_status", "issue": "issue_kind"},
+    # R-84: offered from the lists; only team_name is HELD to its list (STRICT below).
+    "Person": {"team_name": "team_name", "team_role": "team_role"},
     "PeriodFTEStandard": {"project_type": "project_type", "clinical_phase": "clinical_phase",
                              "work_scope_type": "work_scope_type",
                              "period_name": "period_name_clinical"},
     "RoleFactor": {"project_type": "project_type", "clinical_phase": "clinical_phase",
                    "work_scope_type": "work_scope_type"},
+}
+
+# Dropdowns Excel REFUSES anything else in, rather than only offering (R-84). Every
+# other dropdown is a suggestion - a value off the list is the application's to report -
+# but a team name decides whose people a Manager may see, so the file refuses a misspelt
+# one at the moment it is typed, as the application does (V-43).
+STRICT_DROPDOWNS = {("Person", "team_name"):
+                    ("Not a team on the list",
+                     "Choose a team from the team_name list on the Lists sheet. To add a "
+                     "team, add it to that list first.")}
+# Fixed sets the application itself defines, offered and held in the file as an in-cell
+# list: each value is a set of rights the code grants, so they are not a value list a
+# team edits (V-44).
+INLINE_DROPDOWNS = {
+    "Person": {"user_status": ["Active", "Inactivated"],
+               "app_role": ["App admin", "Manager", "Member (read-only)"],
+               "all_projects": ["Yes", "No"]},
 }
 
 # Columns Excel itself holds to a range, so the file refuses a bad figure at the moment
@@ -1166,10 +1215,22 @@ def write_sheet(wb, name, rows, example=None, list_ranges=None):
             rng = list_ranges.get(list_name)
             if not rng:
                 continue
-            dv = DataValidation(type="list", formula1=rng, allow_blank=True, showDropDown=False)
+            strict = STRICT_DROPDOWNS.get((name, col))
+            dv = (DataValidation(type="list", formula1=rng, allow_blank=True, showDropDown=False,
+                                 showErrorMessage=True, errorTitle=strict[0], error=strict[1])
+                  if strict else
+                  DataValidation(type="list", formula1=rng, allow_blank=True, showDropDown=False))
             ws.add_data_validation(dv)
             letter = get_column_letter(col_index(name, col))
             dv.add(f"{letter}2:{letter}{max(last, 400)}")
+    for col, values in INLINE_DROPDOWNS.get(name, {}).items():
+        dv = DataValidation(type="list", formula1='"' + ",".join(values) + '"',
+                            allow_blank=True, showDropDown=False, showErrorMessage=True,
+                            errorTitle="Not one of the values there are",
+                            error="Choose one of: " + ", ".join(values) + ".")
+        ws.add_data_validation(dv)
+        letter = get_column_letter(col_index(name, col))
+        dv.add(f"{letter}2:{letter}{max(last, 400)}")
 
     # ranges: the same refusal, for a number rather than a list
     for col, (lo, hi, title, msg) in RANGES.get(name, {}).items():
@@ -1344,12 +1405,19 @@ def add_readme(wb, kind, facts=None):
         "                         and the end. Empty = follows the neighbouring period. A row with",
         "                         a type, NO period and a type in same_as_type makes the first",
         "                         type use the second one's rules.",
-        "   Person                one row per person.",
+        "   Person                one row per person. From schema 20 also the person as a USER:",
+        "                         user_id (their Windows sign-in), team_name (from its list only),",
+        "                         team_role, team_joined / team_left, user_status (Active or",
+        "                         Inactivated), app_role (App admin, Manager, Member (read-only))",
+        "                         and all_projects (Managers). No active App admin = no access",
+        "                         control: anyone may do anything.",
         "   Assignment            one row per person + project + role.",
         "   PersonPeriodWeight    optional windows where a person's weight differs.",
         "   PersonPeriodWeightAll optional: ONE override for ALL of a person's assignments over a",
         "                         stretch of months - multiply_by (0.5 = half time) or set_to -",
         "                         applied on top of each assignment's own weight.",
+        "   ProjectAccess         optional: a project granted to a user - the projects a Manager",
+        "                         manages, and any a Member may read beyond their own assignments.",
         "   IssueReview           a manager's decision about a month that is short, over or not",
         "                         staffed: Confirmed - no issue, Accepted, or To be fixed, with",
         "                         the reason. The application shows a closed issue muted.",
@@ -1367,6 +1435,7 @@ def add_readme(wb, kind, facts=None):
         "      Assignment            note_1 .. note_3",
         "      PersonPeriodWeight    reason",
         "      PersonPeriodWeightAll reason",
+        "      ProjectAccess         note_1",
         "      Lists                 note_1",
         "      Config                note",
         "   Nothing in a note column affects the calculation. They are carried through import and export",
@@ -1583,7 +1652,18 @@ def build(kind):
                        for x in periods]
         pws_rows = [list(x) for x in pws]
         role_rows = [list(x) for x in roles]
-        person_rows = [list(p) + [None, None] + [None] * 5 for p in people]
+        # Schema 20 (R-84): everybody in a team - the department they are already in -
+        # the first of each its leader; and NOBODY a user, so the fixture opens with no
+        # access control, exactly as a plan does before an App admin is registered.
+        lead_seen = set()
+        person_rows = []
+        for p in people:
+            team = p[2]
+            role = "Member" if team in lead_seen else "Team leader"
+            lead_seen.add(team)
+            person_rows.append(list(p) + [None, None]
+                               + [None, team, role, date(2024, 1, 1), None, None, None, None]
+                               + [None] * 5)
         asg_rows = [[a[0], a[1], None, a[2], a[3], a[4], a[5], a[6], "automatic",
                      None, None, None] for a in A]
         ppw_rows = [list(x) for x in ppw]
@@ -1636,7 +1716,12 @@ def build(kind):
             "PeriodHighlight": None,
             "PeriodRule": None,
             "Person": ["PSN-001", "Kim S.", "Data Management", "Lead data manager", 1.00,
-                       None, None, "example row - delete before use", None, None, None, None],
+                       None, None, None, "Data Management", "Team leader", date(2024, 1, 1),
+                       None, None, None, None,
+                       "example row - delete before use", None, None, None, None],
+            # No example: a grant only does anything for a registered user, and an example
+            # user would be an account somebody forgot to delete.
+            "ProjectAccess": None,
             "Assignment": ["ASG-001", "PSN-001", None, "PRJ-001", "Lead data manager",
                            date(2025, 10, 1), date(2027, 6, 30), 0.45, "automatic",
                            "example row - delete before use", None, None],
@@ -1663,6 +1748,7 @@ def build(kind):
     write_sheet(wb, "Assignment", asg_rows, examples["Assignment"], list_ranges)
     write_sheet(wb, "PersonPeriodWeight", ppw_rows, examples["PersonPeriodWeight"], list_ranges)
     write_sheet(wb, "PersonPeriodWeightAll", [], examples["PersonPeriodWeightAll"], list_ranges)
+    write_sheet(wb, "ProjectAccess", [], examples.get("ProjectAccess"), list_ranges)
     write_sheet(wb, "MonthlyEstimate", est_rows, examples["MonthlyEstimate"], list_ranges)
     write_sheet(wb, "Lists", list_rows, None, None)
     write_sheet(wb, "Config", [list(c) for c in CONFIG], None, None)

@@ -20,7 +20,7 @@ from openpyxl.styles.borders import Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-DOC_VERSION = "1.19"
+DOC_VERSION = "1.20"
 DOC_STATUS = ("Baseline v1.0 + changes C-N01 and C-N02. Gates N1-N3 closed; Step N4 in progress and "
               "Step N4a - the Python shell - BUILT AND TESTED, awaiting your run on the company laptop. "
               "Two company controls are measured rather than feared: an executable may run but may not "
@@ -228,6 +228,21 @@ ws, r = sheet(wb, "01_Version_History", "Version history",
               "This document's own line. It does not continue the web application plan's numbering.")
 
 hist = [
+    [f"{MARK_NEW}1.20", "2026-12-05", "Claude Code", "-",
+     "WEB PLAN R-84, REQUEST 1. NR-USR-01, -02, -03, -04, -08, -10 AND -11 AMENDED - WHO IS USING "
+     "THE APPLICATION IS THE WINDOWS SIGN-IN, AND IT CANNOT BE RESTATED: 'do not allow the user "
+     "name to change at log-in or at any step of a data change or confirmation, in order users "
+     "not to hide their activities; use the identity of the Windows PC's user account'. The "
+     "identity was a name and department typed at first start and changeable at any time "
+     "(Help > Change who you are), which made every record of who did what a matter of what "
+     "somebody had typed. Now the server reads the Windows sign-in (USERNAME) and hands it to "
+     "the page; there is no sign-in card and no way to change it, and a request to set a name "
+     "is refused. The plan says who that sign-in is - the Person row with it as user_id (web "
+     "plan REQ-ACC-02) - and what they may do (REQ-ACC-03); claims, last_saved_by and the change "
+     "log carry the account. A name typed into settings by an older version is no longer read. "
+     "New test tools/test_r84_desktop.py; test_python_app, test_audit and test_shutdown are "
+     "turned round where they typed a name. Python edition 1.56.",
+     "Issued for review"],
     [f"{MARK_NEW}1.19", "2026-12-02", "Claude Code", "-",
      "WEB PLAN R-79, REQUEST 3. NR-STO-22 - WHAT WAS CONFIRMED IS SAVED BEFORE A HOLD CAN "
      "LAPSE: 'for the disconnection of over time with idling, save the last data the user "
@@ -242,7 +257,7 @@ hist = [
      "user's back. A plan in My plans has no hold (NR-STO-20) and is not touched. The banner "
      "says it was done, and the time-out pop-up (NR-STO-21) says what was saved before the "
      "hold lapsed. New test tools/test_r79_desktop.py (12 checks). Python edition 1.51.",
-     "Issued for review"],
+     "Superseded by v1.20"],
     [f"{MARK_NEW}1.18", "2026-10-10", "Claude Code", "-",
      "WEB PLAN R-63, TWO REQUESTS FROM THE FIELD. (1) NR-STO-20 - A PLAN OF YOUR OWN CANNOT "
      "TIME OUT: 'the session time-out should not apply to the private file use session'. A "
@@ -703,17 +718,17 @@ reqs = [
     [f"{MARK_NEW}NR-IMP-08", "Import / export", "Export is a supported way to EDIT a plan, not only to read one. The exported file - in either format - can be changed outside the application and imported back with no loss: every row, column and value that went out comes back, and anything the application derives is recomputed rather than trusted.", "Must", "Gate N3 review - C-N01", "N4"],
     [f"{MARK_CHG}NR-IMP-04", "Import / export", "A workspace can be opened by dragging it onto the running application's window. Double-clicking a workspace file in Explorer does NOT open it, because a file association would require a registry entry that NR-DEP-06 forbids.", "Could", "Reduced by the non-installed rule", "N4"],
 
-    [f"{MARK_NEW}NR-USR-01", "User identity", "The application asks who the user is when it starts, before any workspace is opened, and carries that identity for the session.", "Must", "Q-N17", "N4"],
-    [f"{MARK_NEW}NR-USR-02", "User identity", "It asks in full only the first time. Afterwards it shows what it remembers, pre-filled, for the user to confirm with one click - and offers 'not me' for a shared PC.", "Must", "Q-N17, usability", "N4"],
-    [f"{MARK_NEW}NR-USR-03", "User identity", "The name is pre-filled from the Windows account name the first time, so the common case is confirming rather than typing. It stays editable - a Windows account name is often not how colleagues know each other.", "Should", "Q-N17", "N4"],
-    [f"{MARK_CHG}NR-USR-04", "User identity", "An identity is a name and a DEPARTMENT. Both are recorded; no e-mail, telephone or other field is collected. A name and a department are what a colleague needs to find somebody in the company directory.", "Must", "Q-N18", "N4"],
+    [f"{MARK_CHG}NR-USR-01", "User identity", "Who the user is is READ, not asked: the application takes the Windows sign-in of the PC it runs on when it starts, before any workspace is opened, and carries it for the session. Nothing asks for a name and nothing can change it (R-84).", "Must", "Q-N17", "N4"],
+    [f"{MARK_CHG}NR-USR-02", "User identity", "SUPERSEDED BY R-84 - there is nothing to confirm. The sign-in card that asked once and then offered 'Continue as' and 'Not me' is gone: on a shared PC each person signs in to Windows as themselves.", "Must", "Q-N17, usability", "N4"],
+    [f"{MARK_CHG}NR-USR-03", "User identity", "The name is the Windows account name, as Windows gives it - not pre-filled into a box to be edited. How colleagues know each other is the PLAN's: the Person row whose user_id is the sign-in supplies the name shown beside it, 'Kim S. (kim.s)' (R-84).", "Should", "Q-N17", "N4"],
+    [f"{MARK_CHG}NR-USR-04", "User identity", "An identity is the Windows sign-in. The person's name, team and role come from the plan's Person row for it (web plan REQ-ACC-02); no e-mail, telephone or other field is collected (R-84; it was a name and a department typed in).", "Must", "Q-N18", "N4"],
     [f"{MARK_NEW}NR-USR-05", "User identity", "A claim carries the holder's name and contact details, so the message a blocked colleague sees can be acted on rather than merely read. Those details are removed with the claim.", "Must", "Q-N17 - contact", "N4"],
     [f"{MARK_CHG}NR-USR-06", "User identity", "The blocked message shows the holder's name and department together, and offers to copy them, so a colleague can look them up or ask their department without writing anything down.", "Should", "Q-N18", "N4"],
     [f"{MARK_CHG}NR-USR-07", "User identity", "A workspace records who last saved it - name and department - and when, shown when it is opened. On a shared plan, knowing whose figures these are matters as much as knowing when they were made.", "Should", "Follows from having identities", "N4"],
-    [f"{MARK_NEW}NR-USR-08", "User identity", "This identity is DECLARED, not verified. The application states as much where it is entered, and nothing in it is treated as proof of who acted.", "Must", "Honesty about what it is", "N2"],
+    [f"{MARK_CHG}NR-USR-08", "User identity", "This identity is the WINDOWS ACCOUNT, which the user cannot restate in the application (R-84). It is still not a security boundary: it is read on the user's own machine, and what protects a plan file is the permissions of the folder it is in.", "Must", "Honesty about what it is", "N2"],
     [f"{MARK_NEW}NR-USR-09", "User identity", "Identity is held per user in their own data folder, never in the shared application folder, so two people on one copy do not overwrite each other's details.", "Must", "NR-DEP-11", "N4"],
-    [f"{MARK_NEW}NR-USR-10", "User identity", "The department is offered from the departments already present in the open workspace's Person records, and typed freely only where none matches. One vocabulary, not two - 'Data Management' and 'DM' should not both exist because one was typed at a login prompt.", "Should", "Q-N18, Person.department", "N4"],
-    [f"{MARK_NEW}NR-USR-11", "User identity", "Where the declared name matches a person in the open workspace, that person's department is offered first. The user is usually one of the people in the plan, so their own record is the best answer available.", "Could", "Q-N18", "N4"],
+    [f"{MARK_CHG}NR-USR-10", "User identity", "SUPERSEDED BY R-84 - nothing is typed. The team (which replaced the department as what access is decided by) is on the person's row, chosen from the plan's team_name list.", "Should", "Q-N18, Person.department", "N4"],
+    [f"{MARK_CHG}NR-USR-11", "User identity", "SUPERSEDED BY R-84 - the person is found by their sign-in (Person.user_id), not by a typed name matched against person_name.", "Could", "Q-N18", "N4"],
 
     [f"{MARK_NEW}NR-PAR-01", "Parity", "The calculation engine, the validation rules and the period derivation are ONE implementation shared by both applications, not two copies kept in step by hand.", "Must", "Your instruction to keep both", "N2"],
     [f"{MARK_NEW}NR-PAR-02", "Parity", "Given identical input, both applications produce identical figures, identical findings and identical exports. This is proven by an automated test, not asserted.", "Must", "Derived from NR-PAR-01", "N4"],
@@ -1080,9 +1095,9 @@ r = lines(ws, r, [
 ])
 r += 1
 ident = [
-    ["At launch, before any plan opens", "The application asks who you are. The first time it pre-fills your Windows account name and asks for the rest; afterwards it shows what it remembers and you confirm with one click. 'Not me' switches user, which matters on a shared PC.", "NR-USR-01..03"],
+    ["At launch, before any plan opens", "Since R-84 the application asks nothing: it reads your Windows sign-in, and the plan says who that is and what you may do. Nobody can say they are somebody else; on a shared PC each person signs in to Windows as themselves.", "NR-USR-01..03"],
     ["What is recorded", "A name and a DEPARTMENT. Nothing else - no e-mail, no telephone. A name and a department are what a colleague needs to find somebody in the company directory, and they are two fields people will actually fill in.", "NR-USR-04"],
-    ["Where the department comes from", "The departments already present in the open workspace's Person records, typed freely only where none matches. Person.department is in the source schema already, so an identity and a person record speak one vocabulary. Where the declared name matches a person in the plan, their own department is offered first.", "NR-USR-10, NR-USR-11"],
+    ["Where the name and the team come from", "Since R-84 from the plan: the Person row whose user_id is the Windows sign-in gives the name shown beside it and the team, chosen from the plan's team_name list. Nothing is typed at a login prompt.", "NR-USR-10, NR-USR-11"],
     ["Where it is kept", "In the user's own data folder - never in the shared application folder, where two people would overwrite each other.", "NR-USR-09"],
     ["What the claim carries", "The holder's name and contact details, so the message can be acted on. Removed when the claim ends.", "NR-USR-05"],
     ["What a blocked colleague sees", "A message naming the holder and their department, when they started, whether their session is still responding, and when the plan becomes free - with a button to copy the name and department. For example: \"Kim Min-jun (Data Management) has been editing this plan since 09:14, active now.\"", "NR-STO-12, NR-USR-06"],
