@@ -2036,7 +2036,7 @@ nav.acc-hide{display:none !important}
 .grantlist{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;max-height:52vh;overflow:auto;
   margin:10px 0;padding:8px;border:1px solid var(--hairline);border-radius:var(--r-md)}
 .grantlist label{display:flex;gap:6px;align-items:baseline;font-size:var(--t-md)}
-.grantlist .mono{font-size:var(--t-xs);color:var(--muted)}
+.grantlist .pid{font-family:var(--f-mono);font-size:var(--t-xs);color:var(--muted)}
 #grantdlg .foot{display:flex;justify-content:flex-end;gap:8px}
 output#revBy,output#resBy{display:inline-block;padding:4px 0;font-weight:600}
 .pwall .warn{color:var(--underink)}

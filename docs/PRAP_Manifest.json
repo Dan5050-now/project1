@@ -63,8 +63,8 @@
    "what": "application",
    "path": "app/PRAP.html",
    "exists": true,
-   "bytes": 1190924,
-   "sha256": "b5fe1bf52d35f8bf84bd0a3dff7314a9e3bd63e45d4f2e002bd701ccac63087a"
+   "bytes": 1190948,
+   "sha256": "5c8b6a00c3f29b8391fd26e5bd8c828bfdda48ff1cacee7452659211b08b8753"
   },
   {
    "what": "machine_readable_contract",
@@ -85,7 +85,7 @@
    "path": "docs/PRAP_AI_Agent_Guide_v1.0.xlsx",
    "exists": true,
    "bytes": 42609,
-   "sha256": "4162abfe84dc8e4186a6b865bef23da18ba8e463e1cffaefd3a5bace14644971"
+   "sha256": "3f669ae4d49f0f576bea6016ef4cfb5c75d18d676f636b03d091fe6c8b43929c"
   },
   {
    "what": "version_history",

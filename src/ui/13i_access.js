@@ -645,7 +645,7 @@ function openGrants(sid){
       ? "manages the projects ticked." : "reads the projects ticked, and the ones they are assigned to."}</p>
     <div class="grantlist">${list.map(p => `<label><input type="checkbox" value="${att(p.project_id)}"
       ${have.has(p.project_id) ? "checked" : ""}> ${esc(p.project_name || p.project_id)}
-      <span class="mono">${esc(p.project_id)}</span></label>`).join("")}</div>
+      <span class="pid">${esc(p.project_id)}</span></label>`).join("")}</div>
     <div class="foot"><button class="btn" data-grant="cancel">Cancel</button>
       <button class="btn primary" data-grant="ok">Apply</button></div>`;
   d.onclick = e => {
