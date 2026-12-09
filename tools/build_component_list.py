@@ -40,8 +40,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.27"
-DATE = "2026-12-05"
+VERSION = "2.28"
+DATE = "2026-12-09"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
 
@@ -817,8 +817,13 @@ C = [
      "else - the page is never touched, so the dialog's preview cannot become the whole "
      "Overall tab when it is redrawn. [CHANGED v2.25, R-82] The projects the timeline draws - "
      "in view and reaching into the horizon - over the horizon's months: 'Dates covered' is "
-     "the horizon, a band across an edge stops at it, a milestone outside it is not printed.",
-     "REQ-DSH-40, REQ-DSH-43", A, "", "R-73, R-74, R-82."),
+     "the horizon, a band across an edge stops at it, a milestone outside it is not printed. "
+     "[CHANGED v2.28, R-85] Each row names what it draws: the project's status beside its name, "
+     "outlined in the status's colour; every milestone's name above its triangle; every "
+     "period's name - inside its band where it fits, under it where not. A name that would run "
+     "into another goes onto another line, with a fine line back to what it names, and the row "
+     "grows to hold it - no two names overlap and none is left out.",
+     "REQ-DSH-40, REQ-DSH-41, REQ-DSH-43", A, "", "R-73, R-74, R-82, R-85."),
     ("O-17", "Overall", "[NEW v2.13] Names open their cards",
      "In Resource by project and Resource by person a project's or a person's name - on its "
      "own row and on the rows folded under another - is a link to its card, where it can be "

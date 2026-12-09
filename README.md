@@ -274,8 +274,12 @@ and — for an issue no longer here — the one command that brings it back
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.93.xlsx` — **current.** 126 requirements, 46 live
-  validation rules, source schema version **20**. The latest change is **R-84**: **who is
+- `docs/PRAP_Development_Plan_v2.94.xlsx` — **current.** 126 requirements, 46 live
+  validation rules, source schema version **20**. The latest change is **R-85**: **the
+  printed Project timeline names what it draws** — the project's status beside its name,
+  every milestone's name at its date and every period's name, inside its band or under it,
+  laid out so that no two names overlap: a name that would run into another goes onto
+  another line and the row grows to hold it (`REQ-DSH-40`). Before it, **R-84**: **who is
   using the plan, and what they may do** — the identity is the Windows sign-in, read by the
   desktop application and never typed, and every change, review and acceptance is recorded
   under it (`REQ-ACC-01`); a user is a person of the plan — user ID, team (held to its
@@ -540,7 +544,11 @@ and — for an issue no longer here — the one command that brings it back
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.62.xlsx` — **current specification.** Schema 20.
+- `docs/PRAP_Programming_Specification_v1.63.xlsx` — **current specification.** Schema 20.
+  Records how the print lays a row out before drawing it — `ptlTextW()` measuring in the
+  print's type, `ptlLanes()` putting names that would overlap on further lines, the names'
+  patches and lines back to their marks — and `ptlStatus()` beside the name (R-85).
+- `docs/PRAP_Programming_Specification_v1.62.xlsx` — superseded specification. Schema 20.
   Records the user columns on `Person` and `ProjectAccess`, `V-43`..`V-45`, `projShort`,
   `ui/13i_access.js` — `accessOf()`, the scope and edit predicates, `accessDom()`,
   `accessViolations()` at Save, the lock and the Users tab — `ui/13j_resource.js`, and the
@@ -554,11 +562,10 @@ and — for an issue no longer here — the one command that brings it back
   the project maps), `projReaches()`, `stickyRow()` — on the Overall tab, the project side,
   the print and the export (`buildResults()`'s `keep`), and the matrices' *+ Row* and
   *+ Column* (`MX_DEF`, `openMxAdd()`, `S.genView.mx`) (R-82).
-- `docs/PRAP_Programming_Specification_v1.59.xlsx` — superseded specification. Schema 19.
-  Records what "in view" means on the person tab and the person's card — `projectKept()`,
-  `asgKept()`, `asgInView()`, `personView()`, `tabPeople()` — and the timeline's horizon
-  window (R-81).
-- `docs/PRAP_UI_Component_List_v2.27.xlsx` — **current component list.** `U-01` to `U-06`
+- `docs/PRAP_UI_Component_List_v2.28.xlsx` — **current component list.** `O-18` amended:
+  the printed Project timeline names what it draws — status, milestones, periods — with no
+  two names overlapping (R-85).
+- `docs/PRAP_UI_Component_List_v2.27.xlsx` — superseded component list. `U-01` to `U-06`
   (the Users tab, its users table, access and grants, the rights, the lock, who is signed in)
   and `O-21` (*No assignment* / *Insufficient assignment*) are new; `O-14` amended — the
   reviewer is who is signed in (R-84).
@@ -569,9 +576,6 @@ and — for an issue no longer here — the one command that brings it back
   figure of the Overall tab and the project side in view) and `A-09` (*+ Row* and
   *+ Column* on the matrices) are new; `O-10`, `O-18`, `P-10`, `S-12` and `A-06` amended
   (R-82).
-- `docs/PRAP_UI_Component_List_v2.24.xlsx` — superseded component list. `S-12` (every
-  section of the person tab in view) is new; `S-08`, `S-09` and `O-19` amended — the
-  person's timeline and card in view, each assignment's project status on the card (R-81).
 - `docs/PRAP_Development_Plan_v2.0.xlsx` — **THE APPROVED BASELINE** (Dan, 2026-08-02),
   superseding v1.3. It carries the nine changes made across the review rounds:
   R-05 (`project_type` splits into `NewDrug CT` and `Biosimilar CT`, schema version 3),

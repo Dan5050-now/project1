@@ -140,11 +140,37 @@ ISSUE_NOTES = {
         "Schema 20 (R-84): every person in the team of their department (the first of each its Team leader), joined 2024-01-01, and nobody a user - so it opens with no access control. No figure moves.",
     "PRAP_SourceData_Dummy_10x10_v1.19.xlsx":
         "Schema 20 (R-84): every person in the team of their department (the first of each its Team leader), joined 2024-01-01, and nobody a user - so it opens with no access control. No figure moves.",
+    "PRAP_UI_Component_List_v2.28.xlsx":
+        "O-18 amended - the printed Project timeline names what it draws: the status beside each project's name, every milestone's name at its date, every period's name, laid out so no two overlap (R-85).",
     "PRAP_UI_Component_List_v2.27.xlsx":
         "U-01 to U-06 (the Users tab, its users table, access and grants, the rights, the lock, who is signed in) and O-21 ('No assignment' / 'Insufficient assignment') are new; O-14 amended - the reviewer is who is signed in (R-84).",
 }
 
 RELEASES = {
+    "1.83": {
+        "change": "R-85",
+        "changed": ("The printed Project timeline names what it draws. Each row carries the "
+                        "project's status beside its name, outlined in the status's colour as "
+                        "on screen; every milestone inside the horizon has its name at its "
+                        "triangle; and every period has its name - inside its band where it "
+                        "fits, under it where it does not. A name that would run into another "
+                        "goes onto another line, with a fine line back to what it names, and "
+                        "the row grows to hold it, so no two names on the paper overlap and "
+                        "none is left out."),
+        "limited": ("Only the print changes - the timeline on screen keeps its tooltips and "
+                        "draws as before. Rows with many names are taller, so a print runs to "
+                        "more pages (the 62-project example: six instead of five). Names are "
+                        "measured in the print's own type in the browser that prints; a printer "
+                        "driver that substitutes a wider font could set them a little closer "
+                        "than measured. No schema change, no figure moves."),
+        "considered": ("Shortening or dropping a name that did not fit was weighed and left: "
+                           "the request was for every name, and a cut name has to be looked up. "
+                           "Putting the names at the side of the page as a numbered list was "
+                           "weighed and left: the name belongs at its date. Lines back to the "
+                           "mark are drawn under the names, on a patch of the row's colour, so a "
+                           "line passing behind another name stops there instead of crossing "
+                           "its letters."),
+    },
     "1.82": {
         "change": "R-84",
         "changed": ("Who is using the plan is the Windows sign-in, and it cannot be changed: the "

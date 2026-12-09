@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.62"
+DOC_VERSION = "1.63"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.93.xlsx"
+PLAN = "PRAP_Development_Plan_v2.94.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,26 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.63", "2026-12-09", "Claude Code", "Dan",
+         "R-85: REQ-DSH-40 amended. No schema change, no change to the calculation; the "
+         "application is 1.83. ui/13h_print.js: timelinePrintHTML() lays each row out before it "
+         "draws it - the bands (a name inside where ptlTextW(name, 10.5, 620) + 6 fits the band, "
+         "otherwise under it, centred on the band and held inside the drawing), and every milestone "
+         "inside the horizon with its name, from its triangle to the right or, where that would "
+         "pass the drawing's right edge, ending at it. ptlLanes(items, gap) puts each name, taken "
+         "from the left, on the first line it clears by gap (4 units for milestones, 5 for "
+         "periods), a new line where it clears none; the row's height is the lines above (PTL.LANE "
+         "11 each), the triangles, the band (PTL.BAND 19) and the lines under - PTL.ROWH is gone. "
+         "ptlTextW() measures in the print's own type (PTL_FONT, also the body's font in PTL_CSS) "
+         "on a canvas, falling back to a reckoning from the letters. A name is drawn on a patch of "
+         "the row's colour (.pb-lbg, #f5f5f8 on even rows) over the fine line back to its triangle "
+         "or band (.pb-lead), so a line passing behind another name stops there; the today line is "
+         "drawn under the names. Classes: .pb-mn (milestone name; .key red, .hl bold), .pb-lab.out "
+         "(a period's name under its band - still .pb-lab, so a band is named once). ptlStatus(pid) "
+         "puts the status beside the name as span.pst with statusKind()'s class, in the light "
+         "theme's colours, nothing where there is no status. The key says where the names are. "
+         "tools/test_r85.py is new; test_r74.py counts six pages for the 62-project example.",
+         "Draft"],
         ["1.62", "2026-12-05", "Claude Code", "Dan",
          "R-84: REQ-ACC-01..05 and REQ-DSH-44 new, REQ-CAL-01 amended; V-43, V-44, V-45 new, V-05 "
          "amended. SCHEMA 20: Person gains user_id, team_name, team_role, team_joined, team_left "

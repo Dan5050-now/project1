@@ -31,7 +31,9 @@
    put back and nothing for a redrawn preview to find. The frame stays until the next print
    replaces what is in it. */
 
-const PTL = {W:1000, ROWH:34, AXH:32,
+const PTL = {W:1000, AXH:32,
+  // A row's band, and one line of names above or under it (R-85).
+  BAND:19, LANE:11,
   // The one call that opens the dialog, kept apart so a test can look at the document
   // instead of printing it.
   print: w => { w.focus(); w.print(); }};
@@ -48,6 +50,48 @@ function ptlFilters(){
     out.push(`${FILTER_LABEL[k] || k}: ${[...set].map(name).join(", ")}`);
   }
   return out;
+}
+
+/* The print's type, named once: its styles use it, and the names on a row are measured in
+   it, so they can be laid out not to run into one another (R-85). */
+const PTL_FONT = `-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",`
+  + `"Noto Sans KR",Roboto,Helvetica,Arial,sans-serif`;
+let ptlCtx = null;
+/** How wide a name is drawn on a row, in the drawing's own units - measured where the
+ *  browser can, and otherwise reckoned generously from its letters. */
+function ptlTextW(s, px, weight){
+  s = String(s ?? "");
+  try {
+    if (ptlCtx === null) ptlCtx = document.createElement("canvas").getContext("2d") || false;
+    if (ptlCtx){
+      ptlCtx.font = `${weight} ${px}px ${PTL_FONT}`;
+      return ptlCtx.measureText(s).width * 1.05 + 1;
+    }
+  } catch (e) { ptlCtx = false; }
+  let n = 0;
+  for (const c of s) n += (c.codePointAt(0) >= 0x2e80 ? 1.05 : 0.62) * px;
+  return n + 1;
+}
+
+/** Lines for names that must not overlap: each name, taken from the left, goes on the
+ *  first line where it clears the one before it by `gap`; a new line where it clears none.
+ *  Sets each item's `lane`; returns how many lines there are. */
+function ptlLanes(items, gap){
+  const ends = [];
+  for (const it of items){
+    let k = ends.findIndex(e => e + gap <= it.l);
+    if (k < 0){ k = ends.length; ends.push(0); }
+    ends[k] = it.r;
+    it.lane = k;
+  }
+  return ends.length;
+}
+
+/** A project's status beside its name on paper (R-85), as on screen (R-79): outlined, with
+ *  a dot, in the light theme's colour for it. Nothing where there is no status. */
+function ptlStatus(pid){
+  const st = String(((S.model.projects[pid] || {}).status) ?? "").trim();
+  return st ? `<span class="pst ${statusKind(st)}">${esc(st)}</span>` : "";
 }
 
 /** The print, as HTML: the table whose head repeats, and the key after it. */
@@ -98,29 +142,32 @@ function timelinePrintHTML(pids){
   let wmax = 0;
   for (const p of rows) for (const s of (M.periods[p] || [])) wmax = Math.max(wmax, num(s.weight) || 0);
   wmax = wmax || 1;
-  const perUsed = new Set(), hlUsed = new Set(), H = PTL.ROWH;
+  const perUsed = new Set(), hlUsed = new Set();
+  const LH = PTL.LANE, BH = PTL.BAND, wIn = s => ptlTextW(s, 10.5, 620), wOut = s => ptlTextW(s, 9, 560);
   const body = rows.map(p => {
     const pr = M.projects[p];
     const months = (pr.start_date && pr.end_date)
       ? (pr.end_date.getUTCFullYear() - pr.start_date.getUTCFullYear()) * 12
         + (pr.end_date.getUTCMonth() - pr.start_date.getUTCMonth()) + 1 : 0;
-    const g = [`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" `
-      + `aria-label="${att(`${pr.project_name || p}: its periods and milestones`)}">`];
-    for (const xx of yearLines) g.push(`<line class="pb-year" x1="${f(xx)}" y1="0" x2="${f(xx)}" y2="${H}"/>`);
+
+    /* WHAT THE ROW HOLDS, before any of it is drawn (R-85): the bands, the milestones, and
+       every name - a band's inside it where it fits, under it where it does not; a
+       milestone's above its triangle. A name that would run into another goes up (or, for
+       a band, down) a line, so no two names on the paper overlap and none is left out. */
+    const bands = [], ms = [], under = [];
     for (const s of (M.periods[p] || [])){
       if (!s.period_start || !s.period_end) continue;
       const b0 = Math.max(t0, s.period_start.getTime()), b1 = Math.min(t1, s.period_end.getTime() + DAY);
       if (b1 <= b0) continue;                              // outside the horizon (R-82)
-      const x0 = x(b0), x1 = x(b1);
-      const w = Math.max(1.2, x1 - x0 - 0.8);
-      const look = periodBandStyle(s, wmax);
+      const x0 = x(b0), w = Math.max(1.2, x(b1) - x0 - 0.8), look = periodBandStyle(s, wmax);
       if (look.hl) perUsed.add(look.hl);
-      g.push(`<rect class="pb-band" x="${f(x0)}" y="12" width="${f(w)}" height="${H - 15}" rx="1.5" `
-        + `style="${look.style}"/>`);
-      const dk = !look.hl || HIGHLIGHT_PALE.has(look.hl) ? " dk" : "";
-      if (w > s.period_name.length * 5.4 + 8)
-        g.push(`<text class="pb-lab${dk}" x="${f(x0 + w / 2)}" y="${f(12 + (H - 15) / 2 + 3.6)}" `
-          + `text-anchor="middle">${esc(s.period_name)}</text>`);
+      const b = {s, x0, w, look, inside: !!s.period_name && wIn(s.period_name) + 6 <= w};
+      bands.push(b);
+      if (s.period_name && !b.inside){
+        const tw = wOut(s.period_name), cx = x0 + w / 2;
+        const l = Math.min(Math.max(0, cx - tw / 2), W - tw);
+        under.push({b, cx, tw, l, r: l + tw});
+      }
     }
     for (const [nm, dates] of Object.entries(M.milestones[p] || {}))
       for (const d of dates){
@@ -128,14 +175,55 @@ function timelinePrintHTML(pids){
         const xx = x(d.getTime()), key = KEY_MILESTONES.has(nm);
         const hl = (M.msHighlight[p] || {})[`${nm}|${ymd(d)}`] || "";
         if (hl) hlUsed.add(hl);
-        const w_ = (key || hl) ? 5.5 : 4.2, h_ = (key || hl) ? 9 : 7.5;
-        g.push(`<polygon class="pb-ms${key ? " key" : ""}${hl ? " hl-" + hl : ""}" points="${f(xx - w_)},1.5 `
-          + `${f(xx + w_)},1.5 ${f(xx)},${f(1.5 + h_)}"/>`);
+        const tw = ptlTextW(nm, 9, key || hl ? 650 : 560);
+        // From its triangle to the right; ending at it where the page would cut it off.
+        const end = xx + tw > W - 1, l = end ? xx - tw : xx;
+        ms.push({nm, xx, key, hl, tw, end, l, r: l + tw});
       }
-    if (nowOn) g.push(`<line class="pb-now" x1="${f(x(tNow))}" y1="0" x2="${f(x(tNow))}" y2="${H}"/>`);
+    const nM = ptlLanes(ms.sort((u, v) => u.l - v.l || u.xx - v.xx), 4);
+    const nP = ptlLanes(under.sort((u, v) => u.l - v.l), 5);
+    const yT = nM ? 2 + nM * LH + 1 : 1.5, yB = yT + 10.5, yU = yB + BH + 2;
+    const H = nP ? yU + nP * LH + 1 : yB + BH + 3;
+    const top = k => 2 + (nM - 1 - k) * LH;                // milestone line k, 0 nearest the row
+
+    const g = [`<svg viewBox="0 0 ${W} ${f(H)}" preserveAspectRatio="xMidYMid meet" role="img" `
+      + `aria-label="${att(`${pr.project_name || p}: its periods and milestones`)}">`];
+    for (const xx of yearLines) g.push(`<line class="pb-year" x1="${f(xx)}" y1="0" x2="${f(xx)}" y2="${f(H)}"/>`);
+    for (const {s, x0, w, look, inside} of bands){
+      g.push(`<rect class="pb-band" x="${f(x0)}" y="${f(yB)}" width="${f(w)}" height="${BH}" rx="1.5" `
+        + `style="${look.style}"/>`);
+      const dk = !look.hl || HIGHLIGHT_PALE.has(look.hl) ? " dk" : "";
+      if (inside)
+        g.push(`<text class="pb-lab${dk}" x="${f(x0 + w / 2)}" y="${f(yB + BH / 2 + 3.6)}" `
+          + `text-anchor="middle">${esc(s.period_name)}</text>`);
+    }
+    if (nowOn) g.push(`<line class="pb-now" x1="${f(x(tNow))}" y1="0" x2="${f(x(tNow))}" y2="${f(H)}"/>`);
+    // The lines from a name to what it names - under the names, which are drawn on a patch
+    // of the row's own colour, so a line passing behind another name stops at it.
+    for (const m of ms) g.push(`<line class="pb-lead" x1="${f(m.xx)}" y1="${f(top(m.lane) + LH - 1)}" `
+      + `x2="${f(m.xx)}" y2="${f(yT + 1)}"/>`);
+    for (const u of under) g.push(`<line class="pb-lead" x1="${f(u.cx)}" y1="${f(yB + BH)}" `
+      + `x2="${f(u.cx)}" y2="${f(yU + u.lane * LH + 1)}"/>`);
+    for (const m of ms){
+      const w_ = (m.key || m.hl) ? 5.5 : 4.2, h_ = (m.key || m.hl) ? 9 : 7.5;
+      g.push(`<polygon class="pb-ms${m.key ? " key" : ""}${m.hl ? " hl-" + m.hl : ""}" points="${f(m.xx - w_)},${f(yT)} `
+        + `${f(m.xx + w_)},${f(yT)} ${f(m.xx)},${f(yT + h_)}"/>`);
+    }
+    for (const m of ms){
+      const y0 = top(m.lane);
+      g.push(`<rect class="pb-lbg" x="${f(m.l - 1.5)}" y="${f(y0 + 0.5)}" width="${f(m.tw + 3)}" height="${LH - 1}"/>`
+        + `<text class="pb-mn${m.key ? " key" : ""}${m.hl ? " hl" : ""}" x="${f(m.xx)}" y="${f(y0 + 8.4)}"`
+        + `${m.end ? ` text-anchor="end"` : ""}>${esc(m.nm)}</text>`);
+    }
+    for (const u of under){
+      const y0 = yU + u.lane * LH;
+      g.push(`<rect class="pb-lbg" x="${f(u.l - 1.5)}" y="${f(y0 + 0.5)}" width="${f(u.tw + 3)}" height="${LH - 1}"/>`
+        + `<text class="pb-lab out" x="${f(u.l + u.tw / 2)}" y="${f(y0 + 8.4)}" text-anchor="middle">`
+        + `${esc(u.b.s.period_name)}</text>`);
+    }
     g.push(`</svg>`);
     const sub = [p, pr.project_type, pr.clinical_phase].filter(Boolean).join(" · ");
-    return `<tr><td class="ptl-name"><div class="pn">${esc(pr.project_name || p)}</div>`
+    return `<tr><td class="ptl-name"><div class="pn">${esc(pr.project_name || p)}${ptlStatus(p)}</div>`
       + `<div class="ps">${esc(sub)}</div><div class="ps">${ymd(pr.start_date)} → ${ymd(pr.end_date)}`
       + `${months ? ` · ${months} mo` : ""}</div></td><td class="ptl-bars">${g.join("")}</td></tr>`;
   }).join("");
@@ -163,10 +251,11 @@ function timelinePrintHTML(pids){
   const tri = cls => `<svg class="pk-sw" viewBox="0 0 16 10"><polygon class="pb-ms${cls ? " " + cls : ""}" `
     + `points="3,0.5 13,0.5 8,9.5"/></svg>`;
   const key = [`<span>${sw(`fill:${PERIOD_GRAY}`)}period — gray where no colour is set, darker for a `
-    + `higher period weight</span>`]
+    + `higher period weight; its name under it where it is too short to hold it</span>`]
     .concat(HIGHLIGHT_WORDS.filter(t => perUsed.has(t)).map(t =>
       `<span>${sw(`fill:${HIGHLIGHT_FILL[t]}`)}${esc(M.perHlLabels[t] || t)} period</span>`))
-    .concat([`<span>${tri("")}milestone</span>`, `<span>${tri("key")}DB lock — sets a period boundary</span>`])
+    .concat([`<span>${tri("")}milestone — its name above it</span>`,
+      `<span>${tri("key")}DB lock — sets a period boundary</span>`])
     .concat(HIGHLIGHT_WORDS.filter(t => hlUsed.has(t)).map(t =>
       `<span>${tri("hl-" + t)}${esc(M.hlLabels[t] || t)}</span>`))
     .concat(nowOn ? [`<span><svg class="pk-sw" viewBox="0 0 16 10"><line class="pb-now" x1="8" y1="0" `
@@ -194,8 +283,7 @@ const PTL_CSS = `
  --hl-navy:#1f2f86;--hl-purple:#7b3fbf;--hl-magenta:#c2188f;--hl-pink:#f37fb2;--hl-brown:#8d5524}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#fff}
-body{color:#1d1d1f;font:9pt/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",
- "Apple SD Gothic Neo","Noto Sans KR",Roboto,Helvetica,Arial,sans-serif;
+body{color:#1d1d1f;font:9pt/1.3 ${PTL_FONT};
  -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ptl-t{width:100%;border-collapse:collapse;table-layout:fixed}
 .ptl-t col.c1{width:58mm}
@@ -226,6 +314,23 @@ body{color:#1d1d1f;font:9pt/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI","Mal
    halo is the text drawn twice, which is what a search or a copy of the PDF then finds. */
 .pb-lab{font-size:10.5px;font-weight:620;fill:#fff}
 .pb-lab.dk{fill:#1d1d1f}
+/* The names laid out round a row (R-85): a milestone's above its triangle, a band's under
+   it where it is too narrow to hold it - each on a patch of the row's own colour, so the
+   line to another name stops behind it rather than running through it. */
+.pb-lab.out{font-size:9px;font-weight:560;fill:#3c3c43}
+.pb-mn{font-size:9px;font-weight:560;fill:#3c3c43}
+.pb-mn.hl{font-weight:650;fill:#1d1d1f}
+.pb-mn.key{font-weight:650;fill:var(--crit)}
+.pb-lbg{fill:#fff}
+.ptl-t tbody tr:nth-child(even) .pb-lbg{fill:#f5f5f8}
+.pb-lead{stroke:#9a9aa0;stroke-width:.6}
+/* The status beside a name, as on screen (R-79): outlined, with a dot. */
+.pst{display:inline-block;font-size:6.4pt;font-weight:650;line-height:1.3;white-space:nowrap;
+ border:.2mm solid currentColor;border-radius:4mm;padding:0 1.3mm 0 1.1mm;margin-left:1.6mm;
+ vertical-align:.25mm}
+.pst::before{content:"";display:inline-block;width:1.2mm;height:1.2mm;border-radius:50%;
+ background:currentColor;margin-right:.8mm;vertical-align:.25mm}
+.pst.pl{color:#0066cc}.pst.ac{color:#248a3d}.pst.oh{color:#8a4f00}.pst.co,.pst.ot{color:#56565c}
 .pb-ms{fill:#1d1d1f;stroke:#fff;stroke-width:.8}
 .pb-ms.key{fill:var(--crit)}
 .pb-ms.hl-red{fill:var(--hl-red)}.pb-ms.hl-orange{fill:var(--hl-orange)}.pb-ms.hl-yellow{fill:var(--hl-yellow)}

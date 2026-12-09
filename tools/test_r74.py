@@ -109,9 +109,10 @@ with sync_playwright() as p:
           "other sections", f"{st['rows']} rows")
     r, pages = pdf_of(b, html, "print.pdf")
     w, h = (float(v) for v in r.pages[0].mediabox[2:])
-    check(w > h and len(pages) == 5 and not any(o in t for o in OTHERS for t in pages)
-          and all("62 of 62 projects" in t and f"Page {i + 1} of 5" in t for i, t in enumerate(pages)),
-          "ITS PDF IS THE SAMPLE'S — five landscape pages of the timeline, the heading on each, numbered",
+    # Five pages before the rows carried their names (R-85), six since.
+    check(w > h and len(pages) == 6 and not any(o in t for o in OTHERS for t in pages)
+          and all("62 of 62 projects" in t and f"Page {i + 1} of 6" in t for i, t in enumerate(pages)),
+          "ITS PDF IS THE SAMPLE'S — six landscape pages of the timeline, the heading on each, numbered",
           f"{len(pages)} pages, {w:.0f}x{h:.0f}")
 
     # ------------------------------------------------------------------ 2
