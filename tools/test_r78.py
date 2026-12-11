@@ -120,8 +120,8 @@ with sync_playwright() as p:
     load(pg)
     team(pg, pid)
     pg.select_option("#tmP", index=1)
-    roles = pg.eval_on_selector_all("#tmR option", "es => es.map(e => e.value)")
-    pg.select_option("#tmR", roles[-1])
+    roles = pg.eval_on_selector_all("#tmRoles option", "es => es.map(e => e.value)")
+    pg.fill("#tmR", roles[-1])                       # picked or typed since R-86
     pg.fill("#tmW", "0.4")
     type_weight(pg, keep, "0.45")
     form = pg.evaluate("() => [el('tmP').value, el('tmR').value, el('tmW').value]")

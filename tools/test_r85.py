@@ -101,7 +101,7 @@ WANT = """(pids) => { const M = S.model, [a, z] = horizonDates();
   const t0 = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1), t1 = Date.UTC(z.getUTCFullYear(), z.getUTCMonth() + 1, 1);
   return pids.map(p => ({status: String(M.projects[p].status ?? '').trim(),
     ms: Object.entries(M.milestones[p] || {}).flatMap(([n, ds]) => ds.filter(d => d && d.getTime() >= t0
-      && d.getTime() < t1).map(() => n)).sort(),
+      && d.getTime() < t1).map(d => `${n} (${d.getUTCMonth() + 1}/${d.getUTCDate()})`)).sort(),
     per: (M.periods[p] || []).filter(s => s.period_start && s.period_end && s.period_name
       && Math.min(t1, s.period_end.getTime() + DAY) > Math.max(t0, s.period_start.getTime()))
       .map(s => s.period_name).sort()})); }"""
@@ -186,7 +186,8 @@ with sync_playwright() as p:
     print("\n2. every milestone and every period named")
     ms_ok = all(sorted(m["t"] for m in r["ms"]) == w_["ms"] for r, w_ in zip(rows, want))
     n_ms = sum(len(r["ms"]) for r in rows)
-    check(ms_ok and n_ms > 100, "EVERY MILESTONE INSIDE THE HORIZON HAS ITS NAME — no more, no fewer",
+    check(ms_ok and n_ms > 100, "EVERY MILESTONE INSIDE THE HORIZON HAS ITS NAME AND ITS DATE — "
+          "'name (m/d)' (R-86), no more, no fewer",
           f"{n_ms} names")
     at = all(any(abs(t["x"] - m["x"]) < 0.05 for t in r["tri"]) for r in rows for m in r["ms"])
     ends = sum(m["end"] for r in rows for m in r["ms"])
@@ -205,7 +206,7 @@ with sync_playwright() as p:
     check(drawn > 0 and found == drawn, "A NAME IS IN THE PDF'S TEXT ONCE PER PLACE IT IS DRAWN — a search "
           "finds each band once", f"'{name}': {found} for {drawn}")
     ms_name = "CTA submission"
-    drawn = sum(m["t"] == ms_name for r in rows for m in r["ms"])
+    drawn = sum(m["t"].startswith(ms_name + " (") for r in rows for m in r["ms"])
     check(drawn > 0 and flat.count(ms_name) == drawn, "and so is a milestone's", f"'{ms_name}': {drawn}")
 
     # ------------------------------------------------------------------ 3
@@ -227,7 +228,7 @@ with sync_playwright() as p:
         M.milestones[p] = ms; }""", pids[0])
     crowd = layout(b, pg)[0]
     pg.evaluate("(p) => { S.model.milestones[p] = window.__keep; }", pids[0])
-    names = [m["t"] for m in crowd["ms"]]
+    names = [re.sub(r" \(\d+/\d+\)$", "", m["t"]) for m in crowd["ms"]]
     last = [m for m in crowd["ms"] if m["t"].startswith("Last-month")]
     check(not problems([crowd]) and all(n in names for n in ["Crowd one", "임상시험 승인", "중간 분석 보고서"])
           and crowd["inside"] and last and last[0]["end"] and crowd["rowH"] > rows[0]["rowH"],
@@ -252,7 +253,7 @@ with sync_playwright() as p:
                         for i, t in enumerate(pages)),
           "EACH ROW STILL WHOLE ON ITS PAGE, THE HEADING ON EVERY PAGE", f"{len(pages)} pages")
     st = re.sub(r"<[^>]+>", "", html.split('class="ptl-key"')[1])
-    check("its name above it" in st and "its name under it" in st,
+    check("its name and date (month/day) above it" in st and "its name under it" in st,
           "the key says where the names are")
 
     check(not errors, "no uncaught errors in the page", "; ".join(errors[:2]))

@@ -399,8 +399,8 @@ with sync_playwright() as p:
     pg.click("#t-gen [data-mxadd='rfc|row']")
     pg.wait_for_timeout(400)
     pg.select_option("#mxType", "NewDrug CT")
-    pg.select_option("#mxPhase", "Phase 2")
-    pg.select_option("#mxScope", "")
+    pg.fill("#mxPhase", "Phase 2")                   # picked or typed since R-86
+    pg.fill("#mxScope", "")
     pg.fill("#mxRole", "Medical writer")
     pg.click("#mxYes")
     pg.wait_for_timeout(900)
@@ -429,8 +429,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     key = pg.evaluate("() => { const r = S.model.raw.PeriodFTEStandard[0]; return [r.project_type, r.clinical_phase, r.work_scope_type || '']; }")
     pg.select_option("#mxType", key[0])
-    pg.select_option("#mxPhase", key[1])
-    pg.select_option("#mxScope", key[2])
+    pg.fill("#mxPhase", key[1])
+    pg.fill("#mxScope", key[2])
     pg.click("#mxYes")
     pg.wait_for_timeout(500)
     dup = pg.evaluate("() => ({open: el('mxdlg').open, say: el('mxSay').textContent, "

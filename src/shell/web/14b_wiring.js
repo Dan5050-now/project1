@@ -710,7 +710,7 @@ function lodgeIn(box, node){
 /* ---- type-ahead ---- */
 const SUGG = (() => {
   const box = el("sugg");
-  let cell = null, items = [], idx = -1;
+  let cell = null, items = [], idx = -1, terms = null;
   const api = {holding:false};
 
   /** Every run of every token, merged, so each matched fragment is marked - not just
@@ -773,25 +773,39 @@ const SUGG = (() => {
     const none = toks.length > 0 && hits.length === 0;
     if (none) hits = items;
     hits = hits.slice(0, 60);
-    if (!hits.length){ box.hidden = true; return; }
+    /* WHAT IS TYPED CAN JOIN THE LIST (R-86). A value not on the field's list is kept as
+       typed (Enter alone) - and whoever may change General assumptions is offered, at the
+       foot of the choices, to put it on the list in the same step, so the next person picks
+       it. Never for a closed set: those values are the application's own. */
+    const typed = q.trim();
+    const addable = !!(terms && terms.list && !terms.closed && typed && accFull()
+      && !items.some(v => v.trim().toLowerCase() === typed.toLowerCase()));
+    if (!hits.length && !addable){ box.hidden = true; return; }
     // NOTHING is highlighted until an arrow key highlights it. Enter must commit what was
     // TYPED - highlighting the first row by default would make Enter silently swap in a
     // value the user never chose, which is exactly what a free-text column must not do.
     // The old code clamped idx up to 0 here; it only escaped notice because a query that
     // matched nothing used to hide the list, taking Enter out of its reach.
-    idx = idx < 0 ? -1 : Math.min(idx, hits.length - 1);
+    idx = idx < 0 ? -1 : Math.min(idx, hits.length - (addable ? 0 : 1));
     // A colour is shown as the colour, not only named (R-64): thirteen names are easier
     // to choose between when each one is a swatch as well.
     const hlCol = cell && /_highlight$/.test(cell.dataset.col || "");
     const sw = v => { const t = hlCol ? hlToken(v) : "";
       return t ? `<span class="swc" style="background:${HIGHLIGHT_FILL[t]}"></span>` : ""; };
+    const keep = terms && terms.closed ? ` &middot; only these values are accepted`
+      : terms && terms.strict ? ` &middot; Enter alone asks to add what you typed to the list`
+      : ` &middot; Enter alone keeps what you typed`;
     box.innerHTML = hits.map((v, i) =>
       `<div class="s" role="option" data-v="${att(v)}" aria-selected="${i === idx}">`
       + `${sw(v)}${none ? esc(v) : markup(v, toks)}</div>`).join("")
+      + (addable ? `<div class="s add" role="option" data-add="1" data-v="${att(typed)}" `
+        + `aria-selected="${hits.length === idx}">+ Add \u201c${esc(typed)}\u201d to the `
+        + `<b>${esc(terms.list)}</b> list</div>` : "")
       + `<div class="hint">`
-      + (none ? `nothing matches that \u2014 showing all ${items.length}`
-              : `${hits.length}${hits.length === 60 ? "+" : ""} match${hits.length === 1 ? "" : "es"}`)
-      + ` &middot; \u2191\u2193 then Enter picks one &middot; Enter alone keeps what you typed`
+      + (!items.length ? `the ${esc(terms.list)} list is empty`
+        : none ? `nothing matches that \u2014 showing all ${items.length}`
+        : `${hits.length}${hits.length === 60 ? "+" : ""} match${hits.length === 1 ? "" : "es"}`)
+      + ` &middot; \u2191\u2193 then Enter picks one${keep}`
       + ` &middot; Esc closes</div>`;
     lodgeIn(box, cell);
     box.hidden = false;
@@ -811,8 +825,10 @@ const SUGG = (() => {
     }
     cell = td; idx = -1;
     const row = (S.model.raw[td.dataset.sheet] || []).find(r => r.__row === +td.dataset.row);
-    items = suggestionsFor(td.dataset.sheet, td.dataset.col, row);
-    if (!items.length){ box.hidden = true; cell = null; return; }
+    terms = valueChoices(td.dataset.sheet, td.dataset.col, row);
+    items = terms.items;
+    // Nothing to offer - unless a list the field reads can still be started by typing.
+    if (!items.length && !(terms.list && !terms.closed && accFull())){ box.hidden = true; cell = null; return; }
     // Opening shows the WHOLE vocabulary. Filtering by the value already in the cell
     // would narrow it to that one value, which is the opposite of what a chooser is for.
     // Re-opening part-way through typing is the other case, and there the filter is the
@@ -820,7 +836,7 @@ const SUGG = (() => {
     const typed = td.textContent;
     render(typed !== (td.dataset.orig ?? "") ? typed : "");
   };
-  api.close = () => { box.hidden = true; cell = null; idx = -1; api.holding = false; };
+  api.close = () => { box.hidden = true; cell = null; idx = -1; terms = null; api.holding = false; };
   api.owns = td => cell === td && !box.hidden;
   api.orphaned = () => !!cell && !box.hidden && !cell.isConnected;
   api.key = e => {
@@ -834,13 +850,18 @@ const SUGG = (() => {
       opts[idx].scrollIntoView({block:"nearest"});
       return true;
     }
-    if (e.key === "Enter" && idx >= 0){ e.preventDefault(); choose(opts[idx].dataset.v); return true; }
+    if (e.key === "Enter" && idx >= 0){
+      e.preventDefault(); choose(opts[idx].dataset.v, opts[idx].hasAttribute("data-add")); return true;
+    }
     if (e.key === "Escape"){ e.preventDefault(); api.close(); return true; }
     return false;
   };
-  function choose(v){
-    const td = cell;
+  function choose(v, add){
+    const td = cell, list = terms && terms.list;
     api.close();
+    /* '+ Add to the list' (R-86): the list first, as a change waiting to be saved like the
+       edit itself - then the value, through the normal edit path, now on its list. */
+    if (add && list) addListValue(list, v);
     td.textContent = v;
     td.blur();                                   // blur commits through the normal edit path
   }
@@ -862,7 +883,7 @@ const SUGG = (() => {
      nothing has moved under the hand: the press and the release are both on the option. */
   box.addEventListener("click", e => {
     const s = e.target.closest(".s");
-    if (s && cell) choose(s.dataset.v);
+    if (s && cell) choose(s.dataset.v, s.hasAttribute("data-add"));
   });
   addEventListener("mouseup", () => {
     if (!api.holding) return;

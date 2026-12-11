@@ -175,10 +175,14 @@ function timelinePrintHTML(pids){
         const xx = x(d.getTime()), key = KEY_MILESTONES.has(nm);
         const hl = (M.msHighlight[p] || {})[`${nm}|${ymd(d)}`] || "";
         if (hl) hlUsed.add(hl);
-        const tw = ptlTextW(nm, 9, key || hl ? 650 : 560);
+        /* Its date with its name, short - 'final DB lock (1/31)' (R-86): the month and day
+           without leading zeros, the year being the scale's. Measured as one text, in the
+           name's weight, so the layout keeps every name clear of the next. */
+        const md = `(${d.getUTCMonth() + 1}/${d.getUTCDate()})`;
+        const tw = ptlTextW(`${nm} ${md}`, 9, key || hl ? 650 : 560);
         // From its triangle to the right; ending at it where the page would cut it off.
         const end = xx + tw > W - 1, l = end ? xx - tw : xx;
-        ms.push({nm, xx, key, hl, tw, end, l, r: l + tw});
+        ms.push({nm, md, xx, key, hl, tw, end, l, r: l + tw});
       }
     const nM = ptlLanes(ms.sort((u, v) => u.l - v.l || u.xx - v.xx), 4);
     const nP = ptlLanes(under.sort((u, v) => u.l - v.l), 5);
@@ -213,7 +217,7 @@ function timelinePrintHTML(pids){
       const y0 = top(m.lane);
       g.push(`<rect class="pb-lbg" x="${f(m.l - 1.5)}" y="${f(y0 + 0.5)}" width="${f(m.tw + 3)}" height="${LH - 1}"/>`
         + `<text class="pb-mn${m.key ? " key" : ""}${m.hl ? " hl" : ""}" x="${f(m.xx)}" y="${f(y0 + 8.4)}"`
-        + `${m.end ? ` text-anchor="end"` : ""}>${esc(m.nm)}</text>`);
+        + `${m.end ? ` text-anchor="end"` : ""}>${esc(m.nm)} <tspan class="pb-md">${m.md}</tspan></text>`);
     }
     for (const u of under){
       const y0 = yU + u.lane * LH;
@@ -254,7 +258,7 @@ function timelinePrintHTML(pids){
     + `higher period weight; its name under it where it is too short to hold it</span>`]
     .concat(HIGHLIGHT_WORDS.filter(t => perUsed.has(t)).map(t =>
       `<span>${sw(`fill:${HIGHLIGHT_FILL[t]}`)}${esc(M.perHlLabels[t] || t)} period</span>`))
-    .concat([`<span>${tri("")}milestone — its name above it</span>`,
+    .concat([`<span>${tri("")}milestone — its name and date (month/day) above it</span>`,
       `<span>${tri("key")}DB lock — sets a period boundary</span>`])
     .concat(HIGHLIGHT_WORDS.filter(t => hlUsed.has(t)).map(t =>
       `<span>${tri("hl-" + t)}${esc(M.hlLabels[t] || t)}</span>`))
@@ -321,6 +325,9 @@ body{color:#1d1d1f;font:9pt/1.3 ${PTL_FONT};
 .pb-mn{font-size:9px;font-weight:560;fill:#3c3c43}
 .pb-mn.hl{font-weight:650;fill:#1d1d1f}
 .pb-mn.key{font-weight:650;fill:var(--crit)}
+/* The milestone's date beside its name (R-86): the same type, so it measures as one text,
+   in a quieter ink. */
+.pb-md{fill:#6b6b70}
 .pb-lbg{fill:#fff}
 .ptl-t tbody tr:nth-child(even) .pb-lbg{fill:#f5f5f8}
 .pb-lead{stroke:#9a9aa0;stroke-width:.6}

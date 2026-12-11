@@ -274,8 +274,15 @@ and — for an issue no longer here — the one command that brings it back
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.94.xlsx` — **current.** 126 requirements, 46 live
-  validation rules, source schema version **20**. The latest change is **R-85**: **the
+- `docs/PRAP_Development_Plan_v2.95.xlsx` — **current.** 127 requirements, 46 live
+  validation rules, source schema version **20**. The latest change is **R-86**: **every
+  field offers its value list, by one rule** — the team and team role on the Users tab (the
+  team had to be typed out in full), the fixed app role, activation and all projects, the
+  list for the project's type for a period or role, and any list an admin adds under a
+  column's name, at once; free text stays the alternative, a listed value typed in another
+  case is stored as listed, and *+ Add … to the list* puts a typed value on the list
+  (`REQ-IMP-15`, `V-43`); and each printed milestone carries its date, `final DB lock (1/31)`
+  (`REQ-DSH-40`). Before it, **R-85**: **the
   printed Project timeline names what it draws** — the project's status beside its name,
   every milestone's name at its date and every period's name, inside its band or under it,
   laid out so that no two names overlap: a name that would run into another goes onto
@@ -544,7 +551,12 @@ and — for an issue no longer here — the one command that brings it back
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.63.xlsx` — **current specification.** Schema 20.
+- `docs/PRAP_Programming_Specification_v1.64.xlsx` — **current specification.** Schema 20.
+  Records `valueChoices()` — the one rule for what a field offers (`CLOSED_FOR`,
+  `TYPED_LIST`, `listNameFor()`, `planLists()`, `STRICT_LISTS`) — `addListValue()`, the
+  value list's *+ Add to the list*, the canonical spelling in `applyEdit()`, and the printed
+  milestone's date (R-86).
+- `docs/PRAP_Programming_Specification_v1.63.xlsx` — superseded specification. Schema 20.
   Records how the print lays a row out before drawing it — `ptlTextW()` measuring in the
   print's type, `ptlLanes()` putting names that would overlap on further lines, the names'
   patches and lines back to their marks — and `ptlStatus()` beside the name (R-85).
@@ -557,12 +569,10 @@ and — for an issue no longer here — the one command that brings it back
   Records `periodsByDate()` and the date-ordered walk of `V-06` / `V-12` (with
   `periods_by_date()` in the Python reference), `V-32` as incomplete, and the team dialog's
   *Remove with them* (`TEAM_DEL`) (R-83).
-- `docs/PRAP_Programming_Specification_v1.60.xlsx` — superseded specification. Schema 19.
-  Records the rule stated about work — `personKept()`, `cellKept()`, `workView()` (with
-  the project maps), `projReaches()`, `stickyRow()` — on the Overall tab, the project side,
-  the print and the export (`buildResults()`'s `keep`), and the matrices' *+ Row* and
-  *+ Column* (`MX_DEF`, `openMxAdd()`, `S.genView.mx`) (R-82).
-- `docs/PRAP_UI_Component_List_v2.28.xlsx` — **current component list.** `O-18` amended:
+- `docs/PRAP_UI_Component_List_v2.29.xlsx` — **current component list.** `G-20` (every
+  field offers its value list, free text kept, *+ Add to the list*) is new; `A-04`, `O-15`
+  and `O-18` amended (R-86).
+- `docs/PRAP_UI_Component_List_v2.28.xlsx` — superseded component list. `O-18` amended:
   the printed Project timeline names what it draws — status, milestones, periods — with no
   two names overlapping (R-85).
 - `docs/PRAP_UI_Component_List_v2.27.xlsx` — superseded component list. `U-01` to `U-06`
@@ -572,10 +582,6 @@ and — for an issue no longer here — the one command that brings it back
 - `docs/PRAP_UI_Component_List_v2.26.xlsx` — superseded component list. `O-15` and `G-14`
   amended: *Remove* takes anybody off, rows of their own named first; `V-32` under Still to
   come; period gaps and overlaps by date (R-83).
-- `docs/PRAP_UI_Component_List_v2.25.xlsx` — superseded component list. `O-20` (every
-  figure of the Overall tab and the project side in view) and `A-09` (*+ Row* and
-  *+ Column* on the matrices) are new; `O-10`, `O-18`, `P-10`, `S-12` and `A-06` amended
-  (R-82).
 - `docs/PRAP_Development_Plan_v2.0.xlsx` — **THE APPROVED BASELINE** (Dan, 2026-08-02),
   superseding v1.3. It carries the nine changes made across the review rounds:
   R-05 (`project_type` splits into `NewDrug CT` and `Biosimilar CT`, schema version 3),

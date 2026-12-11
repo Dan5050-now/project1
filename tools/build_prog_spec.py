@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.63"
+DOC_VERSION = "1.64"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.94.xlsx"
+PLAN = "PRAP_Development_Plan_v2.95.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,40 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.64", "2026-12-11", "Claude Code", "Dan",
+         "R-86: REQ-IMP-15 new; REQ-DSH-40 and V-43 amended. No schema change, no change to the "
+         "calculation or to any rule's findings; the application is 1.84. ui/13h_print.js: a "
+         "milestone's label is `${name} (${month}/${day})` - UTC month and day, no leading zeros - "
+         "measured as one text by ptlTextW(); the date in tspan.pb-md. ui/10_tables.js: "
+         "valueChoices(sheet, col, row) -> {items, list, closed, strict, source} replaces the body "
+         "of suggestionsFor(), which returns its items: PROXY; CLOSED_FOR (Person.user_status "
+         "USER_STATUSES, app_role APP_ROLES, all_projects Yes/No; MonthlyEstimate.scope; "
+         "IssueReview.status REVIEW_STATUSES); the highlight palette (R-64); TYPED_LIST "
+         "(period_name, role_name, primary_role, absorbed_by: <stem>_clinical | _others by "
+         "rowProjectType(row) - the row's project_type, its project's, or its assignment's - both "
+         "where none); listNameFor() - LIST_FOR_SHEET (IssueReview.issue: issue_kind), LIST_FOR "
+         "(status, the four set-up columns, start/end_milestone, same_as_type), else the list "
+         "named after the column, else STRICT_LISTS (team_name); a named list with no values falls "
+         "back to the column's used values. None for Config, estimation_type, date and number "
+         "columns and an owner's key column. planLists() is M.lists plus the unsaved Lists rows "
+         "(__new with a list_name and a value), so a list being defined is offered before Save; "
+         "listValues(name) reads it, with BUILTIN_LIST for the period lists. listableColumns() and "
+         "listUsers(name) feed the Value lists panel ('offered in', the fields with none) and "
+         "Lists.list_name's choices. ui/12_editing.js: addListValue(list, value) - one Lists row "
+         "per value as a pending change (the period lists seeded from the built-in ones), only for "
+         "accFull(); mxAddCol() now calls it. applyEdit(): a string value on a closed set or a list "
+         "is stored in the list's spelling when it matches ignoring case; on a strict list a value "
+         "off it asks (confirm) to add it, then re-reads the model before writing - refused for a "
+         "user who may not change General assumptions. shell/web/14b_wiring.js SUGG: terms = "
+         "valueChoices(); an '.s.add' option ('+ Add \u201cX\u201d to the <list> list') when a typed "
+         "value is off a non-closed list and accFull(); choose(v, add) adds then commits; the hint "
+         "says 'only these values are accepted' (closed) or 'asks to add' (strict). ui/13d_team.js: "
+         "the role is input[list=tmRoles] on every row and in Add somebody, teamRole() storing a "
+         "listed role in the list's spelling. openMxAdd(): phase and scope are input + datalist "
+         "(mxPhaseL, mxScopeL), canonicalised in mxAddRow(). tools/test_r86.py is new; test_r84 "
+         "declines the team question, test_r75, test_r78, test_team and test_r82 fill the inputs, "
+         "test_r85 reads the dates.",
+         "Draft"],
         ["1.63", "2026-12-09", "Claude Code", "Dan",
          "R-85: REQ-DSH-40 amended. No schema change, no change to the calculation; the "
          "application is 1.83. ui/13h_print.js: timelinePrintHTML() lays each row out before it "

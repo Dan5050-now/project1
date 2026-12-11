@@ -334,23 +334,6 @@ function tablePeople(sids, V){
 }
 
 /** Editable data table. Every cell is editable; edits are validated on entry. */
-/** Value suggestions for a column: the Lists sheet where the column is backed by one,
- *  otherwise the distinct values already present in that column. The second half is what
- *  covers project_category, department and the rest - columns with no formal list but a
- *  real vocabulary that a typist should not have to remember or re-invent. */
-const LIST_FOR = {
-  project_type:"project_type", clinical_phase:"clinical_phase",
-  work_scope_type:"work_scope_type", status:"project_status",
-  EDC_setup:"setup_party", DataReviewSystem_setup:"setup_party",
-  RBQM_setup:"setup_party", DM_conduct:"setup_party",
-  EDC_system:"EDC_system", DataReviewSystem:"DataReviewSystem", RBQM_system:"RBQM_system",
-  milestone_name:"milestone_name", milestone_highlight:"milestone_highlight",
-  period_highlight:"period_highlight",
-  // R-70: a derivation rule names a milestone from the standard list
-  start_milestone:"milestone_name", end_milestone:"milestone_name",
-  // R-71: a type follows another project type's rules
-  same_as_type:"project_type",
-};
 /** A column the user TYPES INTO that is not stored on the row it appears in.
  *
  *  On the Assignments table the project is identified by project_id, and 'PRJ-014' is
@@ -522,40 +505,219 @@ function isSkeleton(sheet, r){
   });
 }
 
-function suggestionsFor(sheet, col, row){
+/* ============================== value lists: one rule for every field (R-86)
+
+   ASKED FOR FROM THE FIELD: 'let users select the intended data through the value lists
+   defined on General assumptions - not all fields work by them, even when an admin has
+   defined a new list (the Users tab still asks for the team name typed out in full);
+   check every field, and keep typing free text as the alternative.'
+
+   WHY IT DID NOT: which list a field offered was a fixed table of column names (LIST_FOR).
+   A list the table did not name - team_name, team_role, or any list an admin adds later -
+   was never offered; the field fell back to the values other rows ALREADY hold, so a team
+   on the list that nobody was in yet could not be picked at all, and a field everybody
+   leaves empty (the app role, the activation) offered nothing.
+
+   THE RULE, in this order, for every field wherever it is typed - a table, a card, the
+   Users tab, General assumptions:
+     1. a column typed by NAME instead of identifier offers the names (PROXY);
+     2. a value the APPLICATION acts on is a closed set, fixed in the code - the app role,
+        the activation, all projects, a decision on an issue: the set is offered, and
+        nothing else is accepted (closed);
+     3. a column that depends on the project's type - a period, a role - offers the list
+        for that type, or both where the type is not known yet;
+     4. otherwise THE LIST NAMED AFTER THE COLUMN, if the plan has one - so a list an admin
+        adds on General assumptions under a column's name (department, project_category,
+        ...) is offered in that column from then on, with nothing else to set up; a few
+        columns read a list of another name (LIST_FOR: status reads project_status, the
+        four set-up columns setup_party, ...);
+     5. otherwise the values the column already holds, as before - never for a figure, a
+        date or a record's own identifier, where another row's value is not a choice.
+   Picking is never required where the set is not closed: what is typed is kept (Enter
+   alone), and reported only where a rule says so (V-11, V-15). And a value typed that is
+   not on the list can be ADDED to it in the same step - '+ Add ... to the list' at the
+   foot of the choices - by whoever may change General assumptions. A list the
+   application holds a field to (STRICT_LISTS: the team, which decides whose people a
+   Manager manages - V-43) asks to add it instead of taking it as it is. */
+const LIST_FOR = {
+  status:"project_status",
+  EDC_setup:"setup_party", DataReviewSystem_setup:"setup_party",
+  RBQM_setup:"setup_party", DM_conduct:"setup_party",
+  // R-70: a derivation rule names a milestone from the standard list
+  start_milestone:"milestone_name", end_milestone:"milestone_name",
+  // R-71: a type follows another project type's rules
+  same_as_type:"project_type",
+};
+/** Columns whose name says nothing about their list on one sheet: read per sheet first. */
+const LIST_FOR_SHEET = {IssueReview: {issue:"issue_kind"}};
+/** The values the application itself acts on: offered, and the only ones accepted. */
+const CLOSED_FOR = {
+  Person: {user_status: () => USER_STATUSES, app_role: () => APP_ROLES, all_projects: () => ["Yes", "No"]},
+  MonthlyEstimate: {scope: () => ["project", "assignment"]},
+  IssueReview: {status: () => REVIEW_STATUSES},
+};
+/** Columns whose list is chosen by the project's type: <stem>_clinical or <stem>_others. */
+const TYPED_LIST = {period_name:"period_name", role_name:"role", primary_role:"role", absorbed_by:"role"};
+/** The built-in vocabulary of a typed list the plan does not carry yet. */
+const BUILTIN_LIST = {period_name_clinical: () => CLINICAL_PERIODS, period_name_others: () => OTHER_PERIODS};
+/** Lists a field is held to: a value not on the list is refused (V-43), so typing one asks
+ *  to add it to the list rather than keeping it as typed. */
+const STRICT_LISTS = new Set(["team_name"]);
+
+/** The project type a row is for, where it can be known: its own column (the standards,
+ *  the rules), its project's, or its assignment's project's. */
+function rowProjectType(row){
+  if (!row) return null;
   const M = S.model;
+  if (row.project_type) return String(row.project_type);
+  const pid = row.project_id || (row.assignment_id
+    && (M.assignments.find(a => a.assignment_id === row.assignment_id) || {}).project_id);
+  return pid ? ((M.projects[pid] || {}).project_type ?? null) : null;
+}
+
+/** The list a column of a sheet reads (step 3 or 4), by name; null for none. A typed list
+ *  is named only where the row's type says which of the two it is. */
+function listNameFor(sheet, col, row){
+  const M = S.model;
+  const per = LIST_FOR_SHEET[sheet] && LIST_FOR_SHEET[sheet][col];
+  if (per) return per;
+  if (TYPED_LIST[col]){
+    const ty = rowProjectType(row);
+    return ty ? `${TYPED_LIST[col]}_${CLINICAL_TYPES.has(ty) ? "clinical" : "others"}` : null;
+  }
+  if (LIST_FOR[col]) return LIST_FOR[col];
+  if (M && Object.prototype.hasOwnProperty.call(planLists(), col)) return col;
+  return STRICT_LISTS.has(col) ? col : null;
+}
+
+/** The plan's value lists as the page offers them: the model's, and the rows being typed
+ *  into Value lists that are not saved yet - a list an admin is defining is offered while
+ *  it is defined, not only once it is saved (R-86). The model, which the calculation and
+ *  the rules read, takes the rows at Save as it takes every new row. */
+function planLists(){
+  const M = S.model, out = {};
+  for (const [k, v] of Object.entries((M && M.lists) || {})) out[k] = v.slice();
+  for (const r of ((M && M.raw && M.raw.Lists) || [])){
+    if (!r.__new || !r.list_name || r.value === null || r.value === undefined || String(r.value).trim() === "") continue;
+    const k = String(r.list_name).trim();
+    if (!(out[k] ||= []).some(x => String(x) === String(r.value))) out[k].push(r.value);
+  }
+  return out;
+}
+
+/** Every value list the plan has, and the built-in ones it reads without a row. */
+function listValues(name){
+  const M = S.model, own = planLists()[name];
+  const vals = own && own.length ? own : (BUILTIN_LIST[name] ? BUILTIN_LIST[name]() : []);
+  return [...new Set(vals.filter(v => v !== null && v !== undefined && String(v).trim() !== "")
+    .map(v => String(v)))];
+}
+
+/** What a field offers, and on what terms (R-86):
+ *    items   the values to choose from, in the list's order
+ *    list    the Lists list they come from (a value typed can be added to it), or null
+ *    closed  only these values are accepted
+ *    strict  a value not on the list is refused unless it is added to the list
+ *    source  proxy | closed | list | used | none - where the items come from */
+function valueChoices(sheet, col, row){
+  const M = S.model, none = {items: [], list: null, closed: false, strict: false, source: "none"};
+  if (!M) return none;
   const px = proxyFor(sheet, col);
-  if (px) return px.options();
-  const named = LIST_FOR[col];
+  if (px) return {...none, items: px.options(), source: "proxy"};
+  const cl = CLOSED_FOR[sheet] && CLOSED_FOR[sheet][col];
+  if (cl) return {...none, items: cl().slice(), closed: true, source: "closed"};
   /* A highlight column offers the file's own values AND every colour of the palette the
      file does not already name (R-64). A workbook made before the palette grew carries
-     only the five it was made with, and its Lists sheet is not edited from here - so
-     without this, the new colours could be read but never chosen. */
+     only the five it was made with - without this, the new colours could be read but
+     never chosen. */
   if (col === "milestone_highlight" || col === "period_highlight"){
-    const own = (M.lists[named] || []).map(String);
+    const own = listValues(col);
     const have = new Set(own.map(hlToken).filter(Boolean));
-    return [...own, ...HIGHLIGHT_WORDS.filter(w => !have.has(w))
-      .map(w => `Highlight (${w[0].toUpperCase()}${w.slice(1)})`)];
+    return {...none, list: col, source: "list", items: [...own, ...HIGHLIGHT_WORDS.filter(w => !have.has(w))
+      .map(w => `Highlight (${w[0].toUpperCase()}${w.slice(1)})`)]};
   }
-  if (named && M.lists[named]) return M.lists[named].map(String);
-  // period_name and role_name depend on the project's TYPE, so the valid set is not one
-  // list but two. Narrow it by the row's own project where that is knowable.
-  if (col === "period_name" || col === "role_name"){
-    const pid = row && (row.project_id ||
-      (row.assignment_id && (M.assignments.find(a => a.assignment_id === row.assignment_id) || {}).project_id));
-    const ty = pid && (M.projects[pid] || {}).project_type;
-    const kind = col === "period_name" ? "period_name" : "role";
-    if (ty) return (M.lists[`${kind}_${CLINICAL_TYPES.has(ty) ? "clinical" : "others"}`] || []).map(String);
-    return [...(M.lists[`${kind}_clinical`] || []), ...(M.lists[`${kind}_others`] || [])].map(String);
+  // A period or a role depends on the project's TYPE, so the valid set is not one list
+  // but two: the row's own where its type is knowable, both where it is not yet.
+  const used = () => {
+    const seen = new Set();
+    for (const r of (M.raw[sheet] || [])){
+      const v = r[col];
+      if (v !== null && v !== undefined && !(v instanceof Date) && String(v).trim() !== "")
+        seen.add(String(v));
+    }
+    return seen.size > 1 && seen.size <= 400 ? [...seen].sort() : [];
+  };
+  if (TYPED_LIST[col]){
+    const name = listNameFor(sheet, col, row), stem = TYPED_LIST[col];
+    const items = name ? listValues(name)
+      : [...new Set([...listValues(`${stem}_clinical`), ...listValues(`${stem}_others`)])];
+    return items.length ? {...none, items, list: name, source: "list"}
+                        : {...none, items: used(), list: name, source: "used"};
   }
-  if (SHEET_COLS[sheet] && (SHEET_COLS[sheet].date.includes(col))) return [];
-  const seen = new Set();
-  for (const r of (M.raw[sheet] || [])){
-    const v = r[col];
-    if (v !== null && v !== undefined && !(v instanceof Date) && String(v).trim() !== "")
-      seen.add(String(v));
+  const name = listNameFor(sheet, col, row);
+  if (name){
+    // A list the plan does not carry yet: what the column holds, until somebody adds one.
+    const items = listValues(name), strict = STRICT_LISTS.has(name);
+    return items.length || strict ? {...none, items, list: name, strict, source: "list"}
+                                  : {...none, items: used(), list: name, source: "used"};
   }
-  return seen.size > 1 && seen.size <= 400 ? [...seen].sort() : [];
+  /* Not offered at all: a setting's value or note (each row is a different setting), and
+     how a figure is estimated - that is switched by its button, never typed (REQ-CAL-18). */
+  if (sheet === "Config" || col === "estimation_type") return none;
+  /* The list of lists: a list_name is one of the lists there are, or the name of a column
+     that has none yet - which is how a new list is given to a field. */
+  if (sheet === "Lists" && col === "list_name")
+    return {...none, source: "used", items: [...new Set([...Object.keys(planLists()), ...listableColumns()])]};
+  /* Not a choice: a figure, a date, a record's own identifier - which must be new. A name
+     still shows the names there are while it is typed (R-67): it is how a new one is made
+     to read like the others. */
+  const spec = SHEET_COLS[sheet];
+  if (spec && (spec.date.includes(col) || spec.num.includes(col))) return none;
+  if (KEY_COL[sheet] === col && OWNER[col] === sheet) return none;
+  const items = used();
+  return items.length ? {...none, items, source: "used"} : none;
+}
+
+/** The values offered while typing into a column - valueChoices without the terms. */
+function suggestionsFor(sheet, col, row){
+  return valueChoices(sheet, col, row).items;
+}
+
+/** The columns a list can be given to by naming it after them: every text column of the
+ *  plan's records that is not an identifier, a name, a note or a closed set, and reads
+ *  no list yet. Shown on General assumptions, and offered as a list_name. */
+function listableColumns(){
+  const M = S.model, out = [];
+  for (const sheet of ["Project", "Milestone", "ProjectPeriod", "Person", "Assignment"]){
+    const spec = SHEET_COLS[sheet];
+    for (const col of (S.headers[sheet] || SHEET_HEADERS[sheet] || [])){
+      if (!spec || spec.date.includes(col) || spec.num.includes(col) || /^note_\d$/.test(col)) continue;
+      if (OWNER[col] || CARD_NAME_COL[sheet] === col || col === "user_id" || col === "estimation_type") continue;
+      if (proxyFor(sheet, col) || (CLOSED_FOR[sheet] && CLOSED_FOR[sheet][col]) || TYPED_LIST[col]) continue;
+      if (col === "project_name" || col === "person_name") continue;      // copies of a name
+      if (listNameFor(sheet, col, null) && planLists()[listNameFor(sheet, col, null)]) continue;
+      if (!out.includes(col)) out.push(col);
+    }
+  }
+  return out;
+}
+
+/** Which fields read a list: for the Value lists panel - 'offered in'. */
+function listUsers(name){
+  const out = [];
+  const stem = Object.entries(TYPED_LIST).filter(([, v]) => name === `${v}_clinical` || name === `${v}_others`)
+    .map(([c]) => c);
+  for (const sheet of Object.keys(SHEET_COLS)){
+    if (["Lists", "Config"].includes(sheet)) continue;
+    for (const col of (S.headers[sheet] || SHEET_HEADERS[sheet] || [])){
+      const hit = stem.includes(col) || (LIST_FOR_SHEET[sheet] && LIST_FOR_SHEET[sheet][col] === name)
+        || (!TYPED_LIST[col] && !(LIST_FOR_SHEET[sheet] && LIST_FOR_SHEET[sheet][col])
+            && !(CLOSED_FOR[sheet] && CLOSED_FOR[sheet][col])
+            && (LIST_FOR[col] === name || (!LIST_FOR[col] && col === name)));
+      if (hit) out.push(`${sheet}.${col}`);
+    }
+  }
+  return out;
 }
 
 /** One editable table.

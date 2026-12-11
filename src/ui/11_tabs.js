@@ -1114,10 +1114,16 @@ function renderGenTab(){
   for (const r of M.raw.Lists) (grouped[r.list_name] ||= []).push(String(r.value));
   const lists = S.genView.lists === "rows"
     ? dataTable("Lists", M.raw.Lists, ["list_name","value","note_1"])
-    : `<div class="scrollx tall"><table class="data-t"><thead><tr><th>list_name</th><th>values</th>
-        <th>n</th></tr></thead><tbody>${Object.entries(grouped).map(([k, v]) =>
-        `<tr><td>${esc(k)}</td><td class="vals">${esc(v.join(", "))}</td>`
-        + `<td class="num">${v.length}</td></tr>`).join("")}</tbody></table></div>`;
+    : `<div class="scrollx tall"><table class="data-t lists-t"><thead><tr><th>list_name</th><th>values</th>
+        <th>n</th><th>offered in</th></tr></thead><tbody>${Object.entries(grouped).map(([k, v]) => {
+        // Which fields read the list (R-86) - a list read by none is said to be.
+        const users = listUsers(k);
+        return `<tr><td>${esc(k)}</td><td class="vals">${esc(v.join(", "))}</td>`
+          + `<td class="num">${v.length}</td><td class="lusers">${users.length
+            ? users.map(u => `<code>${esc(u)}</code>`).join(" ")
+            : `<span class="muted">no field — name it after a column to offer it there</span>`}</td></tr>`;
+      }).join("")}</tbody></table></div>`;
+  const listable = listableColumns();
 
   el("t-gen").innerHTML = provenancePanel() +
     `<div class="panel" data-panel="gen-pws">
@@ -1177,8 +1183,17 @@ function renderGenTab(){
         <div class="phead"><h2>Value lists</h2>
           <span class="scope">Lists</span>
           <span class="scope k">${Object.keys(grouped).length} list(s)</span>${viewToggle("lists")}</div>
-        <p class="cap">What each list-typed column will accept — and what the type-ahead offers you
-          while editing. A value outside its list is kept and reported (V-11), never dropped.</p>
+        <p class="cap">What each field offers while you type into it, wherever it is typed — a
+          table, a card, the Users tab, a dialog. Pick a value, or type one: what is typed is kept,
+          and a value outside its list is reported (V-11) rather than dropped. Typing a value that
+          is not on the list offers <strong>+ Add to the list</strong>, so the next person can pick
+          it. Only the app role, the activation, all projects and an issue's decision are fixed
+          sets, and the team must be on its list (V-43) — a team typed is added to the list
+          first.</p>
+        <p class="cap"><strong>To give a field a list,</strong> add rows here (<strong>Rows &amp;
+          editing</strong>, <strong>+ row</strong>) with <code>list_name</code> = the field's
+          column name; it is offered in that field at once.${listable.length
+          ? ` Fields with no list yet: ${listable.map(c => `<code>${esc(c)}</code>`).join(", ")}.` : ""}</p>
         ${lists}</div>
     </div>`;
 }

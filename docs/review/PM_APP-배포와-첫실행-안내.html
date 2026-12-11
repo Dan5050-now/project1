@@ -128,7 +128,7 @@
 <div class="wrap">
 
 <header>
-  <p class="kicker">PM_APP 1.57 · Windows</p>
+  <p class="kicker">PM_APP 1.58 · Windows</p>
   <h1>PM_APP 배포와 첫 실행</h1>
   <p class="dek">어느 PC에 어떤 폴더를 두고, 어떤 순서로 실행하는지. <strong>사용자 PC에는 아무것도 설치하지 않습니다</strong> — 파이썬이 없는 PC도 포함해서입니다.</p>
   <dl class="facts">
@@ -138,6 +138,12 @@
     <div><dt>사용자 1인 소요</dt><dd>2~3분</dd></div>
   </dl>
 </header>
+
+<div class="note"><span class="lbl">1.58에서 달라진 것</span>
+<p><strong>모든 입력 칸이 General assumptions 의 값 목록(Value lists)을 같은 규칙으로 보여 줍니다.</strong> 칸을 누르면 아래에 목록이 열리고, 골라도 되고 직접 입력해도 됩니다(Enter 만 누르면 입력한 그대로 저장). 예를 들어 <em>Users</em> 탭의 <strong>Team</strong> 은 이제 <code>team_name</code> 목록 전체를, <strong>Team role</strong> 은 <code>team_role</code> 목록을 보여 줍니다 — 아직 아무도 속하지 않은 팀도 고를 수 있습니다. App role · Activation · All projects 는 정해진 값만 보여 주고 그 밖의 값은 받지 않습니다. 대소문자만 다르게 입력한 값(예: <em>data management</em>)은 목록의 표기(<em>Data Management</em>)로 저장됩니다.</p>
+<p><strong>새 목록을 만들면 바로 적용됩니다.</strong> General assumptions → Value lists → <em>Rows &amp; editing</em> 에서 <em>+ row</em> 로 <code>list_name</code> 을 칸 이름(예: <code>department</code>)으로 하여 값을 넣으면, 저장 전이라도 그 칸에서 바로 목록으로 고를 수 있습니다. Value lists 표의 <em>offered in</em> 열이 각 목록을 쓰는 칸을, 아래 설명이 아직 목록이 없는 칸을 알려 줍니다.</p>
+<p><strong>목록에 없는 값을 입력하면 목록 맨 아래에 <em>+ Add "…" to the … list</em> 가 나옵니다</strong>(App admin, 또는 권한 통제가 없을 때). 누르면 그 값이 목록에 추가되고 칸에도 들어갑니다 — 다른 변경과 같이 저장할 때 반영됩니다. 팀(Team)은 목록에 있는 값만 쓸 수 있으므로, 목록에 없는 팀을 입력하면 "목록에 추가할까요?" 하고 묻고, 예를 누르면 추가한 뒤 사용합니다. Team 창의 역할(Role)과 행렬의 + Row 창의 단계 · 범위도 고르거나 입력할 수 있습니다.</p>
+<p><strong>인쇄한 과제 타임라인의 마일스톤 이름 옆에 날짜(월/일)가 붙습니다</strong> — 예: <em>final DB lock (1/31)</em>.</p></div>
 
 <div class="note"><span class="lbl">1.57에서 달라진 것</span>
 <p><strong>인쇄한 과제 타임라인(Overall 탭 → Project timeline → <em>Print / PDF</em>)이 그린 것의 이름을 함께 적습니다.</strong> 각 과제 이름 옆에 상태(Planned · Active · On hold · Completed)가 화면과 같은 색으로 표시되고, 기간 안의 모든 마일스톤은 삼각형 위에 이름이, 모든 기간(period)은 막대 안에 — 막대가 짧으면 막대 아래에 — 이름이 표시됩니다. 이름끼리 겹칠 자리면 다음 줄로 옮기고 가는 선으로 표시 위치에 이어 주며, 그만큼 그 줄이 높아집니다. 그래서 같은 과제 수라도 인쇄 쪽수가 조금 늘 수 있습니다(예제 62개 과제: 5쪽 → 6쪽). 화면의 타임라인과 계산은 그대로입니다.</p></div>
@@ -356,7 +362,7 @@
   <li><div>
     <b>런타임을 앱 폴더에 넣고 압축본 만들기</b>
     <pre><code>python tools\bundle_runtime.py python-3.13.15-embed-amd64.zip --zip</code></pre>
-    <p><code>dist\PM_APP_python_v1.57_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
+    <p><code>dist\PM_APP_python_v1.58_with_runtime.zip</code> 이 만들어집니다. <strong>이것이 나눠 주실 파일입니다.</strong></p>
     <p><strong>파이썬 압축을 푸는 일은 여기서 끝납니다.</strong> 이 명령이 1번에서 받은 zip 을 앱 폴더 안 <code>runtime\</code> 으로 풀어 넣고, 그 상태를 통째로 다시 압축합니다. 사용자 PC에서는 파이썬을 다시 풀 일이 없습니다.</p>
     <div class="note stop"><span class="lbl">이 순서를 반드시 지키십시오</span>
     <p><code>build_python_app.py --zip</code> 으로 압축하지 마십시오. 그 명령은 <strong>먼저 다시 빌드</strong>하는데, 다시 빌드하면 앱 폴더가 비워지면서 <strong>런타임도 함께 지워집니다.</strong> 그렇게 만든 압축본에는 런타임이 없고, 아무 경고도 없습니다.</p>
@@ -391,7 +397,7 @@
 <ol class="steps">
   <li><div>
     <b>압축본을 내 PC로 복사</b>
-    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.57_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
+    <p><code>\\서버\공유\PRAP\배포\</code> 에서 <code>PM_APP_python_v1.58_with_runtime.zip</code> 을 <strong>자기 PC로 복사</strong>하십시오.</p>
   </div></li>
 
   <li><div>
@@ -423,7 +429,7 @@
   <li><div>
     <b>PM_APP.cmd 더블클릭</b>
     <p>검은 창이 뜨고 브라우저가 열립니다. 창에는 이렇게 나옵니다.</p>
-    <pre class="out"><code>  version      1.57
+    <pre class="out"><code>  version      1.58
   application  C:\Users\...\Documents\PM_APP
   your data    C:\Users\...\Documents\PM_APP\data\users\&lt;내계정&gt;
   chosen by    3 - writable data\ beside the application
@@ -556,7 +562,7 @@
 <p><strong>폴더를 지우면 끝입니다.</strong> 레지스트리에 남는 것도, PATH에 더해진 것도, 시작 프로그램에 등록된 것도 없습니다. 공유 폴더의 계획서는 그대로 남습니다.</p>
 
 <footer>
-  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.57 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
+  <p>이 안내서의 경로·화면 출력·폴더 구조는 모두 PM_APP 1.58 을 실제로 실행해 얻은 것입니다. 버전이 올라가면 <code>version.txt</code> 와 압축본 이름이 달라집니다.</p>
 </footer>
 
 </div>

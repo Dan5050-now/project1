@@ -194,16 +194,19 @@ with sync_playwright() as p:
     check(js == py, "the Python reference reports exactly the same", ", ".join(py))
     msg = pg.evaluate("S.model.findings.find(f => f.rule === 'V-44' && /also/.test(f.msg)).msg")
     check("PSN-001" in msg and "case" in msg, "a sign-in is one person whatever its case", msg[:110])
-    # A team off the list is refused at the cell - it is Must fix.
+    # A team off the list is not taken as typed - it is Must fix. Since R-86 the App admin
+    # is asked whether to add it to the list (tools/test_r86.py); declined, nothing changes.
     load(pg, USERS, ADMIN)
     pg.click("nav [data-tab=t-users]")
     pg.wait_for_timeout(400)
     r2 = pg.evaluate("S.model.raw.Person.find(r => r.person_id === 'PSN-002').__row")
     out = pg.evaluate("""(row) => { const td = document.querySelector(`#t-users td[data-row="${row}"][data-col="team_name"]`);
+        const real = window.confirm; window.confirm = () => false;
         td.textContent = 'Data Mangement'; applyEdit('Person', row, 'team_name', 'Data Mangement', td);
+        window.confirm = real;
         return [S.model.raw.Person.find(r => r.__row === row).team_name, S.pending.length]; }""", r2)
-    check(out == ["Clinical Operations", 0], "a team that is not on the list is refused where it is "
-          "typed", str(out))
+    check(out == ["Clinical Operations", 0], "a team that is not on the list is not taken as typed - "
+          "declined, nothing changes", str(out))
     out = pg.evaluate("""(row) => { const td = document.querySelector(`#t-users td[data-row="${row}"][data-col="team_role"]`);
         applyEdit('Person', row, 'team_role', 'Data steward', td);
         return S.model.raw.Person.find(r => r.__row === row).team_role; }""", r2)

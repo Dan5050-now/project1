@@ -144,8 +144,8 @@ with sync_playwright() as pw:
     n0 = len(pg.evaluate(TEAM, pid))
     add = room[0] if room[0] != new else room[1]
     pg.select_option("#tmP", add)
-    roles = pg.eval_on_selector_all("#tmR option", "es => es.map(e => e.value)")
-    pg.select_option("#tmR", roles[0])
+    roles = pg.eval_on_selector_all("#tmRoles option", "es => es.map(e => e.value)")
+    pg.fill("#tmR", roles[0])                        # picked or typed since R-86
     pg.click("#teamBody [data-tmadd]")
     pg.wait_for_timeout(1000)
     team2 = pg.evaluate(TEAM, pid)

@@ -140,6 +140,8 @@ ISSUE_NOTES = {
         "Schema 20 (R-84): every person in the team of their department (the first of each its Team leader), joined 2024-01-01, and nobody a user - so it opens with no access control. No figure moves.",
     "PRAP_SourceData_Dummy_10x10_v1.19.xlsx":
         "Schema 20 (R-84): every person in the team of their department (the first of each its Team leader), joined 2024-01-01, and nobody a user - so it opens with no access control. No figure moves.",
+    "PRAP_UI_Component_List_v2.29.xlsx":
+        "G-20 (every field offers its value list, by one rule, free text kept, '+ Add to the list') is new; A-04 (which fields read each list), O-15 (the role picked or typed) and O-18 (each printed milestone's date) amended (R-86).",
     "PRAP_UI_Component_List_v2.28.xlsx":
         "O-18 amended - the printed Project timeline names what it draws: the status beside each project's name, every milestone's name at its date, every period's name, laid out so no two overlap (R-85).",
     "PRAP_UI_Component_List_v2.27.xlsx":
@@ -147,6 +149,40 @@ ISSUE_NOTES = {
 }
 
 RELEASES = {
+    "1.84": {
+        "change": "R-86",
+        "changed": ("Every printed milestone carries its date beside its name - 'final DB lock "
+                        "(1/31)'. And every field offers its value list by one rule, wherever it "
+                        "is typed: the team and the team role on the Users tab offer their lists "
+                        "(the team was typed out in full: the field read no list, only the teams "
+                        "other people were in); the app role, the activation and all projects "
+                        "offer their fixed values; a period or a role offers the list for the "
+                        "project's type; any list an admin adds on Value lists under a column's "
+                        "name is offered in that column at once. Free text stays the alternative: "
+                        "what is typed is kept, a listed value typed in another case is stored as "
+                        "listed, and '+ Add ... to the list' puts a typed value on the list in the "
+                        "same step. A team typed off its list asks to add it. The team dialog's "
+                        "role and the matrix dialog's phase and scope are picked or typed. The "
+                        "Value lists panel says which fields read each list."),
+        "limited": ("A list is given to a field by naming it after the field's column; a list "
+                        "of any other name is offered nowhere (the panel says so). Only whoever "
+                        "may change General assumptions - an App admin, or anyone while there is "
+                        "no access control - is offered to add to a list. The app role, the "
+                        "activation, all projects, an estimate's scope and an issue's decision "
+                        "stay closed sets: the application acts on them. A value outside a list "
+                        "added for a field that had none is not reported - only the lists the "
+                        "rules already read are checked (V-11, V-15, V-43). No schema change, no "
+                        "figure moves."),
+        "considered": ("A drop-down that only picks was weighed and left: the request keeps free "
+                           "text as the alternative, and the type-ahead already filters as one "
+                           "types. Checking every new list's values as a rule was weighed and "
+                           "left: it would report values the plan has always held the day a list "
+                           "is added, and the Python reference would have to learn every list. "
+                           "Taking a team typed off the list as it is was weighed and left: the "
+                           "team decides whose people a Manager manages, so it is put on the list "
+                           "first. A separate setting naming the list per field was weighed and "
+                           "left: naming the list after the column needs nothing else to set up."),
+    },
     "1.83": {
         "change": "R-85",
         "changed": ("The printed Project timeline names what it draws. Each row carries the "

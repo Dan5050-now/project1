@@ -851,6 +851,9 @@ td.under{background:var(--underbg);color:var(--underink);font-weight:590}
 .data-t td.num{text-align:right;font-variant-numeric:tabular-nums}
 .data-t td.muted{color:var(--muted)}
 .data-t td.vals{white-space:normal;color:var(--ink2)}
+/* Which fields read a list (R-86). */
+.data-t td.lusers{white-space:normal;font-size:var(--t-xs);max-width:280px}
+.data-t td.lusers code{display:inline-block;margin:1px 4px 1px 0}
 
 /* --- the columns that stay put while the table scrolls sideways (R-53) ---------
    See PINNED in 10_tables.js for which, and why those. The widths are FIXED here rather
@@ -1171,6 +1174,10 @@ td.cell[data-hl="brown"]::before{background:var(--hl-brown)}
 .sugg .s[aria-selected="true"],.sugg .s:hover{background:var(--accent);color:#fff}
 .sugg .s mark{background:none;color:var(--accent);font-weight:650}
 .sugg .s[aria-selected="true"] mark,.sugg .s:hover mark{color:#fff}
+/* '+ Add to the list' (R-86): set apart from the values, as an action rather than one more. */
+.sugg .s.add{margin-top:3px;border-top:1px solid var(--grid);border-radius:0 0 var(--r-xs) var(--r-xs);
+  color:var(--accent);font-weight:600;white-space:normal}
+.sugg .s.add[aria-selected="true"],.sugg .s.add:hover{color:#fff}
 .sugg .hint{padding:6px 9px 2px;color:var(--muted);font-size:var(--t-xs);
  border-top:1px solid var(--hairline);margin-top:4px}
 

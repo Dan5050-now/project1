@@ -162,8 +162,12 @@ function drawTeam(){
   const DATEBOX = `type="text" data-caldate inputmode="numeric" autocomplete="off" size="11" placeholder="YYYY-MM-DD"`;
   const peopleOpts = sel => people.map(s => `<option value="${att(s)}"${s === sel ? " selected" : ""}>`
     + `${esc(M.people[s].person_name || s)} — ${esc(loadText(load[s]))}</option>`).join("");
-  const roleOpts = sel => [...new Set([...(sel ? [sel] : []), ...roles])].map(r =>
-    `<option${r === sel ? " selected" : ""}>${esc(r)}</option>`).join("");
+  /* A role is picked from the plan's role list for the project's type, or typed (R-86) -
+     the same terms as the Role cell on Source data (person): one list for every place the
+     role is entered, and free text where the list does not have it. */
+  const roleList = `<datalist id="tmRoles">${roles.map(r => `<option value="${att(r)}">`).join("")}</datalist>`;
+  const roleBox = (attrs, v) => `<input ${attrs} list="tmRoles" autocomplete="off" size="22" `
+    + `placeholder="pick or type a role" value="${att(v ?? "")}">`;
   const span = `${ymd(pr.start_date) || "?"} to ${ymd(pr.end_date) || "?"}`;
   const inView = ks === G ? "the months in view" : `${keyToLabel(ks[0])} – ${keyToLabel(ks[ks.length - 1])}`;
 
@@ -186,7 +190,7 @@ function drawTeam(){
           ? ` class="tmover" title="${att(`Over the ${M.OVER.toFixed(2)} ceiling in ${L.over} of these months`)}"` : ""}
           >${peopleOpts(a.person_id)}</select>
         <span class="sub">${esc(a.assignment_id || "")}${manual ? ` · <span class="estb manual sm">manual</span>` : ""}</span></td>
-      <td><select data-tm="role_name" data-row="${a.__row}" aria-label="Role">${roleOpts(a.role_name)}</select></td>
+      <td>${roleBox(`data-tm="role_name" data-row="${a.__row}" aria-label="Role"`, a.role_name)}</td>
       <td><input ${DATEBOX} data-tm="assign_start_date" data-row="${a.__row}" value="${ymdv(a.assign_start_date)}"
         aria-label="From" title="Empty = from the project's start"></td>
       <td><input ${DATEBOX} data-tm="assign_end_date" data-row="${a.__row}" value="${ymdv(a.assign_end_date)}"
@@ -217,7 +221,7 @@ function drawTeam(){
       <h3>Add somebody</h3>
       <div class="tmform">
         <label class="ctl"><span>Person</span><select id="tmP"><option value="">— choose —</option>${peopleOpts("")}</select></label>
-        <label class="ctl"><span>Role</span><select id="tmR">${roleOpts("")}</select></label>
+        <label class="ctl"><span>Role</span>${roleBox(`id="tmR"`, "")}</label>${roleList}
         <label class="ctl"><span>From</span><input ${DATEBOX} id="tmF" title="Empty = the project's start"></label>
         <label class="ctl"><span>To</span><input ${DATEBOX} id="tmT" title="Empty = the project's end"></label>
         <label class="ctl"><span>Weight</span><input type="number" id="tmW" step="0.05" min="0" value="1"></label>
@@ -237,12 +241,22 @@ function drawTeam(){
   accessDom(el("teamdlg"));
 }
 
+/** A role as typed, in the list's own spelling where the list has it whatever the case
+ *  (R-86) - as a typed cell stores it. Empty for nothing typed. */
+function teamRole(v, row){
+  if (!v) return "";
+  const same = valueChoices("Assignment", "role_name", row).items
+    .find(x => x.trim().toLowerCase() === v.toLowerCase());
+  return same !== undefined ? same.trim() : v;
+}
+
 /** One field of one assignment, changed - the edit path of applyEdit(), without a cell. */
 function teamField(f){
   const r = (S.model.raw.Assignment || []).find(x => x.__row === +f.dataset.row);
   if (!r) return;
   const col = f.dataset.tm;
-  let v = f.value === "" ? null : f.value;
+  let v = f.value.trim() === "" ? null : f.value.trim();
+  if (v !== null && col === "role_name") v = teamRole(v, r);
   if (v !== null && (col === "assign_start_date" || col === "assign_end_date")){
     v = parseDate(v);
     if (v === undefined){ drawTeam(); return teamSay("bad", "That is not a date — type YYYY-MM-DD or YYYYMMDD."); }
@@ -287,9 +301,9 @@ function teamAdd(){
   TEAM_DEL = null;
   const M = S.model, pid = TEAM;
   if (!manageProject(pid)) return teamSay("bad", `Not yours to change. ${accWhy()}`);
-  const person = el("tmP").value, role = el("tmR").value;
+  const person = el("tmP").value, role = teamRole(el("tmR").value.trim(), {project_id: pid});
   if (!person) return teamSay("bad", "Choose who to add.");
-  if (!role) return teamSay("bad", "Choose their role.");
+  if (!role) return teamSay("bad", "Pick or type their role.");
   const from = el("tmF").value ? parseDate(el("tmF").value) : null;
   const to = el("tmT").value ? parseDate(el("tmT").value) : null;
   if (from === undefined || to === undefined)
@@ -321,7 +335,7 @@ function teamAdd(){
   renderKeepingTab();
   for (const id of ["tmP", "tmF", "tmT"]) if (el(id)) el(id).value = "";
   if (el("tmW")) el("tmW").value = "1";
-  if (el("tmR")) el("tmR").selectedIndex = 0;
+  if (el("tmR")) el("tmR").value = "";
   teamSay("ok", `${(M.people[person] || {}).person_name || person} is on the team as ${role} `
     + `(${id}). Press Save changes to keep it.`);
 }

@@ -345,9 +345,34 @@ function renderDirty(){
 }
 
 /** Apply one cell edit: coerce, validate, write to the model, recalculate. */
+/** Put `value` on the value list `listName` (General assumptions) as a change waiting to
+ *  be saved - one Lists row, like any other row typed in (R-86; R-82 for a period). A list
+ *  the plan does not carry yet that has a built-in vocabulary - the period lists - is
+ *  started from it, or those periods would stop being ones the plan knows the moment it
+ *  existed. False where the value is on the list already or the user may not change
+ *  General assumptions. */
+function addListValue(listName, value){
+  const v = String(value ?? "").trim();
+  if (!listName || !v || !accFull()) return false;
+  const have = (planLists()[listName] || []).map(String);
+  if (have.some(x => x.trim() === v)) return false;
+  beginEditSession();
+  const at = new Date();
+  const seed = have.length || !BUILTIN_LIST[listName] ? [] : BUILTIN_LIST[listName]().filter(x => x !== v);
+  for (const value of seed.concat([v])){
+    const r = newRow("Lists", {list_name: listName, value});
+    delete r.__new;
+    S.pending.push({at, sheet: "Lists", row: r.__row, col: "(new row)", from: null,
+                    to: `${listName}: ${value}`});
+    S.editedCells.add(`Lists|${r.__row}|value`);
+  }
+  rebuild(true);
+  return true;
+}
+
 function applyEdit(sheet, rowNum, col, raw, tdEl){
-  const M = S.model;
-  const target = M.raw[sheet].find(r => r.__row === rowNum);
+  let M = S.model;
+  let target = M.raw[sheet].find(r => r.__row === rowNum);
   if (!target) return;
   /* R-84: a cell this user may not change is not changed - whatever made it typeable. The
      cell gets its value back and says why; the page normally never offers it (accessDom). */
@@ -406,6 +431,35 @@ function applyEdit(sheet, rowNum, col, raw, tdEl){
     const n = num(v);
     if (n === undefined){ flashBad(tdEl, `'${raw}' is not a number.`); return; }
     v = n;
+  }
+  /* A VALUE FROM ITS LIST, BY TYPING (R-86). Typed in another case or with stray spaces,
+     a value on the field's list is stored as the list spells it - 'data management' is
+     Data Management - so typing the value is as good as picking it. A value not on a list
+     the field is HELD to (the team, V-43) is not refused out of hand: whoever may change
+     General assumptions is asked whether to add it to the list, and it is used if so -
+     typed free text, still kept to one vocabulary. */
+  if (typeof v === "string"){
+    const ch = valueChoices(sheet, col, target);
+    if (ch.closed || ch.list){
+      const same = ch.items.find(x => x.trim().toLowerCase() === v.toLowerCase());
+      if (same !== undefined) v = same.trim();
+      else if (ch.strict){
+        const ask = `'${v}' is not on the ${ch.list} list (General assumptions)`
+          + (ch.items.length ? ` — it has ${ch.items.join(", ")}` : "") + `.\n\n`
+          + `Add '${v}' to the list and use it here?`;
+        if (!accFull()){
+          flashBad(tdEl, `'${v}' is not on the ${ch.list} list. Choose one of ${ch.items.join(", ") || "its values"}, `
+            + `or ask an App admin to add it on General assumptions.`);
+          return;
+        }
+        if (!confirm(ask)){ flashBad(tdEl, `Not changed — '${v}' is not on the ${ch.list} list.`); return; }
+        addListValue(ch.list, v);
+        // The list's row rebuilt the model: the row being edited is the new model's.
+        M = S.model;
+        target = M.raw[sheet].find(r => r.__row === rowNum);
+        if (!target) return;
+      }
+    }
   }
   const before = target[col];
   beginEditSession();
@@ -605,10 +659,14 @@ function openMxAdd(id, what){
     const roles = mxUniq([...mxList(clin ? "role_clinical" : "role_others"),
                           ...M.raw.RoleFactor.filter(r => clin === CLINICAL_TYPES.has(r.project_type))
                             .map(r => r.role_name)]);
+    /* The phase and the work scope are picked from their lists or typed (R-86), as the
+       role is; the project type is chosen - a matrix holds the types of its kind, and which
+       kind a type is, the application decides. */
+    const pick = (id, vals, ph) => `<input id="${id}" list="${id}L" autocomplete="off" size="26" `
+      + `placeholder="${ph}"><datalist id="${id}L">${vals.map(v => `<option value="${att(v)}">`).join("")}</datalist>`;
     form = `<label>Project type <select id="mxType">${opts(mxTypes(D.kind))}</select></label>`
-      + (clin ? `<label>Clinical phase <select id="mxPhase">${opts(phases)}</select></label>`
-              + `<label>Work scope <select id="mxScope"><option value="">any scope</option>`
-              + `${opts(scopes)}</select></label>` : "")
+      + (clin ? `<label>Clinical phase ${pick("mxPhase", phases, "pick or type a phase")}</label>`
+              + `<label>Work scope ${pick("mxScope", scopes, "any scope — or pick or type one")}</label>` : "")
       + (id !== "pws" ? `<label>Role <input id="mxRole" list="mxRoles" autocomplete="off" size="26" `
               + `placeholder="pick or type a role"><datalist id="mxRoles">`
               + roles.map(r => `<option value="${att(r)}">`).join("") + `</datalist></label>` : "");
@@ -659,7 +717,14 @@ function mxAddRow(id){
               work_scope_type: clin ? (v("mxScope") || null) : null};
   if (id !== "pws") kr.role_name = v("mxRole") || null;
   if (!kr.project_type) return mxSay("Choose a project type.");
-  if (clin && !kr.clinical_phase) return mxSay("Choose a clinical phase.");
+  if (clin && !kr.clinical_phase) return mxSay("Pick or type a clinical phase.");
+  // In the list's own spelling where the list has it, whatever the case (R-86).
+  const canon = (v, name) => { if (!v) return v;
+    const hit = mxList(name).find(x => x.trim().toLowerCase() === v.toLowerCase());
+    return hit !== undefined ? hit.trim() : v; };
+  kr.clinical_phase = canon(kr.clinical_phase, "clinical_phase");
+  kr.work_scope_type = canon(kr.work_scope_type, "work_scope_type");
+  if (kr.role_name) kr.role_name = canon(kr.role_name, clin ? "role_clinical" : "role_others");
   if (id !== "pws" && !kr.role_name) return mxSay("Pick or type a role.");
   const k = mxKey(id, kr);
   const rows = id === "pws" ? M.raw.PeriodFTEStandard
@@ -684,21 +749,8 @@ function mxAddCol(id){
   const onList = mxPeriods(D.kind).includes(name);
   const addToList = !onList && el("mxList") && el("mxList").checked;
   (S.genView.mx[id] ||= {rows: [], cols: []}).cols.push(name);
-  if (addToList){
-    /* A list the plan does not carry yet is the built-in one: start it from those, or the
-       built-in periods would stop being periods the plan knows the moment it existed. */
-    beginEditSession();
-    const at = new Date(), have = mxList(listName);
-    const add = (have.length ? [] : (clin ? CLINICAL_PERIODS : OTHER_PERIODS)).concat([name]);
-    for (const value of add){
-      const r = newRow("Lists", {list_name: listName, value});
-      delete r.__new;
-      S.pending.push({at, sheet: "Lists", row: r.__row, col: "(new row)", from: null,
-                      to: `${listName}: ${value}`});
-      S.editedCells.add(`Lists|${r.__row}|value`);
-    }
-    rebuild(true);
-  }
+  // A list the plan does not carry yet is started from the built-in periods (addListValue).
+  if (addToList) addListValue(listName, name);
   el("mxdlg").close();
   if (addToList) renderKeepingTab(); else keepScroll(() => renderTab("t-gen"));
   mxFocus(id, keys => keys.period_name === name);

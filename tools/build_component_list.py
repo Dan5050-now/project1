@@ -40,8 +40,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.28"
-DATE = "2026-12-09"
+VERSION = "2.29"
+DATE = "2026-12-11"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
 
@@ -547,8 +547,12 @@ C = [
      "Editable; empty means gray. A project's own Highlight on its Periods table wins.",
      "REQ-PRJ-16", A, "", "R-60."),
     ("A-04", "Assumptions tab", "[CHANGED] Value lists",
-     "Lists: what each list-typed column will accept, and how many values each list holds. Read-only.",
-     "REQ-DSH-11", "Change (round 3)",
+     "Lists: what each list-typed column will accept, and how many values each list holds. Read-only. "
+     "[CHANGED v2.29, R-86] Each list says which fields read it ('offered in'), and the panel names "
+     "the fields that have no list yet and how to give one a list - rows here whose list_name is "
+     "the column's name (Rows & editing, + row; list_name offers the lists there are and those "
+     "columns). A list added this way is offered in its field at once (G-20).",
+     "REQ-DSH-11, REQ-IMP-15", "Change (round 3)",
      "Insert row button ... Check all tables of the 'General assumptions'.",
      "Fixed. This table had insert BUTTONS it should never have had - the header carried no insert "
      "column, so it too was out of alignment, the opposite way round from A-02. It is now explicitly "
@@ -822,8 +826,9 @@ C = [
      "outlined in the status's colour; every milestone's name above its triangle; every "
      "period's name - inside its band where it fits, under it where not. A name that would run "
      "into another goes onto another line, with a fine line back to what it names, and the row "
-     "grows to hold it - no two names overlap and none is left out.",
-     "REQ-DSH-40, REQ-DSH-41, REQ-DSH-43", A, "", "R-73, R-74, R-82, R-85."),
+     "grows to hold it - no two names overlap and none is left out. [CHANGED v2.29, R-86] "
+     "Each milestone's name carries its date, short - 'final DB lock (1/31)', month/day.",
+     "REQ-DSH-40, REQ-DSH-41, REQ-DSH-43", A, "", "R-73, R-74, R-82, R-85, R-86."),
     ("O-17", "Overall", "[NEW v2.13] Names open their cards",
      "In Resource by project and Resource by person a project's or a person's name - on its "
      "own row and on the rows folded under another - is a link to its card, where it can be "
@@ -902,8 +907,10 @@ C = [
      "Somebody with rows of their own (weight windows, stated months) was refused here; now "
      "the first press names those rows and the button reads 'Remove with them', and the "
      "second takes them off together, each a pending change Leave without change puts back. "
-     "Any other change in between asks again.",
-     "REQ-DSH-23", A, "", "R-66, R-75, R-77, R-78, R-83."),
+     "Any other change in between asks again. [CHANGED v2.29, R-86] The role is picked from "
+     "the role list for the project's type or typed - on every row and in Add somebody - as it "
+     "is in the Role cell; a listed role typed in another case is stored as listed.",
+     "REQ-DSH-23, REQ-IMP-15", A, "", "R-66, R-75, R-77, R-78, R-83, R-86."),
     ("O-14", "Overall", "[NEW v2.8] Manager review (in the month dialog)",
      "Opened by clicking any short, over or not-staffed month in Resource by project, or its "
      "row in the list. A decision - Confirmed - no issue, Accepted, To be fixed - with the "
@@ -1055,6 +1062,21 @@ C = [
      "estimation marks the current month's row. Drawn in the ink colour, because every hue "
      "on the page already means something. Not drawn when today is outside the horizon.",
      "REQ-DSH-21", A, "", "R-65."),
+    ("G-20", "Global", "[NEW v2.29] Every field offers its value list",
+     "The list under the caret of every field, wherever it is typed - a table, a card, the Users "
+     "tab - chosen by one rule: a closed set where the application acts on the value (app role, "
+     "activation, all projects, an estimate's scope, an issue's decision: offered, nothing else "
+     "accepted, and the list says so); the list for the row's project type for a period or a "
+     "role; otherwise the list on Value lists named after the column, or the one a few columns "
+     "read by another name - so a list an admin adds is offered at once, while it is typed in; "
+     "otherwise the values the column holds - never for a figure, a date or a record's own "
+     "identifier. Enter alone keeps what is typed; a listed value typed in another case is "
+     "stored as listed; '+ Add \u201c...\u201d to the <list> list' at the foot of the choices puts "
+     "the typed value on the list and in the field, for whoever may change General assumptions. "
+     "The team (V-43) asks to add a typed team instead. The matrix dialog's phase and scope and "
+     "the team dialog's role are picked or typed too.",
+     "REQ-IMP-15, REQ-ACC-02", A, "", "R-86. Asked for after the Users tab's Team had to be typed "
+     "out in full: the field read no list, only the teams other people were already in."),
     ("G-13", "Global", "[NEW v2.0] Start with no file",
      "The application opens without a workbook and seeds the delivered defaults - value "
      "lists, settings, standard period weights and role factors - so a plan can be entered "

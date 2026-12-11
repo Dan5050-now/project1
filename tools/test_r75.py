@@ -421,7 +421,7 @@ with sync_playwright() as p:
           and pg.evaluate("() => el('teamdlg').open && el('carddlg').open"),
           "A DAY PICKED THERE IS WRITTEN, and the team dialog and the card under it stay open", v)
     pg.select_option("#tmP", index=1)
-    pg.select_option("#tmR", index=0)
+    pg.fill("#tmR", pg.eval_on_selector_all("#tmRoles option", "es => es.map(e => e.value)")[0])   # pick or type (R-86)
     span = pg.evaluate("() => [ymd(S.model.projects['PRJ-001'].start_date), ymd(S.model.projects['PRJ-001'].end_date)]")
     a_from = pg.evaluate("s => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 20); return ymd(d); }", span[0])
     a_to = pg.evaluate("s => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 20); return ymd(d); }", span[1])

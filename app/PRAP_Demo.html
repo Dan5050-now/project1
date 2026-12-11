@@ -868,6 +868,9 @@ td.under{background:var(--underbg);color:var(--underink);font-weight:590}
 .data-t td.num{text-align:right;font-variant-numeric:tabular-nums}
 .data-t td.muted{color:var(--muted)}
 .data-t td.vals{white-space:normal;color:var(--ink2)}
+/* Which fields read a list (R-86). */
+.data-t td.lusers{white-space:normal;font-size:var(--t-xs);max-width:280px}
+.data-t td.lusers code{display:inline-block;margin:1px 4px 1px 0}
 
 /* --- the columns that stay put while the table scrolls sideways (R-53) ---------
    See PINNED in 10_tables.js for which, and why those. The widths are FIXED here rather
@@ -1188,6 +1191,10 @@ td.cell[data-hl="brown"]::before{background:var(--hl-brown)}
 .sugg .s[aria-selected="true"],.sugg .s:hover{background:var(--accent);color:#fff}
 .sugg .s mark{background:none;color:var(--accent);font-weight:650}
 .sugg .s[aria-selected="true"] mark,.sugg .s:hover mark{color:#fff}
+/* '+ Add to the list' (R-86): set apart from the values, as an action rather than one more. */
+.sugg .s.add{margin-top:3px;border-top:1px solid var(--grid);border-radius:0 0 var(--r-xs) var(--r-xs);
+  color:var(--accent);font-weight:600;white-space:normal}
+.sugg .s.add[aria-selected="true"],.sugg .s.add:hover{color:#fff}
 .sugg .hint{padding:6px 9px 2px;color:var(--muted);font-size:var(--t-xs);
  border-top:1px solid var(--hairline);margin-top:4px}
 
@@ -2349,7 +2356,7 @@ p.pwnone{margin:2px 0 4px}
 
 <script>
 "use strict";
-const APP_VERSION = "1.83";
+const APP_VERSION = "1.84";
 const SCHEMA_EXPECTED = 20;
 
 /* The controlled documents this build was written against (REQ-VC-01: plan,
@@ -2358,11 +2365,11 @@ const SCHEMA_EXPECTED = 20;
    tools/check_consistency.py - a provenance label nobody verifies is one that quietly
    goes stale, which is the whole failure mode it exists to prevent. */
 const BUILT_AGAINST = [
-  {what:"Development plan",       file:"PRAP_Development_Plan_v2.94.xlsx",          ver:"2.94",
+  {what:"Development plan",       file:"PRAP_Development_Plan_v2.95.xlsx",          ver:"2.95",
    status:"Baseline v2.0 APPROVED by Dan, 2026-08-02; v2.40 amends REQ-CAL-19 — a project-month IS its standard, and the people on it divide it"},
-  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.63.xlsx", ver:"1.63",
+  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.64.xlsx", ver:"1.64",
    status:"v1.0 APPROVED by Dan, 2026-08-02; v1.14 makes the month the demand and the people its shares — this document governs the code"},
-  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.28.xlsx",          ver:"2.28",
+  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.29.xlsx",          ver:"2.29",
    status:"v1.0 APPROVED by Dan, 2026-08-02 — Step 3 gate closed; v2.0 catches the list up with "
           + "R-13 to R-46, which added 22 components and made five of the old entries wrong; "
           + "v2.1 closes X-04 — row virtualisation is not built and, at the volume REQ-NFR-03 now "
@@ -9276,23 +9283,6 @@ function tablePeople(sids, V){
 }
 
 /** Editable data table. Every cell is editable; edits are validated on entry. */
-/** Value suggestions for a column: the Lists sheet where the column is backed by one,
- *  otherwise the distinct values already present in that column. The second half is what
- *  covers project_category, department and the rest - columns with no formal list but a
- *  real vocabulary that a typist should not have to remember or re-invent. */
-const LIST_FOR = {
-  project_type:"project_type", clinical_phase:"clinical_phase",
-  work_scope_type:"work_scope_type", status:"project_status",
-  EDC_setup:"setup_party", DataReviewSystem_setup:"setup_party",
-  RBQM_setup:"setup_party", DM_conduct:"setup_party",
-  EDC_system:"EDC_system", DataReviewSystem:"DataReviewSystem", RBQM_system:"RBQM_system",
-  milestone_name:"milestone_name", milestone_highlight:"milestone_highlight",
-  period_highlight:"period_highlight",
-  // R-70: a derivation rule names a milestone from the standard list
-  start_milestone:"milestone_name", end_milestone:"milestone_name",
-  // R-71: a type follows another project type's rules
-  same_as_type:"project_type",
-};
 /** A column the user TYPES INTO that is not stored on the row it appears in.
  *
  *  On the Assignments table the project is identified by project_id, and 'PRJ-014' is
@@ -9464,40 +9454,219 @@ function isSkeleton(sheet, r){
   });
 }
 
-function suggestionsFor(sheet, col, row){
+/* ============================== value lists: one rule for every field (R-86)
+
+   ASKED FOR FROM THE FIELD: 'let users select the intended data through the value lists
+   defined on General assumptions - not all fields work by them, even when an admin has
+   defined a new list (the Users tab still asks for the team name typed out in full);
+   check every field, and keep typing free text as the alternative.'
+
+   WHY IT DID NOT: which list a field offered was a fixed table of column names (LIST_FOR).
+   A list the table did not name - team_name, team_role, or any list an admin adds later -
+   was never offered; the field fell back to the values other rows ALREADY hold, so a team
+   on the list that nobody was in yet could not be picked at all, and a field everybody
+   leaves empty (the app role, the activation) offered nothing.
+
+   THE RULE, in this order, for every field wherever it is typed - a table, a card, the
+   Users tab, General assumptions:
+     1. a column typed by NAME instead of identifier offers the names (PROXY);
+     2. a value the APPLICATION acts on is a closed set, fixed in the code - the app role,
+        the activation, all projects, a decision on an issue: the set is offered, and
+        nothing else is accepted (closed);
+     3. a column that depends on the project's type - a period, a role - offers the list
+        for that type, or both where the type is not known yet;
+     4. otherwise THE LIST NAMED AFTER THE COLUMN, if the plan has one - so a list an admin
+        adds on General assumptions under a column's name (department, project_category,
+        ...) is offered in that column from then on, with nothing else to set up; a few
+        columns read a list of another name (LIST_FOR: status reads project_status, the
+        four set-up columns setup_party, ...);
+     5. otherwise the values the column already holds, as before - never for a figure, a
+        date or a record's own identifier, where another row's value is not a choice.
+   Picking is never required where the set is not closed: what is typed is kept (Enter
+   alone), and reported only where a rule says so (V-11, V-15). And a value typed that is
+   not on the list can be ADDED to it in the same step - '+ Add ... to the list' at the
+   foot of the choices - by whoever may change General assumptions. A list the
+   application holds a field to (STRICT_LISTS: the team, which decides whose people a
+   Manager manages - V-43) asks to add it instead of taking it as it is. */
+const LIST_FOR = {
+  status:"project_status",
+  EDC_setup:"setup_party", DataReviewSystem_setup:"setup_party",
+  RBQM_setup:"setup_party", DM_conduct:"setup_party",
+  // R-70: a derivation rule names a milestone from the standard list
+  start_milestone:"milestone_name", end_milestone:"milestone_name",
+  // R-71: a type follows another project type's rules
+  same_as_type:"project_type",
+};
+/** Columns whose name says nothing about their list on one sheet: read per sheet first. */
+const LIST_FOR_SHEET = {IssueReview: {issue:"issue_kind"}};
+/** The values the application itself acts on: offered, and the only ones accepted. */
+const CLOSED_FOR = {
+  Person: {user_status: () => USER_STATUSES, app_role: () => APP_ROLES, all_projects: () => ["Yes", "No"]},
+  MonthlyEstimate: {scope: () => ["project", "assignment"]},
+  IssueReview: {status: () => REVIEW_STATUSES},
+};
+/** Columns whose list is chosen by the project's type: <stem>_clinical or <stem>_others. */
+const TYPED_LIST = {period_name:"period_name", role_name:"role", primary_role:"role", absorbed_by:"role"};
+/** The built-in vocabulary of a typed list the plan does not carry yet. */
+const BUILTIN_LIST = {period_name_clinical: () => CLINICAL_PERIODS, period_name_others: () => OTHER_PERIODS};
+/** Lists a field is held to: a value not on the list is refused (V-43), so typing one asks
+ *  to add it to the list rather than keeping it as typed. */
+const STRICT_LISTS = new Set(["team_name"]);
+
+/** The project type a row is for, where it can be known: its own column (the standards,
+ *  the rules), its project's, or its assignment's project's. */
+function rowProjectType(row){
+  if (!row) return null;
   const M = S.model;
+  if (row.project_type) return String(row.project_type);
+  const pid = row.project_id || (row.assignment_id
+    && (M.assignments.find(a => a.assignment_id === row.assignment_id) || {}).project_id);
+  return pid ? ((M.projects[pid] || {}).project_type ?? null) : null;
+}
+
+/** The list a column of a sheet reads (step 3 or 4), by name; null for none. A typed list
+ *  is named only where the row's type says which of the two it is. */
+function listNameFor(sheet, col, row){
+  const M = S.model;
+  const per = LIST_FOR_SHEET[sheet] && LIST_FOR_SHEET[sheet][col];
+  if (per) return per;
+  if (TYPED_LIST[col]){
+    const ty = rowProjectType(row);
+    return ty ? `${TYPED_LIST[col]}_${CLINICAL_TYPES.has(ty) ? "clinical" : "others"}` : null;
+  }
+  if (LIST_FOR[col]) return LIST_FOR[col];
+  if (M && Object.prototype.hasOwnProperty.call(planLists(), col)) return col;
+  return STRICT_LISTS.has(col) ? col : null;
+}
+
+/** The plan's value lists as the page offers them: the model's, and the rows being typed
+ *  into Value lists that are not saved yet - a list an admin is defining is offered while
+ *  it is defined, not only once it is saved (R-86). The model, which the calculation and
+ *  the rules read, takes the rows at Save as it takes every new row. */
+function planLists(){
+  const M = S.model, out = {};
+  for (const [k, v] of Object.entries((M && M.lists) || {})) out[k] = v.slice();
+  for (const r of ((M && M.raw && M.raw.Lists) || [])){
+    if (!r.__new || !r.list_name || r.value === null || r.value === undefined || String(r.value).trim() === "") continue;
+    const k = String(r.list_name).trim();
+    if (!(out[k] ||= []).some(x => String(x) === String(r.value))) out[k].push(r.value);
+  }
+  return out;
+}
+
+/** Every value list the plan has, and the built-in ones it reads without a row. */
+function listValues(name){
+  const M = S.model, own = planLists()[name];
+  const vals = own && own.length ? own : (BUILTIN_LIST[name] ? BUILTIN_LIST[name]() : []);
+  return [...new Set(vals.filter(v => v !== null && v !== undefined && String(v).trim() !== "")
+    .map(v => String(v)))];
+}
+
+/** What a field offers, and on what terms (R-86):
+ *    items   the values to choose from, in the list's order
+ *    list    the Lists list they come from (a value typed can be added to it), or null
+ *    closed  only these values are accepted
+ *    strict  a value not on the list is refused unless it is added to the list
+ *    source  proxy | closed | list | used | none - where the items come from */
+function valueChoices(sheet, col, row){
+  const M = S.model, none = {items: [], list: null, closed: false, strict: false, source: "none"};
+  if (!M) return none;
   const px = proxyFor(sheet, col);
-  if (px) return px.options();
-  const named = LIST_FOR[col];
+  if (px) return {...none, items: px.options(), source: "proxy"};
+  const cl = CLOSED_FOR[sheet] && CLOSED_FOR[sheet][col];
+  if (cl) return {...none, items: cl().slice(), closed: true, source: "closed"};
   /* A highlight column offers the file's own values AND every colour of the palette the
      file does not already name (R-64). A workbook made before the palette grew carries
-     only the five it was made with, and its Lists sheet is not edited from here - so
-     without this, the new colours could be read but never chosen. */
+     only the five it was made with - without this, the new colours could be read but
+     never chosen. */
   if (col === "milestone_highlight" || col === "period_highlight"){
-    const own = (M.lists[named] || []).map(String);
+    const own = listValues(col);
     const have = new Set(own.map(hlToken).filter(Boolean));
-    return [...own, ...HIGHLIGHT_WORDS.filter(w => !have.has(w))
-      .map(w => `Highlight (${w[0].toUpperCase()}${w.slice(1)})`)];
+    return {...none, list: col, source: "list", items: [...own, ...HIGHLIGHT_WORDS.filter(w => !have.has(w))
+      .map(w => `Highlight (${w[0].toUpperCase()}${w.slice(1)})`)]};
   }
-  if (named && M.lists[named]) return M.lists[named].map(String);
-  // period_name and role_name depend on the project's TYPE, so the valid set is not one
-  // list but two. Narrow it by the row's own project where that is knowable.
-  if (col === "period_name" || col === "role_name"){
-    const pid = row && (row.project_id ||
-      (row.assignment_id && (M.assignments.find(a => a.assignment_id === row.assignment_id) || {}).project_id));
-    const ty = pid && (M.projects[pid] || {}).project_type;
-    const kind = col === "period_name" ? "period_name" : "role";
-    if (ty) return (M.lists[`${kind}_${CLINICAL_TYPES.has(ty) ? "clinical" : "others"}`] || []).map(String);
-    return [...(M.lists[`${kind}_clinical`] || []), ...(M.lists[`${kind}_others`] || [])].map(String);
+  // A period or a role depends on the project's TYPE, so the valid set is not one list
+  // but two: the row's own where its type is knowable, both where it is not yet.
+  const used = () => {
+    const seen = new Set();
+    for (const r of (M.raw[sheet] || [])){
+      const v = r[col];
+      if (v !== null && v !== undefined && !(v instanceof Date) && String(v).trim() !== "")
+        seen.add(String(v));
+    }
+    return seen.size > 1 && seen.size <= 400 ? [...seen].sort() : [];
+  };
+  if (TYPED_LIST[col]){
+    const name = listNameFor(sheet, col, row), stem = TYPED_LIST[col];
+    const items = name ? listValues(name)
+      : [...new Set([...listValues(`${stem}_clinical`), ...listValues(`${stem}_others`)])];
+    return items.length ? {...none, items, list: name, source: "list"}
+                        : {...none, items: used(), list: name, source: "used"};
   }
-  if (SHEET_COLS[sheet] && (SHEET_COLS[sheet].date.includes(col))) return [];
-  const seen = new Set();
-  for (const r of (M.raw[sheet] || [])){
-    const v = r[col];
-    if (v !== null && v !== undefined && !(v instanceof Date) && String(v).trim() !== "")
-      seen.add(String(v));
+  const name = listNameFor(sheet, col, row);
+  if (name){
+    // A list the plan does not carry yet: what the column holds, until somebody adds one.
+    const items = listValues(name), strict = STRICT_LISTS.has(name);
+    return items.length || strict ? {...none, items, list: name, strict, source: "list"}
+                                  : {...none, items: used(), list: name, source: "used"};
   }
-  return seen.size > 1 && seen.size <= 400 ? [...seen].sort() : [];
+  /* Not offered at all: a setting's value or note (each row is a different setting), and
+     how a figure is estimated - that is switched by its button, never typed (REQ-CAL-18). */
+  if (sheet === "Config" || col === "estimation_type") return none;
+  /* The list of lists: a list_name is one of the lists there are, or the name of a column
+     that has none yet - which is how a new list is given to a field. */
+  if (sheet === "Lists" && col === "list_name")
+    return {...none, source: "used", items: [...new Set([...Object.keys(planLists()), ...listableColumns()])]};
+  /* Not a choice: a figure, a date, a record's own identifier - which must be new. A name
+     still shows the names there are while it is typed (R-67): it is how a new one is made
+     to read like the others. */
+  const spec = SHEET_COLS[sheet];
+  if (spec && (spec.date.includes(col) || spec.num.includes(col))) return none;
+  if (KEY_COL[sheet] === col && OWNER[col] === sheet) return none;
+  const items = used();
+  return items.length ? {...none, items, source: "used"} : none;
+}
+
+/** The values offered while typing into a column - valueChoices without the terms. */
+function suggestionsFor(sheet, col, row){
+  return valueChoices(sheet, col, row).items;
+}
+
+/** The columns a list can be given to by naming it after them: every text column of the
+ *  plan's records that is not an identifier, a name, a note or a closed set, and reads
+ *  no list yet. Shown on General assumptions, and offered as a list_name. */
+function listableColumns(){
+  const M = S.model, out = [];
+  for (const sheet of ["Project", "Milestone", "ProjectPeriod", "Person", "Assignment"]){
+    const spec = SHEET_COLS[sheet];
+    for (const col of (S.headers[sheet] || SHEET_HEADERS[sheet] || [])){
+      if (!spec || spec.date.includes(col) || spec.num.includes(col) || /^note_\d$/.test(col)) continue;
+      if (OWNER[col] || CARD_NAME_COL[sheet] === col || col === "user_id" || col === "estimation_type") continue;
+      if (proxyFor(sheet, col) || (CLOSED_FOR[sheet] && CLOSED_FOR[sheet][col]) || TYPED_LIST[col]) continue;
+      if (col === "project_name" || col === "person_name") continue;      // copies of a name
+      if (listNameFor(sheet, col, null) && planLists()[listNameFor(sheet, col, null)]) continue;
+      if (!out.includes(col)) out.push(col);
+    }
+  }
+  return out;
+}
+
+/** Which fields read a list: for the Value lists panel - 'offered in'. */
+function listUsers(name){
+  const out = [];
+  const stem = Object.entries(TYPED_LIST).filter(([, v]) => name === `${v}_clinical` || name === `${v}_others`)
+    .map(([c]) => c);
+  for (const sheet of Object.keys(SHEET_COLS)){
+    if (["Lists", "Config"].includes(sheet)) continue;
+    for (const col of (S.headers[sheet] || SHEET_HEADERS[sheet] || [])){
+      const hit = stem.includes(col) || (LIST_FOR_SHEET[sheet] && LIST_FOR_SHEET[sheet][col] === name)
+        || (!TYPED_LIST[col] && !(LIST_FOR_SHEET[sheet] && LIST_FOR_SHEET[sheet][col])
+            && !(CLOSED_FOR[sheet] && CLOSED_FOR[sheet][col])
+            && (LIST_FOR[col] === name || (!LIST_FOR[col] && col === name)));
+      if (hit) out.push(`${sheet}.${col}`);
+    }
+  }
+  return out;
 }
 
 /** One editable table.
@@ -10875,10 +11044,16 @@ function renderGenTab(){
   for (const r of M.raw.Lists) (grouped[r.list_name] ||= []).push(String(r.value));
   const lists = S.genView.lists === "rows"
     ? dataTable("Lists", M.raw.Lists, ["list_name","value","note_1"])
-    : `<div class="scrollx tall"><table class="data-t"><thead><tr><th>list_name</th><th>values</th>
-        <th>n</th></tr></thead><tbody>${Object.entries(grouped).map(([k, v]) =>
-        `<tr><td>${esc(k)}</td><td class="vals">${esc(v.join(", "))}</td>`
-        + `<td class="num">${v.length}</td></tr>`).join("")}</tbody></table></div>`;
+    : `<div class="scrollx tall"><table class="data-t lists-t"><thead><tr><th>list_name</th><th>values</th>
+        <th>n</th><th>offered in</th></tr></thead><tbody>${Object.entries(grouped).map(([k, v]) => {
+        // Which fields read the list (R-86) - a list read by none is said to be.
+        const users = listUsers(k);
+        return `<tr><td>${esc(k)}</td><td class="vals">${esc(v.join(", "))}</td>`
+          + `<td class="num">${v.length}</td><td class="lusers">${users.length
+            ? users.map(u => `<code>${esc(u)}</code>`).join(" ")
+            : `<span class="muted">no field — name it after a column to offer it there</span>`}</td></tr>`;
+      }).join("")}</tbody></table></div>`;
+  const listable = listableColumns();
 
   el("t-gen").innerHTML = provenancePanel() +
     `<div class="panel" data-panel="gen-pws">
@@ -10938,8 +11113,17 @@ function renderGenTab(){
         <div class="phead"><h2>Value lists</h2>
           <span class="scope">Lists</span>
           <span class="scope k">${Object.keys(grouped).length} list(s)</span>${viewToggle("lists")}</div>
-        <p class="cap">What each list-typed column will accept — and what the type-ahead offers you
-          while editing. A value outside its list is kept and reported (V-11), never dropped.</p>
+        <p class="cap">What each field offers while you type into it, wherever it is typed — a
+          table, a card, the Users tab, a dialog. Pick a value, or type one: what is typed is kept,
+          and a value outside its list is reported (V-11) rather than dropped. Typing a value that
+          is not on the list offers <strong>+ Add to the list</strong>, so the next person can pick
+          it. Only the app role, the activation, all projects and an issue's decision are fixed
+          sets, and the team must be on its list (V-43) — a team typed is added to the list
+          first.</p>
+        <p class="cap"><strong>To give a field a list,</strong> add rows here (<strong>Rows &amp;
+          editing</strong>, <strong>+ row</strong>) with <code>list_name</code> = the field's
+          column name; it is offered in that field at once.${listable.length
+          ? ` Fields with no list yet: ${listable.map(c => `<code>${esc(c)}</code>`).join(", ")}.` : ""}</p>
         ${lists}</div>
     </div>`;
 }
@@ -11551,9 +11735,34 @@ function renderDirty(){
 }
 
 /** Apply one cell edit: coerce, validate, write to the model, recalculate. */
+/** Put `value` on the value list `listName` (General assumptions) as a change waiting to
+ *  be saved - one Lists row, like any other row typed in (R-86; R-82 for a period). A list
+ *  the plan does not carry yet that has a built-in vocabulary - the period lists - is
+ *  started from it, or those periods would stop being ones the plan knows the moment it
+ *  existed. False where the value is on the list already or the user may not change
+ *  General assumptions. */
+function addListValue(listName, value){
+  const v = String(value ?? "").trim();
+  if (!listName || !v || !accFull()) return false;
+  const have = (planLists()[listName] || []).map(String);
+  if (have.some(x => x.trim() === v)) return false;
+  beginEditSession();
+  const at = new Date();
+  const seed = have.length || !BUILTIN_LIST[listName] ? [] : BUILTIN_LIST[listName]().filter(x => x !== v);
+  for (const value of seed.concat([v])){
+    const r = newRow("Lists", {list_name: listName, value});
+    delete r.__new;
+    S.pending.push({at, sheet: "Lists", row: r.__row, col: "(new row)", from: null,
+                    to: `${listName}: ${value}`});
+    S.editedCells.add(`Lists|${r.__row}|value`);
+  }
+  rebuild(true);
+  return true;
+}
+
 function applyEdit(sheet, rowNum, col, raw, tdEl){
-  const M = S.model;
-  const target = M.raw[sheet].find(r => r.__row === rowNum);
+  let M = S.model;
+  let target = M.raw[sheet].find(r => r.__row === rowNum);
   if (!target) return;
   /* R-84: a cell this user may not change is not changed - whatever made it typeable. The
      cell gets its value back and says why; the page normally never offers it (accessDom). */
@@ -11612,6 +11821,35 @@ function applyEdit(sheet, rowNum, col, raw, tdEl){
     const n = num(v);
     if (n === undefined){ flashBad(tdEl, `'${raw}' is not a number.`); return; }
     v = n;
+  }
+  /* A VALUE FROM ITS LIST, BY TYPING (R-86). Typed in another case or with stray spaces,
+     a value on the field's list is stored as the list spells it - 'data management' is
+     Data Management - so typing the value is as good as picking it. A value not on a list
+     the field is HELD to (the team, V-43) is not refused out of hand: whoever may change
+     General assumptions is asked whether to add it to the list, and it is used if so -
+     typed free text, still kept to one vocabulary. */
+  if (typeof v === "string"){
+    const ch = valueChoices(sheet, col, target);
+    if (ch.closed || ch.list){
+      const same = ch.items.find(x => x.trim().toLowerCase() === v.toLowerCase());
+      if (same !== undefined) v = same.trim();
+      else if (ch.strict){
+        const ask = `'${v}' is not on the ${ch.list} list (General assumptions)`
+          + (ch.items.length ? ` — it has ${ch.items.join(", ")}` : "") + `.\n\n`
+          + `Add '${v}' to the list and use it here?`;
+        if (!accFull()){
+          flashBad(tdEl, `'${v}' is not on the ${ch.list} list. Choose one of ${ch.items.join(", ") || "its values"}, `
+            + `or ask an App admin to add it on General assumptions.`);
+          return;
+        }
+        if (!confirm(ask)){ flashBad(tdEl, `Not changed — '${v}' is not on the ${ch.list} list.`); return; }
+        addListValue(ch.list, v);
+        // The list's row rebuilt the model: the row being edited is the new model's.
+        M = S.model;
+        target = M.raw[sheet].find(r => r.__row === rowNum);
+        if (!target) return;
+      }
+    }
   }
   const before = target[col];
   beginEditSession();
@@ -11811,10 +12049,14 @@ function openMxAdd(id, what){
     const roles = mxUniq([...mxList(clin ? "role_clinical" : "role_others"),
                           ...M.raw.RoleFactor.filter(r => clin === CLINICAL_TYPES.has(r.project_type))
                             .map(r => r.role_name)]);
+    /* The phase and the work scope are picked from their lists or typed (R-86), as the
+       role is; the project type is chosen - a matrix holds the types of its kind, and which
+       kind a type is, the application decides. */
+    const pick = (id, vals, ph) => `<input id="${id}" list="${id}L" autocomplete="off" size="26" `
+      + `placeholder="${ph}"><datalist id="${id}L">${vals.map(v => `<option value="${att(v)}">`).join("")}</datalist>`;
     form = `<label>Project type <select id="mxType">${opts(mxTypes(D.kind))}</select></label>`
-      + (clin ? `<label>Clinical phase <select id="mxPhase">${opts(phases)}</select></label>`
-              + `<label>Work scope <select id="mxScope"><option value="">any scope</option>`
-              + `${opts(scopes)}</select></label>` : "")
+      + (clin ? `<label>Clinical phase ${pick("mxPhase", phases, "pick or type a phase")}</label>`
+              + `<label>Work scope ${pick("mxScope", scopes, "any scope — or pick or type one")}</label>` : "")
       + (id !== "pws" ? `<label>Role <input id="mxRole" list="mxRoles" autocomplete="off" size="26" `
               + `placeholder="pick or type a role"><datalist id="mxRoles">`
               + roles.map(r => `<option value="${att(r)}">`).join("") + `</datalist></label>` : "");
@@ -11865,7 +12107,14 @@ function mxAddRow(id){
               work_scope_type: clin ? (v("mxScope") || null) : null};
   if (id !== "pws") kr.role_name = v("mxRole") || null;
   if (!kr.project_type) return mxSay("Choose a project type.");
-  if (clin && !kr.clinical_phase) return mxSay("Choose a clinical phase.");
+  if (clin && !kr.clinical_phase) return mxSay("Pick or type a clinical phase.");
+  // In the list's own spelling where the list has it, whatever the case (R-86).
+  const canon = (v, name) => { if (!v) return v;
+    const hit = mxList(name).find(x => x.trim().toLowerCase() === v.toLowerCase());
+    return hit !== undefined ? hit.trim() : v; };
+  kr.clinical_phase = canon(kr.clinical_phase, "clinical_phase");
+  kr.work_scope_type = canon(kr.work_scope_type, "work_scope_type");
+  if (kr.role_name) kr.role_name = canon(kr.role_name, clin ? "role_clinical" : "role_others");
   if (id !== "pws" && !kr.role_name) return mxSay("Pick or type a role.");
   const k = mxKey(id, kr);
   const rows = id === "pws" ? M.raw.PeriodFTEStandard
@@ -11890,21 +12139,8 @@ function mxAddCol(id){
   const onList = mxPeriods(D.kind).includes(name);
   const addToList = !onList && el("mxList") && el("mxList").checked;
   (S.genView.mx[id] ||= {rows: [], cols: []}).cols.push(name);
-  if (addToList){
-    /* A list the plan does not carry yet is the built-in one: start it from those, or the
-       built-in periods would stop being periods the plan knows the moment it existed. */
-    beginEditSession();
-    const at = new Date(), have = mxList(listName);
-    const add = (have.length ? [] : (clin ? CLINICAL_PERIODS : OTHER_PERIODS)).concat([name]);
-    for (const value of add){
-      const r = newRow("Lists", {list_name: listName, value});
-      delete r.__new;
-      S.pending.push({at, sheet: "Lists", row: r.__row, col: "(new row)", from: null,
-                      to: `${listName}: ${value}`});
-      S.editedCells.add(`Lists|${r.__row}|value`);
-    }
-    rebuild(true);
-  }
+  // A list the plan does not carry yet is started from the built-in periods (addListValue).
+  if (addToList) addListValue(listName, name);
   el("mxdlg").close();
   if (addToList) renderKeepingTab(); else keepScroll(() => renderTab("t-gen"));
   mxFocus(id, keys => keys.period_name === name);
@@ -14429,8 +14665,12 @@ function drawTeam(){
   const DATEBOX = `type="text" data-caldate inputmode="numeric" autocomplete="off" size="11" placeholder="YYYY-MM-DD"`;
   const peopleOpts = sel => people.map(s => `<option value="${att(s)}"${s === sel ? " selected" : ""}>`
     + `${esc(M.people[s].person_name || s)} — ${esc(loadText(load[s]))}</option>`).join("");
-  const roleOpts = sel => [...new Set([...(sel ? [sel] : []), ...roles])].map(r =>
-    `<option${r === sel ? " selected" : ""}>${esc(r)}</option>`).join("");
+  /* A role is picked from the plan's role list for the project's type, or typed (R-86) -
+     the same terms as the Role cell on Source data (person): one list for every place the
+     role is entered, and free text where the list does not have it. */
+  const roleList = `<datalist id="tmRoles">${roles.map(r => `<option value="${att(r)}">`).join("")}</datalist>`;
+  const roleBox = (attrs, v) => `<input ${attrs} list="tmRoles" autocomplete="off" size="22" `
+    + `placeholder="pick or type a role" value="${att(v ?? "")}">`;
   const span = `${ymd(pr.start_date) || "?"} to ${ymd(pr.end_date) || "?"}`;
   const inView = ks === G ? "the months in view" : `${keyToLabel(ks[0])} – ${keyToLabel(ks[ks.length - 1])}`;
 
@@ -14453,7 +14693,7 @@ function drawTeam(){
           ? ` class="tmover" title="${att(`Over the ${M.OVER.toFixed(2)} ceiling in ${L.over} of these months`)}"` : ""}
           >${peopleOpts(a.person_id)}</select>
         <span class="sub">${esc(a.assignment_id || "")}${manual ? ` · <span class="estb manual sm">manual</span>` : ""}</span></td>
-      <td><select data-tm="role_name" data-row="${a.__row}" aria-label="Role">${roleOpts(a.role_name)}</select></td>
+      <td>${roleBox(`data-tm="role_name" data-row="${a.__row}" aria-label="Role"`, a.role_name)}</td>
       <td><input ${DATEBOX} data-tm="assign_start_date" data-row="${a.__row}" value="${ymdv(a.assign_start_date)}"
         aria-label="From" title="Empty = from the project's start"></td>
       <td><input ${DATEBOX} data-tm="assign_end_date" data-row="${a.__row}" value="${ymdv(a.assign_end_date)}"
@@ -14484,7 +14724,7 @@ function drawTeam(){
       <h3>Add somebody</h3>
       <div class="tmform">
         <label class="ctl"><span>Person</span><select id="tmP"><option value="">— choose —</option>${peopleOpts("")}</select></label>
-        <label class="ctl"><span>Role</span><select id="tmR">${roleOpts("")}</select></label>
+        <label class="ctl"><span>Role</span>${roleBox(`id="tmR"`, "")}</label>${roleList}
         <label class="ctl"><span>From</span><input ${DATEBOX} id="tmF" title="Empty = the project's start"></label>
         <label class="ctl"><span>To</span><input ${DATEBOX} id="tmT" title="Empty = the project's end"></label>
         <label class="ctl"><span>Weight</span><input type="number" id="tmW" step="0.05" min="0" value="1"></label>
@@ -14504,12 +14744,22 @@ function drawTeam(){
   accessDom(el("teamdlg"));
 }
 
+/** A role as typed, in the list's own spelling where the list has it whatever the case
+ *  (R-86) - as a typed cell stores it. Empty for nothing typed. */
+function teamRole(v, row){
+  if (!v) return "";
+  const same = valueChoices("Assignment", "role_name", row).items
+    .find(x => x.trim().toLowerCase() === v.toLowerCase());
+  return same !== undefined ? same.trim() : v;
+}
+
 /** One field of one assignment, changed - the edit path of applyEdit(), without a cell. */
 function teamField(f){
   const r = (S.model.raw.Assignment || []).find(x => x.__row === +f.dataset.row);
   if (!r) return;
   const col = f.dataset.tm;
-  let v = f.value === "" ? null : f.value;
+  let v = f.value.trim() === "" ? null : f.value.trim();
+  if (v !== null && col === "role_name") v = teamRole(v, r);
   if (v !== null && (col === "assign_start_date" || col === "assign_end_date")){
     v = parseDate(v);
     if (v === undefined){ drawTeam(); return teamSay("bad", "That is not a date — type YYYY-MM-DD or YYYYMMDD."); }
@@ -14554,9 +14804,9 @@ function teamAdd(){
   TEAM_DEL = null;
   const M = S.model, pid = TEAM;
   if (!manageProject(pid)) return teamSay("bad", `Not yours to change. ${accWhy()}`);
-  const person = el("tmP").value, role = el("tmR").value;
+  const person = el("tmP").value, role = teamRole(el("tmR").value.trim(), {project_id: pid});
   if (!person) return teamSay("bad", "Choose who to add.");
-  if (!role) return teamSay("bad", "Choose their role.");
+  if (!role) return teamSay("bad", "Pick or type their role.");
   const from = el("tmF").value ? parseDate(el("tmF").value) : null;
   const to = el("tmT").value ? parseDate(el("tmT").value) : null;
   if (from === undefined || to === undefined)
@@ -14588,7 +14838,7 @@ function teamAdd(){
   renderKeepingTab();
   for (const id of ["tmP", "tmF", "tmT"]) if (el(id)) el(id).value = "";
   if (el("tmW")) el("tmW").value = "1";
-  if (el("tmR")) el("tmR").selectedIndex = 0;
+  if (el("tmR")) el("tmR").value = "";
   teamSay("ok", `${(M.people[person] || {}).person_name || person} is on the team as ${role} `
     + `(${id}). Press Save changes to keep it.`);
 }
@@ -16781,10 +17031,14 @@ function timelinePrintHTML(pids){
         const xx = x(d.getTime()), key = KEY_MILESTONES.has(nm);
         const hl = (M.msHighlight[p] || {})[`${nm}|${ymd(d)}`] || "";
         if (hl) hlUsed.add(hl);
-        const tw = ptlTextW(nm, 9, key || hl ? 650 : 560);
+        /* Its date with its name, short - 'final DB lock (1/31)' (R-86): the month and day
+           without leading zeros, the year being the scale's. Measured as one text, in the
+           name's weight, so the layout keeps every name clear of the next. */
+        const md = `(${d.getUTCMonth() + 1}/${d.getUTCDate()})`;
+        const tw = ptlTextW(`${nm} ${md}`, 9, key || hl ? 650 : 560);
         // From its triangle to the right; ending at it where the page would cut it off.
         const end = xx + tw > W - 1, l = end ? xx - tw : xx;
-        ms.push({nm, xx, key, hl, tw, end, l, r: l + tw});
+        ms.push({nm, md, xx, key, hl, tw, end, l, r: l + tw});
       }
     const nM = ptlLanes(ms.sort((u, v) => u.l - v.l || u.xx - v.xx), 4);
     const nP = ptlLanes(under.sort((u, v) => u.l - v.l), 5);
@@ -16819,7 +17073,7 @@ function timelinePrintHTML(pids){
       const y0 = top(m.lane);
       g.push(`<rect class="pb-lbg" x="${f(m.l - 1.5)}" y="${f(y0 + 0.5)}" width="${f(m.tw + 3)}" height="${LH - 1}"/>`
         + `<text class="pb-mn${m.key ? " key" : ""}${m.hl ? " hl" : ""}" x="${f(m.xx)}" y="${f(y0 + 8.4)}"`
-        + `${m.end ? ` text-anchor="end"` : ""}>${esc(m.nm)}</text>`);
+        + `${m.end ? ` text-anchor="end"` : ""}>${esc(m.nm)} <tspan class="pb-md">${m.md}</tspan></text>`);
     }
     for (const u of under){
       const y0 = yU + u.lane * LH;
@@ -16860,7 +17114,7 @@ function timelinePrintHTML(pids){
     + `higher period weight; its name under it where it is too short to hold it</span>`]
     .concat(HIGHLIGHT_WORDS.filter(t => perUsed.has(t)).map(t =>
       `<span>${sw(`fill:${HIGHLIGHT_FILL[t]}`)}${esc(M.perHlLabels[t] || t)} period</span>`))
-    .concat([`<span>${tri("")}milestone — its name above it</span>`,
+    .concat([`<span>${tri("")}milestone — its name and date (month/day) above it</span>`,
       `<span>${tri("key")}DB lock — sets a period boundary</span>`])
     .concat(HIGHLIGHT_WORDS.filter(t => hlUsed.has(t)).map(t =>
       `<span>${tri("hl-" + t)}${esc(M.hlLabels[t] || t)}</span>`))
@@ -16927,6 +17181,9 @@ body{color:#1d1d1f;font:9pt/1.3 ${PTL_FONT};
 .pb-mn{font-size:9px;font-weight:560;fill:#3c3c43}
 .pb-mn.hl{font-weight:650;fill:#1d1d1f}
 .pb-mn.key{font-weight:650;fill:var(--crit)}
+/* The milestone's date beside its name (R-86): the same type, so it measures as one text,
+   in a quieter ink. */
+.pb-md{fill:#6b6b70}
 .pb-lbg{fill:#fff}
 .ptl-t tbody tr:nth-child(even) .pb-lbg{fill:#f5f5f8}
 .pb-lead{stroke:#9a9aa0;stroke-width:.6}
@@ -19141,7 +19398,7 @@ function lodgeIn(box, node){
 /* ---- type-ahead ---- */
 const SUGG = (() => {
   const box = el("sugg");
-  let cell = null, items = [], idx = -1;
+  let cell = null, items = [], idx = -1, terms = null;
   const api = {holding:false};
 
   /** Every run of every token, merged, so each matched fragment is marked - not just
@@ -19204,25 +19461,39 @@ const SUGG = (() => {
     const none = toks.length > 0 && hits.length === 0;
     if (none) hits = items;
     hits = hits.slice(0, 60);
-    if (!hits.length){ box.hidden = true; return; }
+    /* WHAT IS TYPED CAN JOIN THE LIST (R-86). A value not on the field's list is kept as
+       typed (Enter alone) - and whoever may change General assumptions is offered, at the
+       foot of the choices, to put it on the list in the same step, so the next person picks
+       it. Never for a closed set: those values are the application's own. */
+    const typed = q.trim();
+    const addable = !!(terms && terms.list && !terms.closed && typed && accFull()
+      && !items.some(v => v.trim().toLowerCase() === typed.toLowerCase()));
+    if (!hits.length && !addable){ box.hidden = true; return; }
     // NOTHING is highlighted until an arrow key highlights it. Enter must commit what was
     // TYPED - highlighting the first row by default would make Enter silently swap in a
     // value the user never chose, which is exactly what a free-text column must not do.
     // The old code clamped idx up to 0 here; it only escaped notice because a query that
     // matched nothing used to hide the list, taking Enter out of its reach.
-    idx = idx < 0 ? -1 : Math.min(idx, hits.length - 1);
+    idx = idx < 0 ? -1 : Math.min(idx, hits.length - (addable ? 0 : 1));
     // A colour is shown as the colour, not only named (R-64): thirteen names are easier
     // to choose between when each one is a swatch as well.
     const hlCol = cell && /_highlight$/.test(cell.dataset.col || "");
     const sw = v => { const t = hlCol ? hlToken(v) : "";
       return t ? `<span class="swc" style="background:${HIGHLIGHT_FILL[t]}"></span>` : ""; };
+    const keep = terms && terms.closed ? ` &middot; only these values are accepted`
+      : terms && terms.strict ? ` &middot; Enter alone asks to add what you typed to the list`
+      : ` &middot; Enter alone keeps what you typed`;
     box.innerHTML = hits.map((v, i) =>
       `<div class="s" role="option" data-v="${att(v)}" aria-selected="${i === idx}">`
       + `${sw(v)}${none ? esc(v) : markup(v, toks)}</div>`).join("")
+      + (addable ? `<div class="s add" role="option" data-add="1" data-v="${att(typed)}" `
+        + `aria-selected="${hits.length === idx}">+ Add \u201c${esc(typed)}\u201d to the `
+        + `<b>${esc(terms.list)}</b> list</div>` : "")
       + `<div class="hint">`
-      + (none ? `nothing matches that \u2014 showing all ${items.length}`
-              : `${hits.length}${hits.length === 60 ? "+" : ""} match${hits.length === 1 ? "" : "es"}`)
-      + ` &middot; \u2191\u2193 then Enter picks one &middot; Enter alone keeps what you typed`
+      + (!items.length ? `the ${esc(terms.list)} list is empty`
+        : none ? `nothing matches that \u2014 showing all ${items.length}`
+        : `${hits.length}${hits.length === 60 ? "+" : ""} match${hits.length === 1 ? "" : "es"}`)
+      + ` &middot; \u2191\u2193 then Enter picks one${keep}`
       + ` &middot; Esc closes</div>`;
     lodgeIn(box, cell);
     box.hidden = false;
@@ -19242,8 +19513,10 @@ const SUGG = (() => {
     }
     cell = td; idx = -1;
     const row = (S.model.raw[td.dataset.sheet] || []).find(r => r.__row === +td.dataset.row);
-    items = suggestionsFor(td.dataset.sheet, td.dataset.col, row);
-    if (!items.length){ box.hidden = true; cell = null; return; }
+    terms = valueChoices(td.dataset.sheet, td.dataset.col, row);
+    items = terms.items;
+    // Nothing to offer - unless a list the field reads can still be started by typing.
+    if (!items.length && !(terms.list && !terms.closed && accFull())){ box.hidden = true; cell = null; return; }
     // Opening shows the WHOLE vocabulary. Filtering by the value already in the cell
     // would narrow it to that one value, which is the opposite of what a chooser is for.
     // Re-opening part-way through typing is the other case, and there the filter is the
@@ -19251,7 +19524,7 @@ const SUGG = (() => {
     const typed = td.textContent;
     render(typed !== (td.dataset.orig ?? "") ? typed : "");
   };
-  api.close = () => { box.hidden = true; cell = null; idx = -1; api.holding = false; };
+  api.close = () => { box.hidden = true; cell = null; idx = -1; terms = null; api.holding = false; };
   api.owns = td => cell === td && !box.hidden;
   api.orphaned = () => !!cell && !box.hidden && !cell.isConnected;
   api.key = e => {
@@ -19265,13 +19538,18 @@ const SUGG = (() => {
       opts[idx].scrollIntoView({block:"nearest"});
       return true;
     }
-    if (e.key === "Enter" && idx >= 0){ e.preventDefault(); choose(opts[idx].dataset.v); return true; }
+    if (e.key === "Enter" && idx >= 0){
+      e.preventDefault(); choose(opts[idx].dataset.v, opts[idx].hasAttribute("data-add")); return true;
+    }
     if (e.key === "Escape"){ e.preventDefault(); api.close(); return true; }
     return false;
   };
-  function choose(v){
-    const td = cell;
+  function choose(v, add){
+    const td = cell, list = terms && terms.list;
     api.close();
+    /* '+ Add to the list' (R-86): the list first, as a change waiting to be saved like the
+       edit itself - then the value, through the normal edit path, now on its list. */
+    if (add && list) addListValue(list, v);
     td.textContent = v;
     td.blur();                                   // blur commits through the normal edit path
   }
@@ -19293,7 +19571,7 @@ const SUGG = (() => {
      nothing has moved under the hand: the press and the release are both on the option. */
   box.addEventListener("click", e => {
     const s = e.target.closest(".s");
-    if (s && cell) choose(s.dataset.v);
+    if (s && cell) choose(s.dataset.v, s.hasAttribute("data-add"));
   });
   addEventListener("mouseup", () => {
     if (!api.holding) return;
