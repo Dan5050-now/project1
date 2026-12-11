@@ -9480,8 +9480,8 @@ function isSkeleton(sheet, r){
         ...) is offered in that column from then on, with nothing else to set up; a few
         columns read a list of another name (LIST_FOR: status reads project_status, the
         four set-up columns setup_party, ...);
-     5. otherwise the values the column already holds, as before - never for a figure, a
-        date or a record's own identifier, where another row's value is not a choice.
+     5. otherwise the values the column already holds, as before - never for a figure or a
+        date, where another row's value is not a choice.
    Picking is never required where the set is not closed: what is typed is kept (Enter
    alone), and reported only where a rule says so (V-11, V-15). And a value typed that is
    not on the list can be ADDED to it in the same step - '+ Add ... to the list' at the
@@ -9617,12 +9617,13 @@ function valueChoices(sheet, col, row){
      that has none yet - which is how a new list is given to a field. */
   if (sheet === "Lists" && col === "list_name")
     return {...none, source: "used", items: [...new Set([...Object.keys(planLists()), ...listableColumns()])]};
-  /* Not a choice: a figure, a date, a record's own identifier - which must be new. A name
-     still shows the names there are while it is typed (R-67): it is how a new one is made
-     to read like the others. */
+  /* Not a choice: a figure or a date - another row's figure listed over the one being
+     typed is only in the way, as R-69 found for the matrices. An identifier and a name
+     still show the ones there are while they are typed (R-56, R-67): the next free number
+     and the way the others read are what a new one is made from - and an identifier taken
+     from the list is refused as a duplicate, as a typed one would be. */
   const spec = SHEET_COLS[sheet];
   if (spec && (spec.date.includes(col) || spec.num.includes(col))) return none;
-  if (KEY_COL[sheet] === col && OWNER[col] === sheet) return none;
   const items = used();
   return items.length ? {...none, items, source: "used"} : none;
 }
@@ -14724,7 +14725,7 @@ function drawTeam(){
       <h3>Add somebody</h3>
       <div class="tmform">
         <label class="ctl"><span>Person</span><select id="tmP"><option value="">— choose —</option>${peopleOpts("")}</select></label>
-        <label class="ctl"><span>Role</span>${roleBox(`id="tmR"`, "")}</label>${roleList}
+        <label class="ctl"><span>Role</span>${roleBox(`id="tmR"`, roles[0] || "")}</label>${roleList}
         <label class="ctl"><span>From</span><input ${DATEBOX} id="tmF" title="Empty = the project's start"></label>
         <label class="ctl"><span>To</span><input ${DATEBOX} id="tmT" title="Empty = the project's end"></label>
         <label class="ctl"><span>Weight</span><input type="number" id="tmW" step="0.05" min="0" value="1"></label>
@@ -14838,7 +14839,8 @@ function teamAdd(){
   renderKeepingTab();
   for (const id of ["tmP", "tmF", "tmT"]) if (el(id)) el(id).value = "";
   if (el("tmW")) el("tmW").value = "1";
-  if (el("tmR")) el("tmR").value = "";
+  // Back to the first role of the list, as the form opens - typed over or picked from.
+  if (el("tmR")){ const first = document.querySelector("#tmRoles option"); el("tmR").value = first ? first.value : ""; }
   teamSay("ok", `${(M.people[person] || {}).person_name || person} is on the team as ${role} `
     + `(${id}). Press Save changes to keep it.`);
 }

@@ -531,8 +531,8 @@ function isSkeleton(sheet, r){
         ...) is offered in that column from then on, with nothing else to set up; a few
         columns read a list of another name (LIST_FOR: status reads project_status, the
         four set-up columns setup_party, ...);
-     5. otherwise the values the column already holds, as before - never for a figure, a
-        date or a record's own identifier, where another row's value is not a choice.
+     5. otherwise the values the column already holds, as before - never for a figure or a
+        date, where another row's value is not a choice.
    Picking is never required where the set is not closed: what is typed is kept (Enter
    alone), and reported only where a rule says so (V-11, V-15). And a value typed that is
    not on the list can be ADDED to it in the same step - '+ Add ... to the list' at the
@@ -668,12 +668,13 @@ function valueChoices(sheet, col, row){
      that has none yet - which is how a new list is given to a field. */
   if (sheet === "Lists" && col === "list_name")
     return {...none, source: "used", items: [...new Set([...Object.keys(planLists()), ...listableColumns()])]};
-  /* Not a choice: a figure, a date, a record's own identifier - which must be new. A name
-     still shows the names there are while it is typed (R-67): it is how a new one is made
-     to read like the others. */
+  /* Not a choice: a figure or a date - another row's figure listed over the one being
+     typed is only in the way, as R-69 found for the matrices. An identifier and a name
+     still show the ones there are while they are typed (R-56, R-67): the next free number
+     and the way the others read are what a new one is made from - and an identifier taken
+     from the list is refused as a duplicate, as a typed one would be. */
   const spec = SHEET_COLS[sheet];
   if (spec && (spec.date.includes(col) || spec.num.includes(col))) return none;
-  if (KEY_COL[sheet] === col && OWNER[col] === sheet) return none;
   const items = used();
   return items.length ? {...none, items, source: "used"} : none;
 }

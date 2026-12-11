@@ -221,7 +221,7 @@ function drawTeam(){
       <h3>Add somebody</h3>
       <div class="tmform">
         <label class="ctl"><span>Person</span><select id="tmP"><option value="">— choose —</option>${peopleOpts("")}</select></label>
-        <label class="ctl"><span>Role</span>${roleBox(`id="tmR"`, "")}</label>${roleList}
+        <label class="ctl"><span>Role</span>${roleBox(`id="tmR"`, roles[0] || "")}</label>${roleList}
         <label class="ctl"><span>From</span><input ${DATEBOX} id="tmF" title="Empty = the project's start"></label>
         <label class="ctl"><span>To</span><input ${DATEBOX} id="tmT" title="Empty = the project's end"></label>
         <label class="ctl"><span>Weight</span><input type="number" id="tmW" step="0.05" min="0" value="1"></label>
@@ -335,7 +335,8 @@ function teamAdd(){
   renderKeepingTab();
   for (const id of ["tmP", "tmF", "tmT"]) if (el(id)) el(id).value = "";
   if (el("tmW")) el("tmW").value = "1";
-  if (el("tmR")) el("tmR").value = "";
+  // Back to the first role of the list, as the form opens - typed over or picked from.
+  if (el("tmR")){ const first = document.querySelector("#tmRoles option"); el("tmR").value = first ? first.value : ""; }
   teamSay("ok", `${(M.people[person] || {}).person_name || person} is on the team as ${role} `
     + `(${id}). Press Save changes to keep it.`);
 }

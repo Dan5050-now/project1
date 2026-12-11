@@ -147,17 +147,21 @@ with sync_playwright() as p:
     pg.wait_for_timeout(200)
 
     # ------------------------------------------------------------------ 3
-    print("\n3. a role chosen from its list")
+    # Since R-86 the role is picked from its list or typed (an input with the role list),
+    # not chosen from a select: committed with Enter, it keeps the caret all the same.
+    print("\n3. a role picked from its list or typed")
     sel = box("role_name", r1)
     cur = sel.input_value()
-    other = next(o for o in sel.locator("option").all_inner_texts() if o != cur)
-    sel.focus()
+    other = next(o for o in pg.eval_on_selector_all("#tmRoles option", "es => es.map(e => e.value)") if o != cur)
+    sel.click()
     mark_old(pg)
-    sel.select_option(other)
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type(other)
+    pg.keyboard.press("Enter")
     pg.wait_for_timeout(600)
     c = pg.evaluate(CARET)
-    check(value(pg, r1, "role_name") == other and c["tag"] == "SELECT" and c["tm"] == "role_name"
-          and c["row"] == str(r1) and c["fresh"], "THE LIST KEEPS THE CARET — on its new copy", str(c))
+    check(value(pg, r1, "role_name") == other and c["tag"] == "INPUT" and c["tm"] == "role_name"
+          and c["row"] == str(r1) and c["fresh"], "THE ROLE KEEPS THE CARET — on its new copy", str(c))
     pg.keyboard.press("Tab")
     pg.wait_for_timeout(300)
     c = pg.evaluate(CARET)

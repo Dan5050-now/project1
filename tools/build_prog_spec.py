@@ -208,7 +208,7 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "(status, the four set-up columns, start/end_milestone, same_as_type), else the list "
          "named after the column, else STRICT_LISTS (team_name); a named list with no values falls "
          "back to the column's used values. None for Config, estimation_type, date and number "
-         "columns and an owner's key column. planLists() is M.lists plus the unsaved Lists rows "
+         "columns (an identifier still offers the ones there are). planLists() is M.lists plus the unsaved Lists rows "
          "(__new with a list_name and a value), so a list being defined is offered before Save; "
          "listValues(name) reads it, with BUILTIN_LIST for the period lists. listableColumns() and "
          "listUsers(name) feed the Value lists panel ('offered in', the fields with none) and "

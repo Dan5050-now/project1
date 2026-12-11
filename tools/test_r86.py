@@ -19,7 +19,7 @@ What is checked:
   * Every field of every sheet, by the one rule: a closed set where the application acts
     on the value (offered, nothing else accepted), the list for the project's type for a
     period or a role, THE LIST NAMED AFTER THE COLUMN wherever there is one, and nothing
-    offered for a figure, a date, an identifier or a name.
+    offered for a figure or a date.
   * The Users tab's Team offers the team_name list - including a team added to the list
     that nobody is in, the case that could not be picked before; Team role offers its list.
   * A list an admin defines for a field that had none (department) is offered there at
@@ -148,12 +148,11 @@ with sync_playwright() as p:
           and typed["prim"] == L["role_clinical"] + L["role_others"],
           "A PERIOD OR A ROLE OFFERS THE LIST FOR THE ROW'S PROJECT TYPE — on a project, a standard, a "
           "rule; both where no type applies (a person's primary role)")
-    quiet = ["Project.start_date", "Project.planned_member_count", "Project.project_id",
-             "Person.person_id", "Person.capacity_fte", "ProjectPeriod.weight",
-             "Assignment.person_weight", "Assignment.assignment_id", "MonthlyEstimate.fte", "Config.value",
+    quiet = ["Project.start_date", "Project.planned_member_count", "Person.capacity_fte", "ProjectPeriod.weight",
+             "Assignment.person_weight", "MonthlyEstimate.fte", "Config.value",
              "Project.estimation_type"]
-    check(all(not A[f]["items"] for f in quiet), "NOTHING IS OFFERED FOR A FIGURE, A DATE, A RECORD'S OWN "
-          "IDENTIFIER, A SETTING — or a switch that has its own button", ", ".join(f for f in quiet if A[f]["items"]))
+    check(all(not A[f]["items"] for f in quiet), "NOTHING IS OFFERED FOR A FIGURE, A DATE, A SETTING — or a "
+          "switch that has its own button", ", ".join(f for f in quiet if A[f]["items"]))
 
     # ------------------------------------------------------------------ 3
     print("\n3. the Users tab's team")
