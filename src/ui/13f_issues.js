@@ -270,7 +270,14 @@ function loadIssues(){
           + `lowest. ${runs.slice(0, 4).map(r => `${keyToLabel(r.a)} – ${keyToLabel(r.b)} `
             + `(${r.b - r.a + 1} months)`).join(", ")}${runs.length > 4 ? ", …" : ""}. A `
           + `month with nothing in it ends a run: somebody on nothing is unassigned, not `
-          + `under-allocated.`});
+          + `under-allocated.`
+          /* R-87: the floor is absolute, so somebody whose capacity is below it is under it
+             however fully they are booked - said here as V-22 says it, not left to look
+             like idle time. */
+          + (num(p.capacity_fte) !== null && num(p.capacity_fte) !== undefined
+             && num(p.capacity_fte) < M.UNDER
+             ? ` Their capacity of ${num(p.capacity_fte).toFixed(2)} is itself below the floor `
+               + `(V-22), so no booking clears it — read these months against their capacity.` : "")});
     }
   }
   return out;
@@ -686,7 +693,10 @@ function issueQuick(it){
   const r = it.rule;
   /* Not for V-15 (R-76): a period the lists do not name is one somebody added, and
      deriving the periods again would throw it away. Its way on is the period list. */
-  if (pr && (r === "V-12" || r === "V-16" || r === "V-06" || r === "V-18"
+  /* Deriving the periods replaces the ones entered, so it is offered as the fix only where
+     none are (R-87): an overlap or a gap between ENTERED dates is fixed in those dates - the
+     rows are open below - not by swapping them for ones worked out from the milestones. */
+  if (pr && !periodsEntered(M, pid) && (r === "V-12" || r === "V-16" || r === "V-06" || r === "V-18"
              || (r === "V-05" && it.sheet === "ProjectPeriod")))
     out.push(periodGenButton(pr, pid));
   if (pr && (r === "V-16" || r === "V-14" || r === "V-20" || r === "V-21"))

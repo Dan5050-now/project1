@@ -140,6 +140,8 @@ ISSUE_NOTES = {
         "Schema 20 (R-84): every person in the team of their department (the first of each its Team leader), joined 2024-01-01, and nobody a user - so it opens with no access control. No figure moves.",
     "PRAP_SourceData_Dummy_10x10_v1.19.xlsx":
         "Schema 20 (R-84): every person in the team of their department (the first of each its Team leader), joined 2024-01-01, and nobody a user - so it opens with no access control. No figure moves.",
+    "PRAP_UI_Component_List_v2.30.xlsx":
+        "G-14 (Data issues) amended - the period rules judged on the periods entered, 'derive the periods' offered only where none are, and every rule checked for sense (R-87).",
     "PRAP_UI_Component_List_v2.29.xlsx":
         "G-20 (every field offers its value list, by one rule, free text kept, '+ Add to the list') is new; A-04 (which fields read each list), O-15 (the role picked or typed) and O-18 (each printed milestone's date) amended (R-86).",
     "PRAP_UI_Component_List_v2.28.xlsx":
@@ -149,6 +151,38 @@ ISSUE_NOTES = {
 }
 
 RELEASES = {
+    "1.85": {
+        "change": "R-87",
+        "changed": ("The Data issues rules judge a project's periods on the dates entered. "
+                        "Milestones typed out of order on a project whose periods are entered are "
+                        "a warning, not a must-fix refused at the cell - the figures read the "
+                        "entered dates; a project with no period rows no longer has the periods "
+                        "worked out from its milestones reported as an overlap to fix; and "
+                        "'derive the periods' is offered only where none are entered. Every rule "
+                        "was checked for sense, and the ones that did not say what is so now do: "
+                        "a period or override window with no end is no longer 'ending before it "
+                        "starts'; an override window inside a long one is caught; an assignment "
+                        "starting before its project, or running past the person's leaving date, "
+                        "is listed; employment dates are checked; DM_conduct and every "
+                        "list-typed column of a project are checked; an entered period missing "
+                        "a date is said; period_seq given twice is a warning; a period colour is "
+                        "'never drawn' only when no project has that period."),
+        "limited": ("The employment window is reported, not applied: an assignment running "
+                        "past somebody's leaving date still counts their load until it is ended "
+                        "or handed on. The allocation thresholds stay absolute; the under-floor "
+                        "note only says when somebody's capacity is itself below the floor. Two "
+                        "hand-placed assignments in the 62-project example lie wholly before "
+                        "their projects and are now listed (V-07). No schema change, no figure "
+                        "moves."),
+        "considered": ("Dropping the milestone-order check where periods are entered was "
+                           "weighed and left: a DB lock before the interim one is still a slip "
+                           "worth seeing, and Auto derivation would read it - so it is a "
+                           "warning. Cutting the figures at the employment dates was weighed "
+                           "and left: it would change figures without anybody deciding it; the "
+                           "warning puts the decision in front of the planner. Checking the lists "
+                           "an admin adds for a field (R-86) was left as before: only the lists "
+                           "the rules always named are checked."),
+    },
     "1.84": {
         "change": "R-86",
         "changed": ("Every printed milestone carries its date beside its name - 'final DB lock "

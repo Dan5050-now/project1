@@ -865,6 +865,20 @@ def refuses(f):
     return f["sev"] in ("error", "fatal") and rule_class(f["rule"]) == "must"
 
 
+# The list-typed columns of a project that V-11 checks (R-87: all of them).
+V11_PROJECT_COLS = (("project_type", "project_type"), ("work_scope_type", "work_scope_type"),
+                    ("status", "project_status"), ("clinical_phase", "clinical_phase"),
+                    ("EDC_setup", "setup_party"), ("DataReviewSystem_setup", "setup_party"),
+                    ("RBQM_setup", "setup_party"), ("DM_conduct", "setup_party"),
+                    ("EDC_system", "EDC_system"), ("DataReviewSystem", "DataReviewSystem"),
+                    ("RBQM_system", "RBQM_system"))
+
+
+def periods_entered(M, pid):
+    """A project's periods are its entered rows where it has any (R-87)."""
+    return any(not s.get("__derived") for s in (M.periods.get(pid) or []))
+
+
 def validate(M):
     for pid, p in M.projects.items():
         is_ct = p.get("project_type") in CLINICAL_TYPES
@@ -879,13 +893,13 @@ def validate(M):
             M.add("error", "V-19", "Project", p["__row"],
                   f"Project {pid} is a clinical trial with no clinical_phase.")
         if is_ct:
-            for c in ("EDC_setup", "DataReviewSystem_setup", "RBQM_setup"):
+            # R-87: the four set-up values the rule names - DM_conduct was not checked.
+            for c in ("EDC_setup", "DataReviewSystem_setup", "RBQM_setup", "DM_conduct"):
                 if p.get(c) is None:
                     M.add("warning", "V-10", "Project", p["__row"],
                           f"Project {pid} has no {c} recorded.")
-        for col, lst in (("project_type", "project_type"),
-                         ("work_scope_type", "work_scope_type"),
-                         ("status", "project_status"), ("clinical_phase", "clinical_phase")):
+        # R-87: every list-typed column of a project, as the browser checks them.
+        for col, lst in V11_PROJECT_COLS:
             v = p.get(col)
             if v and M.lists.get(lst) and v not in M.lists[lst]:
                 M.add("warning", "V-11", "Project", p["__row"],
@@ -924,10 +938,12 @@ def validate(M):
                   f"'{pn}' has more than one default colour; the first row is used and "
                   f"this one is ignored.")
         seen.add(pn)
-        if known and pn not in known:
+        # R-87: a period the lists do not name may still be a project's (R-76) - and is drawn.
+        if known and pn not in known and not any(x.get("period_name") == pn
+                                                 for ss in M.periods.values() for x in ss):
             M.add("warning", "V-39", "PeriodHighlight", r.get("__row", ""),
-                  f"'{pn}' is not a period name in either period list, so its colour "
-                  f"is never drawn.")
+                  f"'{pn}' is not a period name in either period list, and no project has a "
+                  f"period of that name, so its colour is never drawn.")
         v = r.get("period_highlight")
         if v is not None and str(v).strip() != "" and not hl_token(v):
             offered = ", ".join(M.lists.get("period_highlight", []))
@@ -1043,7 +1059,9 @@ def validate(M):
                 M.add("warning", "V-20", "Milestone", "",
                       f"Project {pid} records '{nm}' {len(dates)} times.")
         lock = (mm.get("final DB lock") or mm.get("interim DB lock") or [None])[0]
-        if lock:
+        # R-87: what the derivation would make of the milestones only where it makes the periods.
+        entered = periods_entered(M, pid)
+        if lock and not entered:
             early = [d for d in mm.get("Inspection", []) if d <= lock]
             if early:
                 M.add("information", "V-21", "Milestone", "",
@@ -1064,8 +1082,10 @@ def validate(M):
                     if nm == "Inspection" and lock and dt > lock:
                         M.add("information", "V-14", "Milestone", "",
                               f"Project {pid}: Inspection on {dt} falls after the project "
-                              f"end {proj['end_date']}; the timeline is extended to cover "
-                              f"it and 'After Close-out (final)' runs to that date.")
+                              f"end {proj['end_date']}" + (
+                                  " - expected after the final DB lock; the periods are entered."
+                                  if entered else "; the timeline is extended to cover it and "
+                                  "'After Close-out (final)' runs to that date."))
                         continue
                     M.add("warning", "V-14", "Milestone", "",
                           f"Project {pid}: '{nm}' on {dt} falls outside the project window "
@@ -1076,10 +1096,12 @@ def validate(M):
             d1, d2 = mm[n1][0], mm[n2][0]
             if d2 >= d1:
                 continue
-            sev = ("error" if {n1, n2} & DERIVATION_MILESTONES else "warning")
+            # R-87: an error only where the derivation makes the periods from these.
+            sev = ("error" if not entered and {n1, n2} & DERIVATION_MILESTONES else "warning")
             M.add(sev, "V-14", "Milestone", "",
-                  f"Project {pid}: '{n2}' ({d2}) is before '{n1}' ({d1}); the period "
-                  f"derivation reads these in order.")
+                  f"Project {pid}: '{n2}' ({d2}) is before '{n1}' ({d1})"
+                  + ("; its periods are worked out from its milestones, in this order."
+                     if sev == "error" else "."))
 
     for pid, proj in M.projects.items():
         segs = M.periods.get(pid)
@@ -1094,10 +1116,14 @@ def validate(M):
             if names.count(n) > 1:
                 M.add("error", "V-18", "ProjectPeriod", "",
                       f"Project {pid}: period_name '{n}' appears {names.count(n)} times.")
-        seqs = [s.get("period_seq") for s in segs]
-        if len(set(seqs)) != len(seqs):
-            M.add("error", "V-18", "ProjectPeriod", "",
-                  f"Project {pid}: period_seq is duplicated.")
+        # R-87: period_seq only orders a table since R-83 - a number given twice is a warning.
+        seqs = [s.get("period_seq") for s in segs
+                if not s.get("__derived") and s.get("period_seq") not in (None, "")]
+        twice = sorted({v for v in seqs if seqs.count(v) > 1}, key=str)
+        if twice:
+            M.add("warning", "V-18", "ProjectPeriod", "",
+                  f"Project {pid}: period_seq {', '.join(map(str, twice))} is given to more than "
+                  f"one period.")
         for s in segs:
             listed = s.get("period_name") in allowed
             if not listed:
@@ -1109,7 +1135,12 @@ def validate(M):
                       f"kept as entered.")
             if s.get("period_end") and s.get("period_start") and s["period_end"] < s["period_start"]:
                 M.add("error", "V-05", "ProjectPeriod", "",
-                      f"Project {pid} period {s.get('period_seq')}: end before start.")
+                      f"Project {pid}: period '{s.get('period_name')}' ends before it starts.")
+            # R-87: an entered period without both dates covers no month.
+            if not s.get("__derived") and not (s.get("period_start") and s.get("period_end")):
+                M.add("error", "V-12", "ProjectPeriod", "",
+                      f"Project {pid}: period '{s.get('period_name')}' has no start or end date "
+                      f"yet, so it covers no month.")
             if (listed and proj.get("project_type") in CLINICAL_TYPES and proj.get("clinical_phase")
                     and std_weight(M, proj, s.get("period_name")) is None):
                 M.add("error", "V-19", "PeriodFTEStandard", "",
@@ -1120,14 +1151,25 @@ def validate(M):
         # Gaps and overlaps are read off the DATES (R-83), each period against the one
         # reaching furthest so far - not in period_seq order, which put a period added after
         # the others beside the wrong neighbour. Messages as the browser words them.
+        # R-87: judged on the ENTERED periods where there are any, leaving out a row that
+        # ends before it starts (V-05's); worked-out periods that do not meet are a warning.
+        own = any(not s.get("__derived") for s in segs)
+        walk = [s for s in segs if (not s.get("__derived") if own else True)
+                and not (s.get("period_start") and s.get("period_end")
+                         and s["period_end"] < s["period_start"])]
         reach = None
-        for s in periods_by_date(segs):
+        for s in periods_by_date(walk):
             if reach is not None:
                 gap = (s["period_start"] - reach["period_end"]).days
                 both = (f"'{reach.get('period_name')}' ({reach['period_start']} to "
                         f"{reach['period_end']}) and '{s.get('period_name')}' "
                         f"({s['period_start']} to {s['period_end']})")
-                if gap > 1:
+                if not own:
+                    if gap != 1:
+                        M.add("warning", "V-12", "ProjectPeriod", "",
+                              f"Project {pid} has no period rows, and the periods worked out "
+                              f"from its milestones do not meet: {both}.")
+                elif gap > 1:
                     M.add("warning", "V-12", "ProjectPeriod", "",
                           f"Project {pid}: {gap - 1} day(s) between {both} belong to no period. "
                           f"Those months are calculated at weight 1.00.")
@@ -1175,7 +1217,24 @@ def validate(M):
             M.add("warning", "V-07", "Assignment", a["__row"],
                   f"Assignment {aid} runs to {a['assign_end_date']}, after project "
                   f"{a.get('project_id')} ends on {proj['end_date']}.")
+        # R-87: and from before it starts - the rule is about both ends.
+        if proj.get("start_date") and a.get("assign_start_date") and a["assign_start_date"] < proj["start_date"]:
+            M.add("warning", "V-07", "Assignment", a["__row"],
+                  f"Assignment {aid} starts on {a['assign_start_date']}, before project "
+                  f"{a.get('project_id')} starts on {proj['start_date']}.")
         per = M.people.get(a.get("person_id"))
+        # R-87: the person's own window as well as the project's.
+        if per:
+            a_end = a.get("assign_end_date") or proj.get("end_date")
+            a_start = a.get("assign_start_date") or proj.get("start_date")
+            if isinstance(per.get("employment_end"), date) and a_end and a_end > per["employment_end"]:
+                M.add("warning", "V-07", "Assignment", a["__row"],
+                      f"Assignment {aid} runs to {a_end}, after {a.get('person_id')} leaves on "
+                      f"{per['employment_end']}.")
+            if isinstance(per.get("employment_start"), date) and a_start and a_start < per["employment_start"]:
+                M.add("warning", "V-07", "Assignment", a["__row"],
+                      f"Assignment {aid} starts on {a_start}, before {a.get('person_id')} joins on "
+                      f"{per['employment_start']}.")
         if per and a.get("person_name") and a["person_name"] != per.get("person_name"):
             M.add("warning", "V-13", "Assignment", a["__row"],
                   f"Assignment {aid} records person_name '{a['person_name']}' but "
@@ -1192,12 +1251,16 @@ def validate(M):
         if len(set(starts)) != len(starts):
             M.add("error", "V-24", "PersonPeriodWeight", "",
                   f"{aid}: two override windows share a period_start.")
-        for a1, a2 in zip(wins, wins[1:]):
-            if (a1.get("period_end") and a2.get("period_start")
-                    and a2["period_start"] <= a1["period_end"]):
+        # R-87: each window against the one reaching furthest so far, as the periods are.
+        far = wins[0] if wins else None
+        for a2 in wins[1:]:
+            if (far.get("period_end") and a2.get("period_start")
+                    and a2["period_start"] <= far["period_end"]):
                 M.add("error", "V-06", "PersonPeriodWeight", "",
-                      f"{aid}: override windows overlap - {a1['period_start']}.."
-                      f"{a1['period_end']} and {a2['period_start']}..{a2['period_end']}.")
+                      f"{aid}: override windows overlap - {far['period_start']}.."
+                      f"{far['period_end']} and {a2['period_start']}..{a2['period_end']}.")
+            if a2.get("period_end") and (not far.get("period_end") or a2["period_end"] > far["period_end"]):
+                far = a2
         for w in wins:
             if w.get("period_end") and w.get("period_start") and w["period_end"] < w["period_start"]:
                 M.add("error", "V-05", "PersonPeriodWeight", "",
@@ -1244,12 +1307,15 @@ def validate(M):
             M.ppw_all[w["person_id"]].append(w)
     for sid, wins in M.ppw_all.items():
         wins.sort(key=lambda w: w["period_start"])
-        for a1, a2 in zip(wins, wins[1:]):
-            if a2["period_start"] <= a1["period_end"]:
+        far = wins[0] if wins else None                    # R-87: as above
+        for a2 in wins[1:]:
+            if a2["period_start"] <= far["period_end"]:
                 M.add("error", "V-06", "PersonPeriodWeightAll", a2.get("__row", ""),
                       f"{sid}: two overrides for all assignments overlap - "
-                      f"{a1['period_start']}..{a1['period_end']} and "
+                      f"{far['period_start']}..{far['period_end']} and "
                       f"{a2['period_start']}..{a2['period_end']}.")
+            if a2["period_end"] > far["period_end"]:
+                far = a2
 
     # V-35: capacity_fte is how much of ONE PERSON there is, so 0.00 to 1.00 and no
     # further. An ERROR, and so it refuses - unlike every other figure in this
@@ -1287,6 +1353,10 @@ def validate(M):
         if isinstance(tj, date) and isinstance(tl, date) and tl < tj:
             M.add("error", "V-05", "Person", p["__row"],
                   f"{sid}: left the team ({tl}) before joining it ({tj}).")
+        es, ee = p.get("employment_start"), p.get("employment_end")      # R-87
+        if isinstance(es, date) and isinstance(ee, date) and ee < es:
+            M.add("error", "V-05", "Person", p["__row"],
+                  f"{sid}: employment ends ({ee}) before it starts ({es}).")
         uk = user_key(p.get("user_id"))
         if uk:
             sign_ins[uk].append(sid)

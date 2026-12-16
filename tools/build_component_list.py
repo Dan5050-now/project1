@@ -40,8 +40,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = "2.29"
-DATE = "2026-12-11"
+VERSION = "2.30"
+DATE = "2026-12-16"
 PROTOTYPE = "app/PRAP.html"
 OUT = Path(__file__).resolve().parents[1] / "docs" / f"PRAP_UI_Component_List_v{VERSION}.xlsx"
 
@@ -674,8 +674,15 @@ C = [
      "[CHANGED v2.26, R-83] A manual project's stated months with nobody on them (V-32) are "
      "listed under Still to come, not Must fix, with Change team beside them; the gap and "
      "overlap of a project's periods (V-12, V-06) are read off their dates and name both "
-     "periods.",
-     "REQ-DSH-29", A, "", "R-69, R-76, R-78, R-79, R-83."),
+     "periods. [CHANGED v2.30, R-87] Judged on the periods ENTERED: an overlap or gap between "
+     "entered dates is fixed in those dates - the rows are open in the issue - and 'derive the "
+     "periods' is offered only for a project with none entered; milestones out of order on a "
+     "project whose periods are entered are a warning, not a must-fix; periods worked out from "
+     "milestones that do not meet are a warning about the milestones. Every rule was checked "
+     "for sense: V-05, V-06, V-07, V-10, V-11, V-12, V-18 and V-39 now say what is so (see "
+     "the plan's rules), and the under-floor note says when somebody's capacity is itself "
+     "below the floor.",
+     "REQ-DSH-29", A, "", "R-69, R-76, R-78, R-79, R-83, R-87."),
     ("G-15", "Global", "[NEW v2.13] Version information",
      "The first section of General assumptions: the application's version, the controlled "
      "documents it was built against, and the loaded workbook's schema against the one it "

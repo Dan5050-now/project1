@@ -14,7 +14,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-DOC_VERSION = "1.64"
+DOC_VERSION = "1.65"
 DOC_STATUS = "APPROVED - Dan, 2026-08-02. Step 2 gate closed; this governs Step 4."
 DOC_DATE = "2026-08-01"
 # The APPROVED BASELINE is v2.0, and the traceability sheet used to read from it.
@@ -22,7 +22,7 @@ DOC_DATE = "2026-08-01"
 # baseline - REQ-CAL-14 is the first - would otherwise be invisible here while
 # check_consistency.py reported it as untraced, which is the drift both documents
 # exist to prevent.
-PLAN = "PRAP_Development_Plan_v2.95.xlsx"
+PLAN = "PRAP_Development_Plan_v2.96.xlsx"
 PLAN_BASELINE = "PRAP_Development_Plan_v2.0.xlsx"    # approved, and unamended
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / f"PRAP_Programming_Specification_v{DOC_VERSION}.xlsx"
@@ -193,6 +193,29 @@ rows = [["1.0", "2026-08-02", "Claude Code", "Dan",
          "assignment-window overlap half, and referential integrity on PersonPeriodWeight.assignment_id. "
          "Both are now in the reference implementation, the second as new rule V-24. The dummy fixture "
          "gains an assignment with two windows. No schema change.", "Draft"],
+        ["1.65", "2026-12-16", "Claude Code", "Dan",
+         "R-87: V-05, V-06, V-07, V-10, V-11, V-12, V-14, V-18, V-21, V-39 amended. No schema change, "
+         "no figure moves; the application is 1.85. core/05_model.js: periodsEntered(M, pid) - any "
+         "period of the project not __derived. V-06/V-12 walk only the entered periods where there "
+         "are any, leaving out a row whose end is before its start; a project with none has its "
+         "derived periods walked and a gap or overlap there is a V-12 WARNING naming them as "
+         "worked out. An entered period without both dates is V-12 (error, class incomplete). V-05 "
+         "on a period needs both dates (an empty end compared as 0 and was reported) and names it; "
+         "on PersonPeriodWeight likewise; on Person, employment_end before employment_start. V-18's "
+         "duplicate period_seq is a warning listing the numbers, derived rows aside. V-14: "
+         "out-of-order DERIVATION_MILESTONES are an error only where the periods are derived, a "
+         "warning otherwise; the Inspection-after-the-end information describes the entered period "
+         "it falls in where the periods are entered. V-21 only where derived. V-06 on override "
+         "windows (PersonPeriodWeight, PersonPeriodWeightAll) compares each with the window reaching "
+         "furthest so far. V-07: an assignment starting before its project; its effective window "
+         "(own dates, else the project's) against the person's employment_start/employment_end. V-10 "
+         "includes DM_conduct; V-11 walks V11_PROJECT_COLS (the set-up columns read setup_party, "
+         "the systems their lists). V-39's unknown name only where no project has a period of that "
+         "name. ui/13f_issues.js: issueQuick() offers periodGenButton only where !periodsEntered; "
+         "loadIssues()' under-floor note adds the V-22 sentence for a capacity below the floor. "
+         "tools/prap_io.py mirrors every change (periods_entered, V11_PROJECT_COLS); tools/"
+         "test_r87.py is new.",
+         "Draft"],
         ["1.64", "2026-12-11", "Claude Code", "Dan",
          "R-86: REQ-IMP-15 new; REQ-DSH-40 and V-43 amended. No schema change, no change to the "
          "calculation or to any rule's findings; the application is 1.84. ui/13h_print.js: a "

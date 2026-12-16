@@ -274,8 +274,13 @@ and — for an issue no longer here — the one command that brings it back
 
 ### Web application (first product line)
 
-- `docs/PRAP_Development_Plan_v2.95.xlsx` — **current.** 127 requirements, 46 live
-  validation rules, source schema version **20**. The latest change is **R-86**: **every
+- `docs/PRAP_Development_Plan_v2.96.xlsx` — **current.** 127 requirements, 46 live
+  validation rules, source schema version **20**. The latest change is **R-87**: **the Data
+  issues rules judge the periods entered** — milestones out of order on a project whose
+  periods are entered are a warning rather than a must-fix, and periods worked out from
+  milestones are never reported as an overlap to fix (`V-06`, `V-12`, `V-14`, `V-21`); and
+  **every rule checked for sense** — `V-05`, `V-06`, `V-07`, `V-10`, `V-11`, `V-12`, `V-18`
+  and `V-39` now say what is so. Before it, **R-86**: **every
   field offers its value list, by one rule** — the team and team role on the Users tab (the
   team had to be typed out in full), the fixed app role, activation and all projects, the
   list for the project's type for a period or role, and any list an admin adds under a
@@ -551,7 +556,11 @@ and — for an issue no longer here — the one command that brings it back
   summarised on the plan's own sheet `01_Version_History`, which is the authority —
   this list summarises the landmarks, and `docs/PRAP_Manifest.json` (with a sha256 per
   file) is what says which file is current.
-- `docs/PRAP_Programming_Specification_v1.64.xlsx` — **current specification.** Schema 20.
+- `docs/PRAP_Programming_Specification_v1.65.xlsx` — **current specification.** Schema 20.
+  Records `periodsEntered()` and the period rules walked on the entered periods, the
+  override windows against the one reaching furthest, `V11_PROJECT_COLS`, the employment
+  checks of `V-05` and `V-07`, and `issueQuick()` deriving only where none are entered (R-87).
+- `docs/PRAP_Programming_Specification_v1.64.xlsx` — superseded specification. Schema 20.
   Records `valueChoices()` — the one rule for what a field offers (`CLOSED_FOR`,
   `TYPED_LIST`, `listNameFor()`, `planLists()`, `STRICT_LISTS`) — `addListValue()`, the
   value list's *+ Add to the list*, the canonical spelling in `applyEdit()`, and the printed
@@ -565,11 +574,10 @@ and — for an issue no longer here — the one command that brings it back
   `ui/13i_access.js` — `accessOf()`, the scope and edit predicates, `accessDom()`,
   `accessViolations()` at Save, the lock and the Users tab — `ui/13j_resource.js`, and the
   desktop identity read from Windows (R-84).
-- `docs/PRAP_Programming_Specification_v1.61.xlsx` — superseded specification. Schema 19.
-  Records `periodsByDate()` and the date-ordered walk of `V-06` / `V-12` (with
-  `periods_by_date()` in the Python reference), `V-32` as incomplete, and the team dialog's
-  *Remove with them* (`TEAM_DEL`) (R-83).
-- `docs/PRAP_UI_Component_List_v2.29.xlsx` — **current component list.** `G-20` (every
+- `docs/PRAP_UI_Component_List_v2.30.xlsx` — **current component list.** `G-14` amended:
+  Data issues judges the periods entered and offers to derive them only where none are; every
+  rule checked for sense (R-87).
+- `docs/PRAP_UI_Component_List_v2.29.xlsx` — superseded component list. `G-20` (every
   field offers its value list, free text kept, *+ Add to the list*) is new; `A-04`, `O-15`
   and `O-18` amended (R-86).
 - `docs/PRAP_UI_Component_List_v2.28.xlsx` — superseded component list. `O-18` amended:
@@ -579,9 +587,6 @@ and — for an issue no longer here — the one command that brings it back
   (the Users tab, its users table, access and grants, the rights, the lock, who is signed in)
   and `O-21` (*No assignment* / *Insufficient assignment*) are new; `O-14` amended — the
   reviewer is who is signed in (R-84).
-- `docs/PRAP_UI_Component_List_v2.26.xlsx` — superseded component list. `O-15` and `G-14`
-  amended: *Remove* takes anybody off, rows of their own named first; `V-32` under Still to
-  come; period gaps and overlaps by date (R-83).
 - `docs/PRAP_Development_Plan_v2.0.xlsx` — **THE APPROVED BASELINE** (Dan, 2026-08-02),
   superseding v1.3. It carries the nine changes made across the review rounds:
   R-05 (`project_type` splits into `NewDrug CT` and `Biosimilar CT`, schema version 3),

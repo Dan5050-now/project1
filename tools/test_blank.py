@@ -43,6 +43,8 @@ PROJECT = {"project_id": "PRJ-001", "project_name": "Trial One", "project_type":
            "project_category": "Compound A", "clinical_phase": "Phase 2",
            "outsourcing_type": "Partial outsourcing", "EDC_setup": "by SB",
            "DataReviewSystem_setup": "by CRO", "RBQM_setup": "by SB",
+           # The fourth set-up value V-10 names - checked since R-87, as the rule always said.
+           "DM_conduct": "by SB",
            "EDC_system": "Rave", "planned_member_count": "3",
            # Deliberately wider than the milestones. This trial has no periods of its
            # own, so under REQ-CAL-17 the milestones still stand in - they are the only

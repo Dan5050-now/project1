@@ -4,7 +4,7 @@
  "generated_by": "tools/build_ai_reference.py",
  "application": {
   "file": "app/PRAP.html",
-  "version": "1.84",
+  "version": "1.85",
   "kind": "single-file offline HTML application, no network access, no install",
   "reads": [
    "Excel .xlsx source workbook",
@@ -24,9 +24,9 @@
  },
  "schema_version": 20,
  "documents": {
-  "development_plan": "docs/PRAP_Development_Plan_v2.95.xlsx",
-  "programming_specification": "docs/PRAP_Programming_Specification_v1.64.xlsx",
-  "ui_component_list": "docs/PRAP_UI_Component_List_v2.29.xlsx",
+  "development_plan": "docs/PRAP_Development_Plan_v2.96.xlsx",
+  "programming_specification": "docs/PRAP_Programming_Specification_v1.65.xlsx",
+  "ui_component_list": "docs/PRAP_UI_Component_List_v2.30.xlsx",
   "source_data_template": "templates/PRAP_SourceData_Template_v1.25.xlsx",
   "worked_example_large": "templates/PRAP_SourceData_Dummy_v1.27.xlsx",
   "worked_example_small": "templates/PRAP_SourceData_Dummy_10x10_v1.19.xlsx",
@@ -1432,7 +1432,7 @@
    "enforced_by_application": true
   },
   "V-05": {
-   "statement": "end_date is on or after start_date, for projects, assignments and all weight periods - and, since R-84, a person leaves their team (team_left) on or after joining it (team_joined).",
+   "statement": "end_date is on or after start_date, for projects, assignments and all weight periods - and, since R-84, a person leaves their team (team_left) on or after joining it (team_joined) - and, since R-87, their employment ends on or after it starts. Both dates are needed before there is an order to be wrong: until R-87 an empty end was read as the earliest date, and a period or override window with no end was reported as ending before it started.",
    "effect": "Error - row rejected.",
    "severity_reported_by_app": [
     "error"
@@ -1441,15 +1441,15 @@
   },
   "V-06": {
    "statement": "Periods within one project, and override windows within one assignment, do not overlap.",
-   "effect": "Error - overlapping pair reported. The assignment half was specified from v1.0 but not implemented until R-12; an overlap there makes the applied weight depend on row order. The PERIOD half is read off the DATES (R-83): the periods are taken in the order they run, each against the one reaching furthest so far, so one lying inside another overlaps it too, and the message names both periods with their dates. It was read in period_seq order, and a period added after the others - given the next number - was compared with the wrong neighbour: an overlap reported, and a Save refused, for periods that ran end to end.",
+   "effect": "Error - overlapping pair reported. The assignment half was specified from v1.0 but not implemented until R-12; an overlap there makes the applied weight depend on row order. The PERIOD half is read off the DATES (R-83): the periods are taken in the order they run, each against the one reaching furthest so far, so one lying inside another overlaps it too, and the message names both periods with their dates. It was read in period_seq order, and a period added after the others - given the next number - was compared with the wrong neighbour: an overlap reported, and a Save refused, for periods that ran end to end. SINCE R-87 ON THE PERIODS ENTERED: where a project has period rows, only they are walked (a row ending before it starts is V-05's and left out of the walk); where it has none, its periods are worked out from its milestones - an assumption, not an entry - and where those do not meet it is a V-12 WARNING about the milestones, never an overlap to fix in rows nobody typed. Override windows - per assignment and for all assignments - are compared with the window reaching furthest so far, as the periods are: against only the one before, a window inside a long one, after a short one, was missed.",
    "severity_reported_by_app": [
     "error"
    ],
    "enforced_by_application": true
   },
   "V-07": {
-   "statement": "Assignment dates fall inside the project's own start and end dates.",
-   "effect": "Warning - kept, but listed for review.",
+   "statement": "Assignment dates fall inside the project's own start and end dates - and, since R-87, inside the person's employment window (an assignment with no dates of its own runs with its project).",
+   "effect": "Warning - kept, but listed for review. Until R-87 only the END was checked against the project; the start was not, and the person's employment dates were read by nothing - so an assignment running past somebody's leaving date went on counting their load, unsaid.",
    "severity_reported_by_app": [
     "warning"
    ],
@@ -1474,7 +1474,7 @@
   },
   "V-10": {
    "statement": "Clinical-trial projects carry clinical_phase and the four *_setup values.",
-   "effect": "Warning - the project still simulates; the gap is listed.",
+   "effect": "Warning - the project still simulates; the gap is listed. The fourth, DM_conduct, was not checked until R-87.",
    "severity_reported_by_app": [
     "warning"
    ],
@@ -1482,7 +1482,7 @@
   },
   "V-11": {
    "statement": "Every list-typed value appears in the Lists sheet for its list.",
-   "effect": "Warning - value kept, reported as unrecognised.",
+   "effect": "Warning - value kept, reported as unrecognised. On a project, since R-87, every list-typed column: the four set-up columns (setup_party) and the three systems were not checked before.",
    "severity_reported_by_app": [
     "warning"
    ],
@@ -1490,7 +1490,7 @@
   },
   "V-12": {
    "statement": "A project's periods leave no gap and no overlap across its timeline. The full set need not be present - a period may be legitimately omitted (REQ-CAL-12).",
-   "effect": "Warning - months with no period use weight 1.00 and are listed (REQ-CAL-10). Read off the dates since R-83, as V-06 is, naming the two periods the gap lies between.",
+   "effect": "Warning - months with no period use weight 1.00 and are listed (REQ-CAL-10). Read off the dates since R-83, as V-06 is, naming the two periods the gap lies between. Since R-87 also an ERROR of class INCOMPLETE for an entered period missing a date - it covers no month, and nothing said so - and a WARNING where a project with no period rows has worked-out periods that overlap or leave a gap (V-06 judges entered dates only).",
    "severity_reported_by_app": [
     "error",
     "warning"
@@ -1507,8 +1507,9 @@
   },
   "V-14": {
    "statement": "A milestone date falls inside its project's start..end window, and the boundary milestones appear in chronological order. Repeated 'Inspection' rows are exempt from the uniqueness part of this check.",
-   "effect": "Error for period-defining milestones - the derivation cannot run. Warning for markers.",
+   "effect": "Error for period-defining milestones where the project's periods are DERIVED from them - the derivation would produce wrong periods. Warning for markers, and (R-87) for every pair on a project whose periods are ENTERED: the figures read the dates entered, so the order is a data-entry slip, not a wrong figure - it was a Must fix refused at the cell. An Inspection after the project end is described against the entered periods where there are any.",
    "severity_reported_by_app": [
+    "error",
     "warning",
     "information"
    ],
@@ -1538,9 +1539,10 @@
   },
   "V-18": {
    "statement": "Within a project, period_name is unique, and period_seq is unique.",
-   "effect": "Error - since R-11 the key is (project_id, period_name), so a repeated name is a duplicate key rather than a legitimate second stretch. period_seq stays unique because it carries the order.",
+   "effect": "Error - since R-11 the key is (project_id, period_name), so a repeated name is a duplicate key rather than a legitimate second stretch. Since R-87 a period_seq given twice is a WARNING: since R-83 it orders the rows of a table and nothing else - the periods run by their dates - so it is no key to refuse a row on.",
    "severity_reported_by_app": [
-    "error"
+    "error",
+    "warning"
    ],
    "enforced_by_application": true
   },
@@ -1562,7 +1564,7 @@
   },
   "V-21": {
    "statement": "'Inspection' dates on or before the final DB lock are treated as markers, not as the start of period 7.",
-   "effect": "Information - listed so the reader can see why an early inspection did not open a period.",
+   "effect": "Information - listed so the reader can see why an early inspection did not open a period. Since R-87 only where the project's periods are derived; entered periods are not opened by any milestone.",
    "severity_reported_by_app": [
     "information"
    ],
@@ -1702,7 +1704,7 @@
   },
   "V-39": {
    "statement": "A PeriodHighlight row cannot be applied: its value names no colour, its period name is given twice, or no period list knows the name.",
-   "effect": "Warning - the period is drawn gray, or on its first row's colour, which looks exactly like a choice nobody made, so it is said. Never a refusal: a colour changes no figure.",
+   "effect": "Warning - the period is drawn gray, or on its first row's colour, which looks exactly like a choice nobody made, so it is said. Never a refusal: a colour changes no figure. Since R-87 a name no list knows is reported only where no project has a period of that name - a period of a project's own (R-76) is drawn in it.",
    "severity_reported_by_app": [
     "warning"
    ],

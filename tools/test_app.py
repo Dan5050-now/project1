@@ -268,9 +268,16 @@ def main(DUMMY):
         # correct file. What matters here is not that it is silent but that the browser
         # and the Python reference raise it on exactly the same months, which is the
         # invariant this whole suite exists for.
+        # Since R-87 V-07 also asks whether an assignment starts before its project: two of
+        # the 62-project set's hand-placed rows (ASG-901, ASG-903) kept their literal dates
+        # while their projects' moved, and lie wholly before them - carrying nothing. That
+        # is what the rule is for, so those two are expected; anything else is not.
+        KNOWN = ("Assignment ASG-901 starts on", "Assignment ASG-903 starts on")
         findings = pg.evaluate("S.model.findings.filter(f => f.sev !== 'information'"
                                " && f.rule !== 'V-34')"
                                ".map(f => f.sev + ' ' + f.rule + ': ' + f.msg)")
+        findings = [f for f in findings if not (f.startswith("warning V-07: ")
+                                                and f[len("warning V-07: "):].startswith(KNOWN))]
         info = pg.evaluate("S.model.findings.filter(f => f.sev === 'information').length")
         if findings:
             failures.append(f"app reports {len(findings)} findings above information on a file the "
@@ -325,7 +332,8 @@ def main(DUMMY):
         # export carries the MonthlyEstimate rows through unchanged, so a round trip that
         # stopped raising it would mean the manual figures had been lost in the file.
         n = pg2.evaluate("S.model.findings.filter(f => f.sev !== 'information'"
-                         " && f.rule !== 'V-34').length")
+                         " && f.rule !== 'V-34' && !(f.rule === 'V-07'"
+                         " && /^Assignment ASG-90[13] starts on/.test(f.msg))).length")
         g = pg2.evaluate("() => S.calc.projGap.size")
         if n:
             failures.append(f"the exported file re-imports with {n} findings above information")

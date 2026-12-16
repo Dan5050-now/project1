@@ -2484,7 +2484,7 @@ p.pwnone{margin:2px 0 4px}
 
 <script>
 "use strict";
-const APP_VERSION = "1.84";
+const APP_VERSION = "1.85";
 const SCHEMA_EXPECTED = 20;
 
 /* The controlled documents this build was written against (REQ-VC-01: plan,
@@ -2493,11 +2493,11 @@ const SCHEMA_EXPECTED = 20;
    tools/check_consistency.py - a provenance label nobody verifies is one that quietly
    goes stale, which is the whole failure mode it exists to prevent. */
 const BUILT_AGAINST = [
-  {what:"Development plan",       file:"PRAP_Development_Plan_v2.95.xlsx",          ver:"2.95",
+  {what:"Development plan",       file:"PRAP_Development_Plan_v2.96.xlsx",          ver:"2.96",
    status:"Baseline v2.0 APPROVED by Dan, 2026-08-02; v2.40 amends REQ-CAL-19 — a project-month IS its standard, and the people on it divide it"},
-  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.64.xlsx", ver:"1.64",
+  {what:"Programming specification", file:"PRAP_Programming_Specification_v1.65.xlsx", ver:"1.65",
    status:"v1.0 APPROVED by Dan, 2026-08-02; v1.14 makes the month the demand and the people its shares — this document governs the code"},
-  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.29.xlsx",          ver:"2.29",
+  {what:"UI component list",      file:"PRAP_UI_Component_List_v2.30.xlsx",          ver:"2.30",
    status:"v1.0 APPROVED by Dan, 2026-08-02 — Step 3 gate closed; v2.0 catches the list up with "
           + "R-13 to R-46, which added 22 components and made five of the old entries wrong; "
           + "v2.1 closes X-04 — row virtualisation is not built and, at the volume REQ-NFR-03 now "
@@ -5033,6 +5033,18 @@ function recomputeDerived(M, F){
   }
 }
 
+/* The list-typed columns of a project that V-11 checks (R-87: all of them). */
+const V11_PROJECT_COLS = [["project_type","project_type"], ["work_scope_type","work_scope_type"],
+  ["status","project_status"], ["clinical_phase","clinical_phase"],
+  ["EDC_setup","setup_party"], ["DataReviewSystem_setup","setup_party"],
+  ["RBQM_setup","setup_party"], ["DM_conduct","setup_party"],
+  ["EDC_system","EDC_system"], ["DataReviewSystem","DataReviewSystem"], ["RBQM_system","RBQM_system"]];
+
+/** A project's periods are its ENTERED rows where it has any (R-87): the rules about when
+ *  periods run - overlaps, gaps, the milestones the derivation reads - judge what was
+ *  entered, and speak about the worked-out periods only where nothing was. */
+const periodsEntered = (M, pid) => (M.periods[pid] || []).some(s => !s.__derived);
+
 function validate(M, F){
   const add = (sev, rule, sheet, row, msg) => F.push({sev, rule, sheet, row, msg});
 
@@ -5047,11 +5059,12 @@ function validate(M, F){
     if (isCT && !p.clinical_phase)
       add("error","V-19","Project",p.__row,
         `Project ${pid} is a clinical trial with no clinical_phase, so its periods cannot be weighted.`);
-    if (isCT) for (const c of ["EDC_setup","DataReviewSystem_setup","RBQM_setup"])
+    /* R-87: the FOUR set-up values the rule names - DM_conduct was left out of the check. */
+    if (isCT) for (const c of ["EDC_setup","DataReviewSystem_setup","RBQM_setup","DM_conduct"])
       if (p[c] === null) add("warning","V-10","Project",p.__row,`Project ${pid} has no ${c} recorded.`);
-    for (const [col,list] of [["project_type","project_type"],
-                              ["work_scope_type","work_scope_type"],
-                              ["status","project_status"],["clinical_phase","clinical_phase"]]){
+    /* R-87: every list-typed column of a project, as the rule says - the set-up columns and
+       the three systems were never checked against their lists. */
+    for (const [col,list] of V11_PROJECT_COLS){
       const v = p[col];
       if (v && M.lists[list] && !M.lists[list].includes(v))
         add("warning","V-11","Project",p.__row,
@@ -5120,10 +5133,13 @@ function validate(M, F){
           `'${r.period_name}' has more than one default colour; the first row is used and `
           + `this one is ignored.`);
       seen.add(r.period_name);
-      if (known.size && !known.has(r.period_name))
+      /* R-87: a period the lists do not name is still a period a project may have (R-76),
+         and it is drawn in this colour - only a name no project has is drawn nowhere. */
+      if (known.size && !known.has(r.period_name)
+          && !Object.values(M.periods).some(ss => ss.some(x => x.period_name === r.period_name)))
         add("warning","V-39","PeriodHighlight",r.__row,
-          `'${r.period_name}' is not a period name in either period list, so its colour `
-          + `is never drawn.`);
+          `'${r.period_name}' is not a period name in either period list, and no project has a `
+          + `period of that name, so its colour is never drawn.`);
       if (v !== null && v !== undefined && String(v).trim() !== "" && !hlToken(v)){
         const offered = (M.lists.period_highlight || []).join(", ");
         add("warning","V-39","PeriodHighlight",r.__row,
@@ -5256,7 +5272,11 @@ function validate(M, F){
           `Project ${pid} records '${nm}' ${dates.length} times. Only 'Inspection' is expected to repeat.`);
     }
     const lock = (mm["final DB lock"] || mm["interim DB lock"] || [])[0];
-    if (lock){
+    /* R-87: what the derivation would make of the milestones is said only where it is what
+       the project's periods ARE - none entered. Where they are entered, the periods are
+       the dates typed, and the milestones are markers on them. */
+    const entered = periodsEntered(M, pid);
+    if (lock && !entered){
       const early = (mm["Inspection"] || []).filter(d => d <= lock);
       if (early.length) add("information","V-21","Milestone","",
         `Project ${pid}: ${early.length} Inspection date(s) on or before the final DB lock are treated `
@@ -5274,10 +5294,20 @@ function validate(M, F){
         // the project end: it opens 'After Close-out (final)' and the derivation extends
         // the timeline to reach it (V-21). Calling that 'outside the window' would be wrong.
         if (nm === "Inspection" && lock && dt > lock){
+          if (!entered){
+            add("information","V-14","Milestone","",
+              `Project ${pid}: Inspection on ${ymd(dt)} falls after the project end `
+              + `${ymd(proj.end_date)}; the timeline is extended to cover it and `
+              + `'After Close-out (final)' runs to that date.`);
+            continue;
+          }
+          const cov = (M.periods[pid] || []).find(x => !x.__derived && x.period_start instanceof Date
+            && x.period_end instanceof Date && x.period_start <= dt && dt <= x.period_end);
           add("information","V-14","Milestone","",
             `Project ${pid}: Inspection on ${ymd(dt)} falls after the project end `
-            + `${ymd(proj.end_date)}; the timeline is extended to cover it and `
-            + `'After Close-out (final)' runs to that date.`);
+            + `${ymd(proj.end_date)} — expected for an inspection after the final DB lock; `
+            + (cov ? `it falls in the entered period '${cov.period_name}'.`
+                   : `no entered period reaches it, so it is marked past the project's periods.`));
           continue;
         }
         add("warning","V-14","Milestone","",
@@ -5289,12 +5319,18 @@ function validate(M, F){
       if (!(mm[n1] && mm[n1].length && mm[n2] && mm[n2].length)) continue;
       const d1 = mm[n1][0], d2 = mm[n2][0];
       if (d2 >= d1) continue;
-      // Out of order between milestones the derivation hangs on is an error; between
-      // two markers it is a data-entry slip worth listing.
-      add(DERIVATION_MILESTONES.has(n1) || DERIVATION_MILESTONES.has(n2)
-          ? "error" : "warning","V-14","Milestone","",
-        `Project ${pid}: '${n2}' (${ymd(d2)}) is before '${n1}' (${ymd(d1)}); the period `
-        + `derivation reads these in order.`);
+      // Out of order between milestones the derivation hangs on is an error where the
+      // derivation makes the periods; between two markers, or where the periods are
+      // entered (R-87), it is a data-entry slip worth listing - the figures do not read it.
+      if (!entered && (DERIVATION_MILESTONES.has(n1) || DERIVATION_MILESTONES.has(n2)))
+        add("error","V-14","Milestone","",
+          `Project ${pid}: '${n2}' (${ymd(d2)}) is before '${n1}' (${ymd(d1)}); its periods are `
+          + `worked out from its milestones, in this order, so they would be wrong.`);
+      else
+        add("warning","V-14","Milestone","",
+          `Project ${pid}: '${n2}' (${ymd(d2)}) is before '${n1}' (${ymd(d1)})`
+          + (entered ? ` — the project's periods are entered, so no figure reads this order; `
+                       + `Auto derivation would.` : `.`));
     }
   }
 
@@ -5314,9 +5350,16 @@ function validate(M, F){
       add("error","V-18","ProjectPeriod","",
         `Project ${pid}: period_name '${n}' appears ${names.filter(x=>x===n).length} times; `
         + `(project_id, period_name) must be unique.`);
-    const seqs = segs.map(s => s.period_seq);
-    if (new Set(seqs).size !== seqs.length)
-      add("error","V-18","ProjectPeriod","",`Project ${pid}: period_seq is duplicated.`);
+    /* R-87: since R-83 period_seq orders the rows of a table and nothing else - the periods
+       run by their dates - so a number given twice is a warning, not a key to refuse. */
+    const seqs = segs.filter(s => !s.__derived).map(s => s.period_seq)
+      .filter(v => v !== null && v !== undefined && v !== "");
+    const twice = [...new Set(seqs.filter((v, i) => seqs.indexOf(v) !== i))];
+    if (twice.length)
+      add("warning","V-18","ProjectPeriod","",
+        `Project ${pid}: period_seq ${twice.join(", ")} is given to more than one period; it only `
+        + `orders the rows in a table - the periods run by their dates - so their order there is `
+        + `arbitrary. Renumber them.`);
     for (const s of segs){
       /* A NAME THE LISTS DO NOT HAVE IS KEPT, AND SAID (R-76): a team may add a period of
          its own to a project, and the row is sound. What the name has not got is an
@@ -5337,8 +5380,18 @@ function validate(M, F){
           + `. Add the name to the period list - and its standard - if it is a period the plan `
           + `should know.`);
       }
-      if (s.period_end < s.period_start)
-        add("error","V-05","ProjectPeriod","",`Project ${pid} period ${s.period_seq}: end before start.`);
+      // Both dates, or there is no order to be wrong (R-87: an empty end read as 0 here,
+      // and a period with no end was reported as ending before it started).
+      if (s.period_start instanceof Date && s.period_end instanceof Date && s.period_end < s.period_start)
+        add("error","V-05","ProjectPeriod","",
+          `Project ${pid}: period '${s.period_name}' ends (${ymd(s.period_end)}) before it starts `
+          + `(${ymd(s.period_start)}).`);
+      /* R-87: a period entered without both dates covers no month - nothing said it. */
+      if (!s.__derived && !(s.period_start instanceof Date && s.period_end instanceof Date))
+        add("error","V-12","ProjectPeriod","",
+          `Project ${pid}: period '${s.period_name}' has no ${s.period_start instanceof Date
+            ? "end" : s.period_end instanceof Date ? "start" : "start or end"} date yet, so it `
+          + `covers no month — those months are calculated at weight 1.00 until it has both.`);
       if (listed && CLINICAL_TYPES.has(proj.project_type) && proj.clinical_phase &&
           stdWeight(M, proj, s.period_name) === undefined)
         add("error","V-19","PeriodFTEStandard","",
@@ -5356,18 +5409,34 @@ function validate(M, F){
        each against the one reaching furthest so far - a period inside another overlaps it
        too - and the message names both, with their dates. A row without both dates cannot
        be placed and is left to the rules that ask for them. */
+    /* R-87: OVERLAPS AND GAPS ARE JUDGED ON THE DATES ENTERED. Where a project has period
+       rows, those are its periods and only they are walked; a row ending before it starts
+       is V-05's and is left out of the walk, where it would read as an overlap or a gap
+       that is not there. Where it has none, its periods are worked out from its milestones
+       - an assumption, not an entry - and where those do not meet it is a WARNING about the
+       milestones and the derivation rules, never an overlap to fix in rows nobody typed. */
+    const own = segs.some(s => !s.__derived);
     let reach = null;
-    for (const s of periodsByDate(segs)){
+    for (const s of periodsByDate(segs.filter(x => (own ? !x.__derived : true)
+                                                && !(x.period_end < x.period_start)))){
       if (reach){
         const gap = Math.round((s.period_start - reach.period_end) / DAY);
         const both = `'${reach.period_name}' (${ymd(reach.period_start)} to ${ymd(reach.period_end)}) `
           + `and '${s.period_name}' (${ymd(s.period_start)} to ${ymd(s.period_end)})`;
-        if (gap > 1) add("warning","V-12","ProjectPeriod","",
+        const shared = Math.min(1 - gap, Math.round((s.period_end - s.period_start) / DAY) + 1);
+        if (!own){
+          if (gap !== 1) add("warning","V-12","ProjectPeriod","",
+            `Project ${pid} has no period rows, and the periods worked out from its milestones `
+            + (gap > 1 ? `leave ${gap-1} day(s) between ${both}, calculated at weight 1.00.`
+                       : `overlap - ${both} share ${shared} day(s).`)
+            + ` Check its milestone dates and the Period derivation rules, or enter its periods `
+            + `(Auto derive, then edit them).`);
+        }
+        else if (gap > 1) add("warning","V-12","ProjectPeriod","",
           `Project ${pid}: ${gap-1} day(s) between ${both} belong to no period. `
           + `Those months are calculated at weight 1.00.`);
         else if (gap < 1) add("error","V-06","ProjectPeriod","",
-          `Project ${pid}: periods overlap at ${s.period_name} - ${both} share `
-          + `${Math.min(1 - gap, Math.round((s.period_end - s.period_start) / DAY) + 1)} day(s).`);
+          `Project ${pid}: periods overlap at ${s.period_name} - ${both} share ${shared} day(s).`);
       }
       if (!reach || s.period_end > reach.period_end) reach = s;
     }
@@ -5412,7 +5481,27 @@ function validate(M, F){
       add("warning","V-07","Assignment",a.__row,
         `Assignment ${a.assignment_id} runs to ${ymd(a.assign_end_date)}, after project ${a.project_id} `
         + `ends on ${ymd(proj.end_date)}.`);
+    // R-87: and from before it starts - the rule is about both ends; only one was checked.
+    if (proj.start_date && a.assign_start_date && a.assign_start_date < proj.start_date)
+      add("warning","V-07","Assignment",a.__row,
+        `Assignment ${a.assignment_id} starts on ${ymd(a.assign_start_date)}, before project `
+        + `${a.project_id} starts on ${ymd(proj.start_date)}; the months before it carry nothing.`);
     const per = M.people[a.person_id];
+    /* R-87: the person's own window as well as the project's. Nothing reads the employment
+       dates into the figures, so an assignment running past somebody's leaving date goes
+       on counting their load after they have gone - said, so it can be ended or handed on. */
+    if (per){
+      const aEnd = a.assign_end_date || proj.end_date, aStart = a.assign_start_date || proj.start_date;
+      if (per.employment_end instanceof Date && aEnd instanceof Date && aEnd > per.employment_end)
+        add("warning","V-07","Assignment",a.__row,
+          `Assignment ${a.assignment_id} runs to ${ymd(aEnd)}, after ${per.person_name || a.person_id} `
+          + `leaves on ${ymd(per.employment_end)}; their load after that is counted all the same. `
+          + `End it there, or hand it on.`);
+      if (per.employment_start instanceof Date && aStart instanceof Date && aStart < per.employment_start)
+        add("warning","V-07","Assignment",a.__row,
+          `Assignment ${a.assignment_id} starts on ${ymd(aStart)}, before ${per.person_name || a.person_id} `
+          + `joins on ${ymd(per.employment_start)}; their load before that is counted all the same.`);
+    }
     if (per && a.person_name && a.person_name !== per.person_name)
       add("warning","V-13","Assignment",a.__row,
         `Assignment ${a.assignment_id} records person_name '${a.person_name}' but ${a.person_id} is `
@@ -5439,14 +5528,20 @@ function validate(M, F){
     if (new Set(starts).size !== starts.length)
       add("error","V-24","PersonPeriodWeight","",
         `${aid}: two override windows share a period_start; (assignment_id, period_start) must be unique.`);
-    for (let i = 1; i < wins.length; i++)
-      if (wins[i].period_start <= wins[i-1].period_end)
+    /* R-87: each window against the one reaching furthest so far, as the periods are
+       (R-83) - against only the one before it, a window inside a long earlier one was
+       missed when a short one came between them. */
+    for (let i = 1, far = wins[0]; i < wins.length; i++){
+      if (wins[i].period_start <= far.period_end)
         add("error","V-06","PersonPeriodWeight","",
-          `${aid}: override windows overlap — ${ymd(wins[i-1].period_start)}..${ymd(wins[i-1].period_end)} `
+          `${aid}: override windows overlap — ${ymd(far.period_start)}..${ymd(far.period_end)} `
           + `and ${ymd(wins[i].period_start)}..${ymd(wins[i].period_end)}. Which weight applies in the `
           + `shared months would depend on row order.`);
-    for (const w of wins) if (w.period_end < w.period_start)
-      add("error","V-05","PersonPeriodWeight","",`${aid}: override window ends before it starts.`);
+      if (wins[i].period_end > far.period_end) far = wins[i];
+    }
+    for (const w of wins)                       // R-87: both dates, as for a period
+      if (w.period_start instanceof Date && w.period_end instanceof Date && w.period_end < w.period_start)
+        add("error","V-05","PersonPeriodWeight","",`${aid}: override window ends before it starts.`);
   }
 
   /* ---- V-42 + V-05 + V-06 on overrides for ALL of a person's assignments (R-79) ----
@@ -5504,13 +5599,15 @@ function validate(M, F){
   }
   for (const [sid, wins] of Object.entries(M.ppwAll)){
     wins.sort((a, b) => a.period_start - b.period_start);
-    for (let i = 1; i < wins.length; i++)
-      if (wins[i].period_start <= wins[i-1].period_end)
+    for (let i = 1, far = wins[0]; i < wins.length; i++){       // R-87: as above
+      if (wins[i].period_start <= far.period_end)
         add("error","V-06","PersonPeriodWeightAll",wins[i].__row,
           `${sid}: two overrides for all assignments overlap — `
-          + `${ymd(wins[i-1].period_start)}..${ymd(wins[i-1].period_end)} and `
+          + `${ymd(far.period_start)}..${ymd(far.period_end)} and `
           + `${ymd(wins[i].period_start)}..${ymd(wins[i].period_end)}. Which applies in the shared `
           + `months would depend on row order; shorten one, or make them one row.`);
+      if (wins[i].period_end > far.period_end) far = wins[i];
+    }
   }
 
   /* ---- V-35: a person cannot be more than one person -------------------
@@ -5586,6 +5683,12 @@ function validate(M, F){
     if (p.team_joined instanceof Date && p.team_left instanceof Date && p.team_left < p.team_joined)
       add("error","V-05","Person",p.__row,
         `${sid}: left the team (${ymd(p.team_left)}) before joining it (${ymd(p.team_joined)}).`);
+    // R-87: the employment dates too - the one pair of a person's dates nothing checked.
+    if (p.employment_start instanceof Date && p.employment_end instanceof Date
+        && p.employment_end < p.employment_start)
+      add("error","V-05","Person",p.__row,
+        `${sid}: employment ends (${ymd(p.employment_end)}) before it starts `
+        + `(${ymd(p.employment_start)}).`);
     const uk = userKey(p.user_id);
     if (uk) (signIns[uk] ||= []).push(sid);
     const role = appRoleOf(p), st = canonOf(USER_STATUSES, p.user_status), all = allProjectsOf(p);
@@ -5703,7 +5806,7 @@ function validate(M, F){
     const ph = CLINICAL_TYPES.has(proj.project_type) ? proj.clinical_phase : null;
     const held = new Set(M.assignments.filter(a => a.project_id === pid)
                                       .map(a => a.role_name));
-    if (!held.size) continue;                       // nobody at all: V-08 covers that
+    if (!held.size) continue;                       // nobody at all: V-36 covers that
     const periods = CLINICAL_TYPES.has(proj.project_type)
       ? (M.lists.period_name_clinical || CLINICAL_PERIODS)
       : (M.lists.period_name_others || OTHER_PERIODS);
@@ -16083,7 +16186,14 @@ function loadIssues(){
           + `lowest. ${runs.slice(0, 4).map(r => `${keyToLabel(r.a)} – ${keyToLabel(r.b)} `
             + `(${r.b - r.a + 1} months)`).join(", ")}${runs.length > 4 ? ", …" : ""}. A `
           + `month with nothing in it ends a run: somebody on nothing is unassigned, not `
-          + `under-allocated.`});
+          + `under-allocated.`
+          /* R-87: the floor is absolute, so somebody whose capacity is below it is under it
+             however fully they are booked - said here as V-22 says it, not left to look
+             like idle time. */
+          + (num(p.capacity_fte) !== null && num(p.capacity_fte) !== undefined
+             && num(p.capacity_fte) < M.UNDER
+             ? ` Their capacity of ${num(p.capacity_fte).toFixed(2)} is itself below the floor `
+               + `(V-22), so no booking clears it — read these months against their capacity.` : "")});
     }
   }
   return out;
@@ -16499,7 +16609,10 @@ function issueQuick(it){
   const r = it.rule;
   /* Not for V-15 (R-76): a period the lists do not name is one somebody added, and
      deriving the periods again would throw it away. Its way on is the period list. */
-  if (pr && (r === "V-12" || r === "V-16" || r === "V-06" || r === "V-18"
+  /* Deriving the periods replaces the ones entered, so it is offered as the fix only where
+     none are (R-87): an overlap or a gap between ENTERED dates is fixed in those dates - the
+     rows are open below - not by swapping them for ones worked out from the milestones. */
+  if (pr && !periodsEntered(M, pid) && (r === "V-12" || r === "V-16" || r === "V-06" || r === "V-18"
              || (r === "V-05" && it.sheet === "ProjectPeriod")))
     out.push(periodGenButton(pr, pid));
   if (pr && (r === "V-16" || r === "V-14" || r === "V-20" || r === "V-21"))
